@@ -975,6 +975,18 @@ export interface StatsView {
     best_gaps: number | null;
     dailies: number;
   };
+  /** Echo Rally: matches against Zero-Bot played to the end, and online series. */
+  rally: {
+    matches: number;
+    wins: number;
+    returns: number | null;
+    longest_rally: number | null;
+    powers: number | null;
+    shutouts: number;
+    online_played: number;
+    online_won: number;
+    levels: StatsLevelRow[];
+  };
 }
 
 // ---------------------------------------------------------------------------

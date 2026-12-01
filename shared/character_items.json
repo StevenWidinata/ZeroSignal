@@ -300,6 +300,10 @@
     { "id": "title-signal-pilot", "slot": "title", "name": "Signal Pilot", "rarity": "rare", "unlock": { "kind": "achievement" }, "art": { "text": "Signal Pilot", "tier": "silver", "color": "#38bdf8", "icon": "📡" } },
     { "id": "title-long-range", "slot": "title", "name": "Long Range", "rarity": "legendary", "unlock": { "kind": "achievement" }, "art": { "text": "Long Range", "tier": "mythic", "color": "#4f7cff", "icon": "🛰️", "effect": "shimmer" } },
     { "id": "title-bar-hoarder", "slot": "title", "name": "Bar Hoarder", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Bar Hoarder", "tier": "gold", "color": "#2ee8b6", "icon": "📶", "effect": "glow" } },
-    { "id": "title-daily-flyer", "slot": "title", "name": "Daily Flyer", "rarity": "rare", "unlock": { "kind": "achievement" }, "art": { "text": "Daily Flyer", "tier": "silver", "color": "#f59e0b", "icon": "📅" } }
+    { "id": "title-daily-flyer", "slot": "title", "name": "Daily Flyer", "rarity": "rare", "unlock": { "kind": "achievement" }, "art": { "text": "Daily Flyer", "tier": "silver", "color": "#f59e0b", "icon": "📅" } },
+    { "id": "title-rally-master", "slot": "title", "name": "Rally Master", "rarity": "legendary", "unlock": { "kind": "achievement" }, "art": { "text": "Rally Master", "tier": "mythic", "color": "#4f7cff", "icon": "🏓", "effect": "shimmer" } },
+    { "id": "title-endless-echo", "slot": "title", "name": "Endless Echo", "rarity": "rare", "unlock": { "kind": "achievement" }, "art": { "text": "Endless Echo", "tier": "silver", "color": "#2ee8b6", "icon": "🔁" } },
+    { "id": "title-shutout", "slot": "title", "name": "Shutout", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Shutout", "tier": "gold", "color": "#e5484d", "icon": "🛡️", "effect": "glow" } },
+    { "id": "title-chaos-conductor", "slot": "title", "name": "Chaos Conductor", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chaos Conductor", "tier": "gold", "color": "#f2c94c", "icon": "⚡", "effect": "glow" } }
   ]
 }

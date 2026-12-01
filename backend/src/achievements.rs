@@ -1,4 +1,4 @@
-//! Achievements: 76 one-time goals. Progress is computed live from data the
+//! Achievements: 80 one-time goals. Progress is computed live from data the
 //! server already verified (matches, scores, ledger, inventory), so older
 //! progress counts too. Claiming pays coins + the same XP once, plus a title.
 
@@ -119,6 +119,12 @@ pub struct Stats {
     pub flap_best_gaps: i64,
     pub flap_bars: i64,
     pub flap_dailies: i64,
+    /// Echo Rally (matches against Zero-Bot the server replayed): wins vs
+    /// Master, the longest rally, shutout wins to 7 or 11, and Chaos wins.
+    pub rally_master_wins: i64,
+    pub rally_longest: i64,
+    pub rally_shutouts: i64,
+    pub rally_chaos_wins: i64,
 }
 
 pub struct Achievement {
@@ -152,7 +158,7 @@ macro_rules! ach {
     };
 }
 
-pub static ACHIEVEMENTS: [Achievement; 76] = [
+pub static ACHIEVEMENTS: [Achievement; 80] = [
     ach!("cf_first_win", "First Drop", "Win your first Connect Four series", 30, "title-chip-dropper", 1, |s| s.cf_wins),
     ach!("cf_medium", "Thinking Ahead", "Win a Connect Four series vs Medium or harder", 40, "title-four-thinker", 1, |s| s.cf_wins_medium),
     ach!("cf_hard", "Hard Hitter", "Win a Connect Four series vs Hard or harder", 80, "title-grid-breaker", 1, |s| s.cf_wins_hard),
@@ -238,6 +244,13 @@ pub static ACHIEVEMENTS: [Achievement; 76] = [
     ach!("flap_long_range", "Long Range", "Pass 100 gaps in one Signal Flap run", 300, "title-long-range", 100, |s| s.flap_best_gaps),
     ach!("flap_bar_hoarder", "Bar Hoarder", "Pick up 1,000 signal bars in Signal Flap", 200, "title-bar-hoarder", 1_000, |s| s.flap_bars),
     ach!("flap_daily_flyer", "Daily Flyer", "Play 7 Signal Flap Dailies", 150, "title-daily-flyer", 7, |s| s.flap_dailies),
+    ach!("rally_master", "Rally Master", "Beat Master Zero-Bot in Echo Rally", 300, "title-rally-master", 1, |s| s.rally_master_wins),
+    ach!("rally_endless_echo", "Endless Echo", "Keep a 30-return rally going against Zero-Bot in Echo Rally", 150, "title-endless-echo", 30,
+        |s| s.rally_longest),
+    ach!("rally_shutout", "Shutout", "Beat Zero-Bot to 7 or 11 in Echo Rally without losing a point", 200, "title-shutout", 1,
+        |s| s.rally_shutouts),
+    ach!("rally_chaos_conductor", "Chaos Conductor", "Win 10 Echo Rally Chaos matches against Zero-Bot", 200, "title-chaos-conductor", 10,
+        |s| s.rally_chaos_wins),
     ach!("quest_days_7","Quest Master", "Finish all 3 daily quests in one day, 7 times", 200, "title-quest-master", 7, |s| s.quest_full_days),
 ];
 
@@ -369,6 +382,17 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     let flap: (Option<i32>, Option<i64>, i64) = sqlx::query_as(
         r#"SELECT MAX(gaps), SUM(bars)::BIGINT, COUNT(*) FILTER (WHERE mode = 'daily')
            FROM flap_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    // Matches the server replayed: finished by a win, the time cap or leaving
+    // (an abandoned one never reached the server).
+    let rally: (i64, Option<i32>, i64, i64) = sqlx::query_as(
+        r#"SELECT COUNT(*) FILTER (WHERE won AND level = 3), MAX(longest_rally),
+                  COUNT(*) FILTER (WHERE won AND target IN (7, 11) AND score_bot = 0),
+                  COUNT(*) FILTER (WHERE won AND mode = 'chaos')
+           FROM rally_matches WHERE user_id = $1 AND ended_by IN ('win', 'time', 'quit')"#,
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -553,6 +577,10 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         flap_best_gaps: flap.0.unwrap_or(0).into(),
         flap_bars: flap.1.unwrap_or(0),
         flap_dailies: flap.2,
+        rally_master_wins: rally.0,
+        rally_longest: rally.1.unwrap_or(0).into(),
+        rally_shutouts: rally.2,
+        rally_chaos_wins: rally.3,
     })
 }
 
@@ -739,11 +767,24 @@ mod tests {
     }
 
     #[test]
-    fn there_are_76_unique_achievements() {
+    fn echo_rally_achievements_follow_their_stats() {
+        let s = Stats { rally_master_wins: 0, rally_longest: 41, rally_shutouts: 2, rally_chaos_wins: 4, ..Stats::default() };
+        let p = |id: &str| find(id).unwrap().progress(&s);
+        assert_eq!(
+            (p("rally_master"), p("rally_endless_echo"), p("rally_shutout"), p("rally_chaos_conductor")),
+            (0, 30, 1, 4)
+        );
+        let v = build_view(&s, &[]);
+        let ready: Vec<_> = v.achievements.iter().filter(|a| a.unlocked).map(|a| a.id).collect();
+        assert_eq!(ready, vec!["rally_endless_echo", "rally_shutout"]);
+    }
+
+    #[test]
+    fn there_are_80_unique_achievements() {
         let mut ids: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.id).collect();
         ids.sort();
         ids.dedup();
-        assert_eq!(ids.len(), 76);
+        assert_eq!(ids.len(), 80);
         assert!(ACHIEVEMENTS.iter().all(|a| a.coins > 0 && a.target > 0 && a.id.len() <= 32));
     }
 
@@ -758,9 +799,9 @@ mod tests {
         let mut titles: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.title).collect();
         titles.sort();
         titles.dedup();
-        assert_eq!(titles.len(), 76);
+        assert_eq!(titles.len(), 80);
         let achievement_items = c.items.iter().filter(|i| i.unlock == Unlock::Achievement).count();
-        assert_eq!(achievement_items, 76, "orphan achievement-only items in catalog");
+        assert_eq!(achievement_items, 80, "orphan achievement-only items in catalog");
     }
 
     #[test]

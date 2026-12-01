@@ -176,6 +176,7 @@ export default function Stats() {
     s.snake.runs +
     s.brick.runs +
     s.flap.runs +
+    s.rally.matches +
     s.chess.levels.reduce((n, r) => n + r.played, 0) +
     s.chess.puzzles_played +
     s.checkers.levels.reduce((n, r) => n + r.played, 0) +
@@ -557,6 +558,42 @@ export default function Stats() {
               </table>
             </div>
           )}
+        </GameCard>
+
+        <GameCard id="echo-rally" played={s.rally.matches > 0 || s.rally.online_played > 0}>
+          <dl className="wam-stats">
+            <div>
+              <dt>Matches vs Zero-Bot</dt>
+              <dd>{fmt(s.rally.matches)}</dd>
+            </div>
+            <div>
+              <dt>Wins</dt>
+              <dd>{fmt(s.rally.wins)}</dd>
+            </div>
+            <div>
+              <dt>Longest rally (returns)</dt>
+              <dd>{s.rally.longest_rally ?? "–"}</dd>
+            </div>
+            <div>
+              <dt>Returns</dt>
+              <dd>{fmt(s.rally.returns ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Powers fired</dt>
+              <dd>{fmt(s.rally.powers ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Shutouts</dt>
+              <dd>{fmt(s.rally.shutouts)}</dd>
+            </div>
+            <div>
+              <dt>Online series won</dt>
+              <dd>
+                {s.rally.online_won} / {s.rally.online_played}
+              </dd>
+            </div>
+          </dl>
+          <LevelTable rows={s.rally.levels} withDraws={false} />
         </GameCard>
 
         <GameCard id="minefield" played={s.minefield.length > 0}>

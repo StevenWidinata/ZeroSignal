@@ -141,6 +141,29 @@ pub struct FlapRow {
     pub dailies: i64,
 }
 
+/// Echo Rally: matches against Zero-Bot (only those the server replayed to the
+/// end: a win or the time cap) and online series.
+#[derive(Serialize, sqlx::FromRow, Default)]
+pub struct RallyTotals {
+    pub matches: i64,
+    pub wins: i64,
+    /// Returns you made, in all matches.
+    pub returns: Option<i64>,
+    pub longest_rally: Option<i32>,
+    pub powers: Option<i64>,
+    /// Wins to 7 or 11 without losing a point.
+    pub shutouts: i64,
+    pub online_played: i64,
+    pub online_won: i64,
+}
+
+#[derive(Serialize, Default)]
+pub struct RallyStats {
+    #[serde(flatten)]
+    pub totals: RallyTotals,
+    pub levels: Vec<LevelRow>,
+}
+
 #[derive(Serialize)]
 pub struct StatsView {
     pub joined: DateTime<Utc>,
@@ -161,6 +184,7 @@ pub struct StatsView {
     pub snake: SnakeRow,
     pub brick: BrickRow,
     pub flap: FlapRow,
+    pub rally: RallyStats,
     pub chess: ChessStats,
     pub checkers: ChessStats,
     pub sonar: SonarStats,
@@ -313,6 +337,29 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
     .fetch_one(pool)
     .await?;
 
+    let rally_totals: RallyTotals = sqlx::query_as(
+        r#"SELECT COUNT(*) AS matches, COUNT(*) FILTER (WHERE won) AS wins, SUM(hits)::BIGINT AS returns,
+                  MAX(longest_rally) AS longest_rally, SUM(powers)::BIGINT AS powers,
+                  COUNT(*) FILTER (WHERE won AND target IN (7, 11) AND score_bot = 0) AS shutouts,
+                  (SELECT COUNT(*) FROM online_results r
+                    WHERE r.game = 'echo-rally' AND (r.host_id = $1 OR r.guest_id = $1)) AS online_played,
+                  (SELECT COUNT(*) FROM online_results r
+                    WHERE r.game = 'echo-rally' AND ((r.host_id = $1 AND r.winner = 1) OR (r.guest_id = $1 AND r.winner = 2))) AS online_won
+           FROM rally_matches WHERE user_id = $1 AND ended_by IN ('win', 'time')"#,
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await?;
+    let rally_levels: Vec<LevelRow> = sqlx::query_as(
+        r#"SELECT (ARRAY['easy', 'medium', 'hard', 'master'])[level + 1] AS level, COUNT(*) AS played,
+                  COUNT(*) FILTER (WHERE won) AS won, 0::BIGINT AS drawn
+           FROM rally_matches WHERE user_id = $1 AND ended_by IN ('win', 'time')
+           GROUP BY rally_matches.level ORDER BY rally_matches.level"#,
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+
     const LEVEL_ORDER: &str = "CASE level WHEN 'easy' THEN 1 WHEN 'medium' THEN 2 WHEN 'hard' THEN 3 ELSE 4 END";
     let chess_levels: Vec<LevelRow> = sqlx::query_as(&format!(
         r#"SELECT level::TEXT AS level, COUNT(*) AS played,
@@ -386,6 +433,7 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
         snake,
         brick,
         flap,
+        rally: RallyStats { totals: rally_totals, levels: rally_levels },
         chess: ChessStats { levels: chess_levels, puzzles_played, puzzles_solved },
         checkers: ChessStats { levels: checkers_levels, puzzles_played: ck_played, puzzles_solved: ck_solved },
         sonar: SonarStats { levels: sonar_levels, hunts, best_hunt, flawless },
