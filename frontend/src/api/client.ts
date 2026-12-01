@@ -10,6 +10,7 @@ import type {
   RallyItemKind,
   RallyLevel,
   RallyMode,
+  RallySignal,
   RallyStart,
   BrickFinish,
   BrickItemKind,
@@ -726,7 +727,11 @@ export const checkers = {
 /** Online rooms: the server checks every move; `get` waits up to 20 s for news. */
 export const rooms = {
   /** Sonar rooms are always Tactics (ship powers). Memory Match rooms take a mode and size. */
-  create(game: OnlineGame, bestOf: number, options?: { memory_mode?: MemoryMode; memory_size?: MemorySize }) {
+  create(
+    game: OnlineGame,
+    bestOf: number,
+    options?: { memory_mode?: MemoryMode; memory_size?: MemorySize; rally_mode?: RallyMode; rally_target?: number },
+  ) {
     return post<RoomView>("/api/rooms", { game, best_of: bestOf, ...options });
   },
   join(code: string) {
@@ -762,6 +767,14 @@ export const rooms = {
   },
   draw(code: string, action: "offer" | "accept" | "decline") {
     return post<RoomView>(`/api/rooms/${encodeURIComponent(code)}/draw`, { action });
+  },
+  /** Echo Rally: pass a WebRTC link message to the other seat. */
+  signal(code: string, signal: RallySignal) {
+    return post<RoomView>(`/api/rooms/${encodeURIComponent(code)}/signal`, { signal });
+  },
+  /** Echo Rally: how this game ended, [host's points, guest's points]. */
+  score(code: string, gameNo: number, score: [number, number]) {
+    return post<RoomView>(`/api/rooms/${encodeURIComponent(code)}/score`, { game_no: gameNo, score });
   },
   next(code: string) {
     return post<RoomView>(`/api/rooms/${encodeURIComponent(code)}/next`);

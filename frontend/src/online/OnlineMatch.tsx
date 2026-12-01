@@ -18,6 +18,7 @@ const GAME_NAME: Record<OnlineGame, string> = {
   sonar: "Sonar",
   checkers: "Checkers",
   "memory-match": "Memory Match",
+  "echo-rally": "Echo Rally",
 };
 /** Each seat's look: seat 1 (host) and seat 2 (friend). */
 const C4_SKIN = ["red", "blue"];
@@ -47,6 +48,8 @@ export default function OnlineMatch({
   renderBoard,
   renderControls,
   leaveLabel = "✕ Leave room",
+  playStatus,
+  footer,
 }: {
   game: OnlineGame;
   code: string;
@@ -55,6 +58,10 @@ export default function OnlineMatch({
   /** Extra buttons under the board (chess: offer a draw). */
   renderControls?: RoomBoard;
   leaveLabel?: string;
+  /** The status line during a game (default: whose turn it is). */
+  playStatus?: (room: RoomView) => string;
+  /** The note under the room (default: the server checks every move). */
+  footer?: string;
 }) {
   const { room, error, fatal, act } = useRoom(code);
   const [myEmote, setMyEmote] = useState<{ emoji: string; pose: Pose; at: number } | null>(null);
@@ -191,12 +198,14 @@ export default function OnlineMatch({
       if (gameWinnerSeat === null) return `Game ${room.game_no} is a draw.`;
       return gameWinnerSeat === me ? `You won game ${room.game_no}!` : `${theirs?.username} won game ${room.game_no}.`;
     }
-    if (theirs && !theirs.here) return `Waiting for ${theirs.username} to come back… (they forfeit after 2 minutes away)`;
+    if (theirs && !theirs.here)
+      return `Waiting for ${theirs.username} to come back… (they forfeit after ${game === "echo-rally" ? "30 seconds" : "2 minutes"} away)`;
+    if (playStatus) return playStatus(room);
     return room.your_turn ? "Your turn!" : `${theirs?.username ?? "Your friend"} is thinking…`;
   })();
 
   return (
-    <div className={`c4-play online-play${game === "chess" ? " chess-play" : game === "sonar" ? " sonar-play" : game === "checkers" ? " ck-play" : game === "memory-match" ? " mm-play" : ""}`}>
+    <div className={`c4-play online-play${game === "chess" ? " chess-play" : game === "sonar" ? " sonar-play" : game === "checkers" ? " ck-play" : game === "memory-match" ? " mm-play" : game === "echo-rally" ? " rally-online" : ""}`}>
       <div className="versus-bar">
         <div className="versus-side">
           <LiveAvatar loadout={mine?.avatar} pose={myPose} emote={myEmote} size={72} label="You" bubble={room.game_over || seriesDone} />
@@ -277,7 +286,7 @@ export default function OnlineMatch({
         )}
       </div>
       <p className="wam-hint">
-        Room <strong>{room.code}</strong> · the server checks every move. Winning a series pays 30 XP, a draw 15, a loss 10.
+        Room <strong>{room.code}</strong> · {footer ?? "the server checks every move."} Winning a series pays 30 XP, a draw 15, a loss 10.
       </p>
     </div>
   );

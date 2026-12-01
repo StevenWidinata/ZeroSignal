@@ -1,5 +1,5 @@
 //! Online play: two people on two devices play Connect Four, Tic-Tac-Toe, chess, Sonar, checkers
-//! or Memory Match
+//! Memory Match or Echo Rally
 //! in a room joined by a 6-character code. The server keeps the moves and
 //! checks every one with the same rules as the AI games; clients only send
 //! the cell they want and poll for news (Vercel can't hold sockets open).
@@ -7,6 +7,7 @@
 //! This file is the pure part (rules, series, codes); `api` does the DB work.
 
 pub mod api;
+pub mod rally;
 
 use rand::Rng;
 use serde::Serialize;
@@ -43,6 +44,8 @@ pub enum Game {
     Checkers,
     #[serde(rename = "memory-match")]
     Memory,
+    #[serde(rename = "echo-rally")]
+    EchoRally,
 }
 
 impl Game {
@@ -54,6 +57,7 @@ impl Game {
             "sonar" => Some(Game::Sonar),
             "checkers" => Some(Game::Checkers),
             "memory-match" => Some(Game::Memory),
+            "echo-rally" => Some(Game::EchoRally),
             _ => None,
         }
     }
@@ -66,6 +70,7 @@ impl Game {
             Game::Sonar => "sonar",
             Game::Checkers => "checkers",
             Game::Memory => "memory-match",
+            Game::EchoRally => "echo-rally",
         }
     }
 }
@@ -91,6 +96,8 @@ pub fn replay(game: Game, moves: &str) -> Result<GameState, &'static str> {
         Game::Sonar => sonar_state(moves, [None, None], 1, 0, None),
         // Memory Match needs the room's secret seed and kits: see `online::api`.
         Game::Memory => Err("a Memory Match board needs its room"),
+        // Echo Rally is played between the two browsers: see `online::rally`.
+        Game::EchoRally => Err("an Echo Rally board needs its room"),
         Game::Chess => {
             use crate::chess::{Outcome as C, Side};
             let g = crate::chess::Game::replay(crate::chess::START_FEN, moves).map_err(|_| "bad moves")?;
@@ -270,6 +277,7 @@ pub fn play(game: Game, moves: &str, cell: u8) -> Result<String, &'static str> {
         Game::Checkers => Err("send a checkers move as uci, e.g. 11-15"),
         Game::Sonar => Err("hide your fleet first"),
         Game::Memory => Err("send a Memory Match move as uci"),
+        Game::EchoRally => Err("Echo Rally games report their score"),
         Game::ConnectFour => {
             let mut b = CfBoard::from_move_string(moves).map_err(|_| "bad moves")?;
             b.play(cell).map_err(|e| match e {

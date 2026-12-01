@@ -364,7 +364,6 @@ pub async fn owned_keys(ex: impl sqlx::PgExecutor<'_>, user_id: Uuid) -> AppResu
 }
 
 /// Every power in `kit` is free or bought by `user_id` (for online rooms).
-#[allow(dead_code)] // Online rooms use it from the next step.
 pub async fn check_owned(ex: impl sqlx::PgExecutor<'_>, user_id: Uuid, kit: &[Power]) -> AppResult<()> {
     let owned = owned_keys(ex, user_id).await?;
     match items::items().missing_power(kit, &owned) {

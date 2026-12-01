@@ -329,3 +329,49 @@
   justify-content: center;
   gap: 6px;
 }
+
+/* Online rooms */
+.c4-play.rally-online {
+  max-width: 960px;
+}
+.rally-online .rally-round {
+  width: 100%;
+}
+.rally-online .rally-hud {
+  grid-template-columns: 1fr auto 1fr;
+}
+.rally-linknote {
+  padding: 0 16px;
+  text-align: center;
+}
+.rally-linknote small {
+  max-width: 44ch;
+}
+.rally-online-score {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px;
+}
+.rally-online-score span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.rally-online-score strong {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.8rem, 3vw, 1.1rem);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.rally-roomkit {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+.rally-roomkit > .game-controls {
+  justify-content: flex-start;
+}
+.rally-report {
+  margin: 0;
+  text-align: center;
+}

@@ -9,11 +9,11 @@ import { useRunClock } from "../../platform/runClock";
 import { playSfx } from "../../platform/sound";
 import { useSettings, vibrate } from "../../store/settings";
 import type { Bot } from "./bot";
-import { rules, type Game, type GameEvent, type Input, type Paddle } from "./engine";
+import { rules, type Game, type GameEvent, type Input } from "./engine";
 import { GAME_ID, RallyControl, actionForKey, courtY } from "./input";
 import { findBall, findCourt, findPaddle, findPower } from "./items";
-import PowerIcon from "./PowerIcon";
-import { boardHeight, drawFrame, RING_MS, type Look, type Ring } from "./render";
+import { PhonePads, PowerKit, useFitCanvas } from "./parts";
+import { drawFrame, RING_MS, type Look, type Ring } from "./render";
 
 export interface RoundLook {
   paddle: string;
@@ -37,34 +37,6 @@ const MAX_FRAME_MS = 250;
 const MAX_TICKS_PER_FRAME = 6;
 /** Zero-Bot's paddle: a plain bar in the court's net colour. */
 const BOT_PADDLE = { style: "solid", color: "#C9CED8", edge: "#C9CED8" } as const;
-
-/** What a used power is doing now. */
-function powerState(p: Paddle, rival: Paddle, slot: number): string {
-  if (!p.used[slot]) return "Ready";
-  const secs = (t: number) => `${Math.ceil(t / 60)} s`;
-  switch (p.kit[slot]) {
-    case "grow":
-      return p.grow > 0 ? secs(p.grow) : "Used";
-    case "shield":
-      return p.shield > 0 ? secs(p.shield) : "Used";
-    case "echo":
-      return p.echo > 0 ? secs(p.echo) : "Used";
-    case "shrink":
-      return rival.shrink > 0 ? secs(rival.shrink) : "Used";
-    case "freeze":
-      return rival.freeze > 0 ? secs(rival.freeze) : "Used";
-    case "fog":
-      return rival.fog > 0 ? secs(rival.fog) : "Used";
-    case "smash":
-      return p.smash ? "Next return" : "Used";
-    case "curve":
-      return p.curve ? "Next return" : "Used";
-    case "ghost":
-      return p.ghost ? "Next return" : "Used";
-    default:
-      return "Used";
-  }
-}
 
 /** One live match against Zero-Bot: countdown, fixed 60 ticks/s loop, court, HUD, controls. */
 export default function Round({ game, bot, look, rival, buttons, onDone }: Props) {
@@ -165,25 +137,7 @@ export default function Round({ game, bot, look, rival, buttons, onDone }: Props
     window.setTimeout(() => onDoneRef.current(control.current.log, quitAt), quitAt === null ? 1100 : 150);
   }, []);
 
-  // Fit the canvas to its box (sharp on hi-dpi screens).
-  useEffect(() => {
-    const el = wrapRef.current;
-    const cv = canvasRef.current;
-    if (!el || !cv) return;
-    const fit = () => {
-      const w = el.clientWidth;
-      const h = boardHeight(w);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-      cv.style.width = `${w}px`;
-      cv.style.height = `${h}px`;
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  useFitCanvas(wrapRef, canvasRef);
 
   useEffect(() => {
     wrapRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -323,18 +277,6 @@ export default function Round({ game, bot, look, rival, buttons, onDone }: Props
     if (e.pointerType === "mouse" || e.buttons > 0 || e.currentTarget.hasPointerCapture(e.pointerId)) pointAt(e.clientY);
   };
 
-  /** Hold-down phone buttons. */
-  const hold = (on: () => void, off: () => void) => ({
-    onPointerDown: (e: React.PointerEvent) => {
-      e.preventDefault();
-      if (playing) on();
-    },
-    onPointerUp: off,
-    onPointerLeave: off,
-    onPointerCancel: off,
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-  });
-
   const g = game;
   const me = g.pads[0];
   const them = g.pads[1];
@@ -422,81 +364,18 @@ export default function Round({ game, bot, look, rival, buttons, onDone }: Props
       </div>
 
       {chaos && (
-        <div className="rally-powers">
-          <div className="rally-kit" role="group" aria-label="Your powers">
-            {me.kit.map((p, i) => {
-              const state = powerState(me, them, i);
-              const ready = !me.used[i];
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  className={`rally-power${ready ? "" : " used"}${state !== "Ready" && state !== "Used" ? " active" : ""}`}
-                  disabled={!ready || !playing}
-                  onPointerDown={(e) => {
-                    // Fire on press, not release: timing matters.
-                    e.preventDefault();
-                    if (playing) control.current.fire(i);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      if (playing) control.current.fire(i);
-                    }
-                  }}
-                  aria-label={`${findPower(p).name}: ${findPower(p).text} ${state}`}
-                >
-                  <PowerIcon power={p} />
-                  <span className="rally-power-name">{findPower(p).name}</span>
-                  <small>{state}</small>
-                  {!buttons && <kbd>{powerKeys[i]}</kbd>}
-                </button>
-              );
-            })}
-          </div>
-          {them.kit.length > 0 && (
-            <div className="rally-botkit" aria-label="Zero-Bot's powers">
-              <small>Zero-Bot brings</small>
-              <ul>
-                {them.kit.map((p, i) => (
-                  <li key={p} className={them.used[i] ? "used" : ""} title={findPower(p).text}>
-                    <PowerIcon power={p} size={16} />
-                    {findPower(p).name}
-                    {them.used[i] && <span className="sr-only"> (used)</span>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
+        <PowerKit
+          me={me}
+          them={them}
+          playing={playing}
+          buttons={buttons}
+          powerKeys={powerKeys}
+          rival="Zero-Bot"
+          onFire={(slot) => control.current.fire(slot)}
+        />
       )}
 
-      {buttons && (
-        <div className="rally-pads" role="group" aria-label="Paddle controls">
-          <button
-            type="button"
-            className="rally-pad"
-            aria-label="Move up"
-            {...hold(
-              () => (control.current.up = true),
-              () => (control.current.up = false),
-            )}
-          >
-            ▲
-          </button>
-          <button
-            type="button"
-            className="rally-pad"
-            aria-label="Move down"
-            {...hold(
-              () => (control.current.down = true),
-              () => (control.current.down = false),
-            )}
-          >
-            ▼
-          </button>
-        </div>
-      )}
+      {buttons && <PhonePads control={control.current} playing={playing} />}
       <p className="wam-hint rally-turn">Turn your phone sideways for a bigger court.</p>
       <p className="wam-hint rally-help">
         {buttons

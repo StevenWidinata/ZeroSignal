@@ -178,6 +178,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/rooms/:code/draw", post(online::api::draw))
         .route("/api/rooms/:code/fleet", post(online::api::fleet))
         .route("/api/rooms/:code/kit", post(online::api::kit))
+        .route("/api/rooms/:code/signal", post(online::api::signal))
+        .route("/api/rooms/:code/score", post(online::api::score))
         // Chess vs Zero-Bot: the server checks every move and replies.
         .route("/api/games/chess/games", post(chess::api::create))
         .route("/api/games/chess/games/active", get(chess::api::active))

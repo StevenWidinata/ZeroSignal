@@ -8,6 +8,13 @@ export class Rng {
   constructor(seed: number) {
     this.s = seed >>> 0;
   }
+  /** The generator's position, to save a game and pick it up again later. */
+  get state(): number {
+    return this.s;
+  }
+  set state(v: number) {
+    this.s = v >>> 0;
+  }
   nextU32(): number {
     this.s = (this.s + 0x6d2b79f5) >>> 0;
     let t = this.s;

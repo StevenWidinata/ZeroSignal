@@ -24,7 +24,11 @@ export const END_TEXT: Record<End, string> = {
 
 export const TARGETS = rules.targets as number[];
 
+/** Who you play: Zero-Bot here, or a friend in an online room. */
+export type Opponent = "bot" | "online";
+
 export interface Prefs {
+  opponent: Opponent;
   mode: RallyMode;
   level: RallyLevel;
   target: number;
@@ -40,6 +44,7 @@ export interface Prefs {
 const PREFS_KEY = "zerosignal_rally_prefs";
 export const DEFAULT_KIT: Power[] = ["grow", "smash", "shield"];
 export const DEFAULT_PREFS: Prefs = {
+  opponent: "bot",
   mode: "classic",
   level: "easy",
   target: 5,
@@ -59,6 +64,7 @@ export function loadPrefs(isValid: (kind: CosmeticKind, id: string) => boolean):
       return typeof id === "string" && isValid(kind, id) ? id : DEFAULT_PREFS[kind];
     };
     return {
+      opponent: v.opponent === "online" ? "online" : "bot",
       mode: v.mode && v.mode in MODE_INFO ? v.mode : DEFAULT_PREFS.mode,
       level: v.level && LEVELS.includes(v.level) ? v.level : DEFAULT_PREFS.level,
       target: typeof v.target === "number" && TARGETS.includes(v.target) ? v.target : DEFAULT_PREFS.target,

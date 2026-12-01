@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { echoRally } from "../../api/client";
 import type { RallyCollection, RallyFinish, RallyItemKind, RallyLevel, RallyMode, RallyStart } from "../../api/types";
 import GameHeader from "../../components/GameHeader";
+import OnlineLobby from "../../online/OnlineLobby";
 import { playSfx } from "../../platform/sound";
 import { useWallet } from "../../store/wallet";
 import type { Bot } from "./bot";
 import { rules, type Game, type Input, type Power } from "./engine";
 import {
   LISTS,
-  POWER_ITEMS,
   findBall,
   findCourt,
   findPaddle,
@@ -18,8 +19,9 @@ import {
   type CosmeticKind,
   type Item,
 } from "./items";
-import { DEFAULT_PREFS, LEVELS, LEVEL_INFO, MODE_INFO, TARGETS, loadPrefs, savePrefs, toggleKit, type Prefs } from "./modes";
-import PowerIcon from "./PowerIcon";
+import { DEFAULT_PREFS, LEVELS, LEVEL_INFO, MODE_INFO, TARGETS, loadPrefs, savePrefs, toggleKit, type Opponent, type Prefs } from "./modes";
+import KitPicker from "./KitPicker";
+import OnlineRally from "./OnlineRally";
 import { startMatch } from "./replay";
 import Results from "./Results";
 import Round, { type RoundLook } from "./Round";
@@ -126,64 +128,6 @@ function Picker({
   );
 }
 
-/** Pick the 3 powers you bring into a Chaos match. */
-function KitPicker({
-  kit,
-  collection,
-  coins,
-  busy,
-  onKit,
-  onBuy,
-}: {
-  kit: Power[];
-  collection: RallyCollection | null;
-  coins: number;
-  busy: boolean;
-  onKit: (kit: Power[]) => void;
-  onBuy: (id: Power) => void;
-}) {
-  const [focus, setFocus] = useState<Power>(kit[0] ?? "grow");
-  const detail = findPower(focus);
-  const have = (p: Power) => owns(collection, "power", p);
-  return (
-    <fieldset className="rally-kitpick">
-      <legend>
-        Your powers <small>({kit.length} of {rules.kit_size})</small>
-      </legend>
-      <div className="rally-kitgrid">
-        {POWER_ITEMS.map((p) => {
-          const mine = have(p.id);
-          const on = kit.includes(p.id);
-          return (
-            <button
-              key={p.id}
-              type="button"
-              className={`rally-kittile${on ? " selected" : ""}${mine ? "" : " locked"}`}
-              aria-pressed={on}
-              onClick={() => {
-                setFocus(p.id);
-                if (mine) onKit(toggleKit(kit, p.id));
-              }}
-            >
-              <PowerIcon power={p.id} />
-              <strong>{p.name}</strong>
-              <small>{on ? `Slot ${kit.indexOf(p.id) + 1}` : mine ? (p.price === null ? "Free" : "Owned") : `${p.price} coins`}</small>
-            </button>
-          );
-        })}
-      </div>
-      <p className="rally-kitdetail" aria-live="polite">
-        <strong>{detail.name}.</strong> {detail.text}
-        {!have(detail.id) && detail.price !== null && (
-          <button className="btn-green btn-sm" onClick={() => onBuy(detail.id)} disabled={busy || coins < detail.price}>
-            Buy for {detail.price.toLocaleString()} coins
-          </button>
-        )}
-      </p>
-    </fieldset>
-  );
-}
-
 /** Two paddles and a ball, or a ball with sparks around it, for each mode's card. */
 function ModeArt({ mode }: { mode: RallyMode }) {
   return (
@@ -196,7 +140,15 @@ function ModeArt({ mode }: { mode: RallyMode }) {
   );
 }
 
+const OPPONENTS: { id: Opponent; name: string }[] = [
+  { id: "bot", name: "Zero-Bot" },
+  { id: "online", name: "A friend online" },
+];
+
 export default function Play() {
+  const [params, setParams] = useSearchParams();
+  const roomParam = params.get("room");
+  const [code, setCode] = useState<string | null>(roomParam ? roomParam.toUpperCase() : null);
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
   const [prefs, setPrefs] = useState<Prefs>(() => {
     const p = loadPrefs(isItem);
@@ -247,10 +199,14 @@ export default function Play() {
     }
   }
 
-  async function start() {
-    // Fall back to free items if a saved choice isn't owned (any more).
+  /** Your look, falling back to free items if a saved choice isn't owned (any more). */
+  function ownLook(): RoundLook {
     const own = (kind: CosmeticKind, id: string) => (owns(collection, kind, id) ? id : DEFAULT_PREFS[kind]);
-    const look = { paddle: own("paddle", prefs.paddle), ball: own("ball", prefs.ball), court: own("court", prefs.court) };
+    return { paddle: own("paddle", prefs.paddle), ball: own("ball", prefs.ball), court: own("court", prefs.court) };
+  }
+
+  async function start() {
+    const look = ownLook();
     if (look.paddle !== prefs.paddle || look.ball !== prefs.ball || look.court !== prefs.court) update(look);
     const chaos = prefs.mode === "chaos";
     let kit = prefs.kit.filter((p) => owns(collection, "power", p));
@@ -303,7 +259,9 @@ export default function Play() {
     <GameHeader
       gameId="echo-rally"
       tag={
-        screen.kind === "round" ? (
+        code ? (
+          <span className="tag tag-yellow">Online · {code}</span>
+        ) : screen.kind === "round" ? (
           <span className="tag">
             {screen.match.chaos ? "Chaos" : "Classic"} · first to {screen.match.target}
           </span>
@@ -311,6 +269,55 @@ export default function Play() {
       }
     />
   );
+
+  const confirmItem = confirmBuy
+    ? confirmBuy.kind === "power"
+      ? findPower(confirmBuy.id)
+      : (LISTS[confirmBuy.kind] as Item<unknown>[]).find((i) => i.id === confirmBuy.id)!
+    : null;
+
+  const confirmPanel = confirmBuy && confirmItem && (
+            <div className="panel wam-confirm" role="alertdialog" aria-label="Confirm purchase">
+              <span>
+                Buy <strong>{confirmItem.name}</strong> for <strong>{confirmItem.price} coins</strong>?
+              </span>
+              <div className="game-controls">
+                <button className="btn-green btn-sm" disabled={buying} onClick={() => void buy(confirmBuy.kind, confirmBuy.id)}>
+                  {buying ? "Buying…" : "Buy"}
+                </button>
+                <button className="btn-ghost btn-sm" onClick={() => setConfirmBuy(null)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+  );
+
+  if (code) {
+    return (
+      <>
+        {header}
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
+        <OnlineRally
+          code={code}
+          setup={{
+            look: ownLook(),
+            buttons: prefs.buttons,
+            kit: prefs.kit,
+            shop: { collection, coins, busy: buying, onBuy: (id) => setConfirmBuy({ kind: "power", id }) },
+          }}
+          onExit={() => {
+            setParams({}, { replace: true });
+            setCode(null);
+          }}
+        />
+        {confirmPanel}
+      </>
+    );
+  }
 
   if (screen.kind === "round") {
     const { match, game, bot, look } = screen;
@@ -348,28 +355,6 @@ export default function Play() {
     );
   }
 
-  const confirmItem = confirmBuy
-    ? confirmBuy.kind === "power"
-      ? findPower(confirmBuy.id)
-      : (LISTS[confirmBuy.kind] as Item<unknown>[]).find((i) => i.id === confirmBuy.id)!
-    : null;
-
-  const confirmPanel = confirmBuy && confirmItem && (
-            <div className="panel wam-confirm" role="alertdialog" aria-label="Confirm purchase">
-              <span>
-                Buy <strong>{confirmItem.name}</strong> for <strong>{confirmItem.price} coins</strong>?
-              </span>
-              <div className="game-controls">
-                <button className="btn-green btn-sm" disabled={buying} onClick={() => void buy(confirmBuy.kind, confirmBuy.id)}>
-                  {buying ? "Buying…" : "Buy"}
-                </button>
-                <button className="btn-ghost btn-sm" onClick={() => setConfirmBuy(null)}>
-                  Cancel
-                </button>
-              </div>
-            </div>
-  );
-
   return (
     <>
       {header}
@@ -392,32 +377,53 @@ export default function Play() {
                   <ModeArt mode={m} />
                 </span>
                 <strong>{MODE_INFO[m].name}</strong>
-                <small>{MODE_INFO[m].blurb}</small>
-              </button>
-            ))}
-          </fieldset>
-
-          <fieldset className="c4-diffs rally-levels">
-            <legend>Zero-Bot level</legend>
-            {LEVELS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                className={`c4-diff diff-${l === "master" ? "impossible" : l}${prefs.level === l ? " selected" : ""}`}
-                aria-pressed={prefs.level === l}
-                onClick={() => update({ level: l })}
-              >
-                <strong>{LEVEL_INFO[l].name}</strong>
-                <small>{LEVEL_INFO[l].blurb}</small>
-                <small>Win: {WIN_COINS[l]} coins</small>
+                <small>
+                  {prefs.opponent === "online" && m === "chaos" ? "Bring 3 powers and fire each one once per game. Your friend brings 3 too." : MODE_INFO[m].blurb}
+                </small>
               </button>
             ))}
           </fieldset>
 
           <div className="row-label">
+            <span id="rally-opponent">Play against</span>
+            <div className="segmented" role="radiogroup" aria-labelledby="rally-opponent">
+              {OPPONENTS.map((o) => (
+                <button
+                  key={o.id}
+                  role="radio"
+                  aria-checked={prefs.opponent === o.id}
+                  className={`btn-sm${prefs.opponent === o.id ? "" : " btn-ghost"}`}
+                  onClick={() => update({ opponent: o.id })}
+                >
+                  {o.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {prefs.opponent === "bot" && (
+            <fieldset className="c4-diffs rally-levels">
+              <legend>Zero-Bot level</legend>
+              {LEVELS.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  className={`c4-diff diff-${l === "master" ? "impossible" : l}${prefs.level === l ? " selected" : ""}`}
+                  aria-pressed={prefs.level === l}
+                  onClick={() => update({ level: l })}
+                >
+                  <strong>{LEVEL_INFO[l].name}</strong>
+                  <small>{LEVEL_INFO[l].blurb}</small>
+                  <small>Win: {WIN_COINS[l]} coins</small>
+                </button>
+              ))}
+            </fieldset>
+          )}
+
+          <div className="row-label">
             <span id="rally-target">
               Points to win
-              <small>A win adds level × points to your board total.</small>
+              <small>{prefs.opponent === "bot" ? "A win adds level × points to your board total." : "Your friend plays the room's mode and target."}</small>
             </span>
             <div className="segmented" role="radiogroup" aria-labelledby="rally-target">
               {TARGETS.map((t) => (
@@ -452,11 +458,28 @@ export default function Play() {
             </div>
           )}
 
-          <div className="game-controls">
-            <button className="btn-green" onClick={() => void start()} disabled={starting}>
-              {starting ? "Starting…" : `▶ Play ${MODE_INFO[prefs.mode].name}`}
-            </button>
-          </div>
+          {prefs.opponent === "bot" ? (
+            <div className="game-controls">
+              <button className="btn-green" onClick={() => void start()} disabled={starting}>
+                {starting ? "Starting…" : `▶ Play ${MODE_INFO[prefs.mode].name}`}
+              </button>
+            </div>
+          ) : (
+            <OnlineLobby
+              game="echo-rally"
+              options={{ rally_mode: prefs.mode, rally_target: prefs.target }}
+              onEnter={(c) => {
+                setParams({ room: c }, { replace: true });
+                setCode(c);
+              }}
+              extra={
+                <p className="wam-hint">
+                  {MODE_INFO[prefs.mode].name} · first to {prefs.target}.{prefs.mode === "chaos" ? " You pick your 3 powers in the room." : ""} Your
+                  browsers link up directly, so the ball moves smoothly. A few strict networks block that.
+                </p>
+              }
+            />
+          )}
 
           {KINDS.map(({ kind, legend }) => (
             <Picker
@@ -482,7 +505,7 @@ export default function Play() {
 
           <p className="wam-hint">
             Locked items can be bought with coins. Wins against Hard or Master can also drop a paddle, ball or court you don't have
-            yet. The server replays every match.
+            yet.{prefs.opponent === "bot" ? " The server replays every match." : ""}
           </p>
         </div>
       </div>

@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+use super::rally::{self, Settle};
 use super::{
     clean_code, new_code, play, play_checkers, play_sonar, play_uci, replay, seat_of, series_xp, sonar_setup, sonar_shot, sonar_state, Game, GameState, Seat, Series,
     EMOTES,
@@ -77,6 +78,17 @@ struct Room {
     /// Memory Match Chaos: each seat's 3 powers this game.
     host_kit: Option<String>,
     guest_kit: Option<String>,
+    /// Echo Rally: "classic" or "chaos", and the points to win (5/7/11).
+    rally_mode: String,
+    rally_target: i16,
+    /// Echo Rally: each seat's latest link message (JSON text).
+    host_signal: Option<String>,
+    guest_signal: Option<String>,
+    /// Echo Rally: each seat's final score report this game ("5-3", host first).
+    host_report: Option<String>,
+    guest_report: Option<String>,
+    /// Echo Rally: times this game was played again after reports disagreed.
+    rally_restarts: i16,
 }
 
 impl Room {
@@ -91,7 +103,41 @@ impl Room {
                 sonar_state(&self.moves, [self.host_fleet.as_deref(), self.guest_fleet.as_deref()], self.first_seat as u8, viewer, self.sonar_setup())
             }
             Game::Memory => self.memory_state(viewer),
+            Game::EchoRally => Ok(self.rally_state(viewer)),
             g => replay(g, &self.moves),
+        }
+    }
+
+    fn rally_view(&self) -> rally::View<'_> {
+        rally::View {
+            mode: rally::Mode::parse(&self.rally_mode).unwrap_or(rally::Mode::Classic),
+            target: self.rally_target as u32,
+            seed: self.sonar_seed as u32,
+            kits: [self.host_kit.as_deref(), self.guest_kit.as_deref()],
+            signals: [self.host_signal.as_deref(), self.guest_signal.as_deref()],
+            reports: [self.host_report.as_deref(), self.guest_report.as_deref()],
+            result: (!self.moves.is_empty()).then_some(self.moves.as_str()),
+            restarts: self.rally_restarts,
+        }
+    }
+
+    /// Echo Rally: the agreed score (in `moves`, "5-3") decides the outcome.
+    fn rally_state(&self, viewer: Seat) -> GameState {
+        let outcome = rally::parse_report(&self.moves).map_or(Outcome::Ongoing, |s| rally::outcome(s, self.first_seat as u8));
+        GameState {
+            cells: self.rally_view().json(viewer),
+            outcome,
+            highlight: serde_json::Value::Null,
+            next: crate::connect_four::board::Player::P1,
+        }
+    }
+
+    /// How long a seat may go unseen while playing before it forfeits.
+    fn away_secs(&self) -> i64 {
+        if self.game() == Game::EchoRally {
+            rally::AWAY_SECS
+        } else {
+            AWAY_SECS
         }
     }
 
@@ -174,17 +220,22 @@ impl Room {
         match self.game() {
             Game::Sonar => self.host_fleet.is_some() && self.guest_fleet.is_some(),
             Game::Memory => self.memory_setup().is_some(),
+            Game::EchoRally => self.rally_view().ready(),
             _ => true,
         }
     }
 
-    /// Clear everything that belongs to one game (fleets, kits, seed).
+    /// Clear everything that belongs to one game (fleets, kits, reports,
+    /// seed). Echo Rally's link messages stay: the link lasts the series.
     fn reset_game(&mut self) {
         self.moves.clear();
         self.host_fleet = None;
         self.guest_fleet = None;
         self.host_kit = None;
         self.guest_kit = None;
+        self.host_report = None;
+        self.guest_report = None;
+        self.rally_restarts = 0;
         self.new_sonar_seed();
         self.game_over = false;
     }
@@ -312,7 +363,8 @@ async fn view_with(pool: &sqlx::PgPool, r: &Room, you: Seat, reveal: bool) -> Ap
         players,
         game_no: r.game_no,
         first_seat: r.first_seat,
-        your_turn: r.status == "playing" && !r.game_over && r.ready() && to_move == you,
+        // Echo Rally has no turns: both play at once.
+        your_turn: r.game() != Game::EchoRally && r.status == "playing" && !r.game_over && r.ready() && to_move == you,
         board,
         moves: r.moves.clone(),
         game_over: r.game_over,
@@ -341,6 +393,7 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
                host_rematch = $13, guest_rematch = $14, host_emote = $15, host_emote_at = $16,
                guest_emote = $17, guest_emote_at = $18, host_seen = $19, guest_seen = $20,
                draw_offer = $21, host_fleet = $22, guest_fleet = $23, sonar_seed = $24, host_kit = $25, guest_kit = $26,
+               host_signal = $27, guest_signal = $28, host_report = $29, guest_report = $30, rally_restarts = $31,
                version = version + 1, updated_at = now()
            WHERE id = $1"#,
     )
@@ -370,6 +423,11 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
     .bind(r.sonar_seed)
     .bind(&r.host_kit)
     .bind(&r.guest_kit)
+    .bind(&r.host_signal)
+    .bind(&r.guest_signal)
+    .bind(&r.host_report)
+    .bind(&r.guest_report)
+    .bind(r.rally_restarts)
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -413,8 +471,9 @@ fn check_away(r: &mut Room, now: DateTime<Utc>) -> bool {
     if r.status != "playing" {
         return false;
     }
-    let host_away = (now - r.host_seen).num_seconds() > AWAY_SECS;
-    let guest_away = r.guest_seen.map_or(true, |t| (now - t).num_seconds() > AWAY_SECS);
+    let away = r.away_secs();
+    let host_away = (now - r.host_seen).num_seconds() > away;
+    let guest_away = r.guest_seen.map_or(true, |t| (now - t).num_seconds() > away);
     let winner = match (host_away, guest_away) {
         (true, false) => 2,
         (false, true) => 1,
@@ -453,6 +512,12 @@ pub struct CreateRequest {
     /// Memory Match only: "small", "medium" (default) or "large".
     #[serde(default)]
     pub memory_size: Option<String>,
+    /// Echo Rally only: "classic" (default) or "chaos".
+    #[serde(default)]
+    pub rally_mode: Option<String>,
+    /// Echo Rally only: points to win, 5 (default), 7 or 11.
+    #[serde(default)]
+    pub rally_target: Option<u32>,
 }
 
 fn default_best_of() -> i16 {
@@ -475,7 +540,7 @@ fn memory_options(game: Game, mode: Option<&str>, size: Option<&str>) -> Result<
 /// `POST /api/rooms`: open a room and wait for a friend.
 pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Json<CreateRequest>) -> AppResult<Json<RoomView>> {
     let game = Game::parse(&req.game)
-        .ok_or_else(|| AppError::Validation("game must be connect-four, tic-tac-toe, chess, sonar, checkers or memory-match".into()))?;
+        .ok_or_else(|| AppError::Validation("game must be connect-four, tic-tac-toe, chess, sonar, checkers, memory-match or echo-rally".into()))?;
     if ![1, 3, 5].contains(&req.best_of) {
         return Err(AppError::Validation("best_of must be 1, 3 or 5".into()));
     }
@@ -490,13 +555,15 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Js
     };
     let (memory_mode, memory_size) = memory_options(game, req.memory_mode.as_deref(), req.memory_size.as_deref())
         .map_err(|e| AppError::Validation(e.into()))?;
+    let (rally_mode, rally_target) = rally::options(game == Game::EchoRally, req.rally_mode.as_deref(), req.rally_target)
+        .map_err(|e| AppError::Validation(e.into()))?;
     let seed = i64::from(rand::Rng::gen::<u32>(&mut rand::thread_rng()));
     // A fresh code; retry on the rare clash.
     for _ in 0..5 {
         let code = new_code(&mut rand::thread_rng());
         let r: Option<Room> = sqlx::query_as(
-            r#"INSERT INTO online_rooms (code, game, best_of, host_id, sonar_mode, sonar_seed, memory_mode, memory_size)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            r#"INSERT INTO online_rooms (code, game, best_of, host_id, sonar_mode, sonar_seed, memory_mode, memory_size, rally_mode, rally_target)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
                ON CONFLICT (code) DO NOTHING RETURNING *"#,
         )
         .bind(&code)
@@ -507,6 +574,8 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Js
         .bind(seed)
         .bind(memory_mode.as_str())
         .bind(memory_size.as_str())
+        .bind(rally_mode.as_str())
+        .bind(rally_target as i16)
         .fetch_optional(&state.pool)
         .await?;
         if let Some(r) = r {
@@ -561,7 +630,7 @@ pub async fn get(
 ) -> AppResult<Json<RoomView>> {
     let since = q.and_then(|q| q.0.since);
     // Say we're here (and forfeit an opponent who left), then wait.
-    let (id, seat) = {
+    let (id, seat, wait) = {
         let mut tx = state.pool.begin().await?;
         let mut r = lock(&mut tx, &code).await?;
         let seat = r.seat_of(user.user_id).ok_or(AppError::NotFound)?;
@@ -580,9 +649,10 @@ pub async fn get(
                 .await?;
         }
         tx.commit().await?;
-        (r.id, seat)
+        let wait = if r.game() == Game::EchoRally { rally::WAIT_SECS } else { WAIT_SECS };
+        (r.id, seat, wait)
     };
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(WAIT_SECS);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
     loop {
         let r = reload(&state.pool, id).await?;
         if since.map_or(true, |s| r.version > s) || tokio::time::Instant::now() >= deadline {
@@ -704,26 +774,140 @@ pub struct KitRequest {
     pub kit: String,
 }
 
-/// `POST /api/rooms/:code/kit`: bring 3 powers into this Memory Match Chaos game.
+/// `POST /api/rooms/:code/kit`: bring 3 powers into this Chaos game
+/// (Memory Match or Echo Rally).
 pub async fn kit(
     State(state): State<AppState>,
     user: AuthUser,
     Path(code): Path<String>,
     Json(req): Json<KitRequest>,
 ) -> AppResult<Json<RoomView>> {
-    let kit = mm::parse_kit(&req.kit).map_err(|e| AppError::Validation(e.into()))?;
-    crate::memory::api::check_owned(&state.pool, user.user_id, &kit).await?;
+    let game = {
+        let code = clean_code(&code).ok_or(AppError::NotFound)?;
+        let g: String = sqlx::query_scalar("SELECT game FROM online_rooms WHERE code = $1")
+            .bind(code)
+            .fetch_optional(&state.pool)
+            .await?
+            .ok_or(AppError::NotFound)?;
+        Game::parse(&g).ok_or(AppError::NotFound)?
+    };
+    let kit_code = if game == Game::EchoRally {
+        let kit = rally::parse_kit(&req.kit).map_err(|e| AppError::Validation(e.into()))?;
+        crate::echo_rally::api::check_owned(&state.pool, user.user_id, &kit).await?;
+        rally::kit_code(&kit)
+    } else {
+        let kit = mm::parse_kit(&req.kit).map_err(|e| AppError::Validation(e.into()))?;
+        crate::memory::api::check_owned(&state.pool, user.user_id, &kit).await?;
+        mm::kit_code(&kit)
+    };
     let mut tx = state.pool.begin().await?;
     let mut r = lock(&mut tx, &code).await?;
     let seat = r.seat_of(user.user_id).ok_or(AppError::NotFound)?;
-    if r.game() != Game::Memory || r.memory_mode() != mm::Mode::Chaos || r.status != "playing" || r.game_over {
+    let chaos = match r.game() {
+        Game::Memory => r.memory_mode() == mm::Mode::Chaos,
+        Game::EchoRally => r.rally_mode == "chaos",
+        _ => false,
+    };
+    if !chaos || r.status != "playing" || r.game_over {
         return Err(AppError::Conflict("there's no Chaos game to bring powers to".into()));
     }
     let slot = if seat == 1 { &mut r.host_kit } else { &mut r.guest_kit };
     if slot.is_some() {
         return Err(AppError::Conflict("you already picked your powers".into()));
     }
-    *slot = Some(mm::kit_code(&kit));
+    *slot = Some(kit_code);
+    mark_seen(&mut r, seat, Utc::now());
+    save(&mut tx, &r).await?;
+    tx.commit().await?;
+    let r = reload(&state.pool, r.id).await?;
+    Ok(Json(view(&state.pool, &r, seat).await?))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignalRequest {
+    /// `{ gen, kind: "offer" | "answer" | "restart", sdp?, n? }`
+    pub signal: serde_json::Value,
+}
+
+/// `POST /api/rooms/:code/signal`: pass a WebRTC link message to the other
+/// seat (Echo Rally). It replaces this seat's last one and wakes the other
+/// screen's long-poll.
+pub async fn signal(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(code): Path<String>,
+    Json(req): Json<SignalRequest>,
+) -> AppResult<Json<RoomView>> {
+    let mut tx = state.pool.begin().await?;
+    let mut r = lock(&mut tx, &code).await?;
+    let seat = r.seat_of(user.user_id).ok_or(AppError::NotFound)?;
+    if r.game() != Game::EchoRally || r.status != "playing" {
+        return Err(AppError::Conflict("there's no Echo Rally game to link up".into()));
+    }
+    let text = rally::clean_signal(seat, &req.signal).map_err(|e| AppError::Validation(e.into()))?;
+    if seat == 1 {
+        r.host_signal = Some(text);
+    } else {
+        r.guest_signal = Some(text);
+    }
+    mark_seen(&mut r, seat, Utc::now());
+    save(&mut tx, &r).await?;
+    tx.commit().await?;
+    let r = reload(&state.pool, r.id).await?;
+    Ok(Json(view(&state.pool, &r, seat).await?))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScoreRequest {
+    /// The game this report is for (a late report can't end the next one).
+    pub game_no: i16,
+    /// Final points: [host, guest].
+    pub score: [u32; 2],
+}
+
+/// `POST /api/rooms/:code/score`: report how an Echo Rally game ended. It
+/// counts once both seats report the same score; if they disagree, the game
+/// is played again with a new seed.
+pub async fn score(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(code): Path<String>,
+    Json(req): Json<ScoreRequest>,
+) -> AppResult<Json<RoomView>> {
+    let mut tx = state.pool.begin().await?;
+    let mut r = lock(&mut tx, &code).await?;
+    let seat = r.seat_of(user.user_id).ok_or(AppError::NotFound)?;
+    if r.game() != Game::EchoRally || r.status != "playing" || r.game_over || req.game_no != r.game_no {
+        return Err(AppError::Conflict("that game is already over".into()));
+    }
+    if !r.ready() {
+        return Err(AppError::Conflict("wait until both players pick their powers".into()));
+    }
+    if !rally::final_ok(req.score, r.rally_target as u32) {
+        return Err(AppError::Validation("that can't be a final score".into()));
+    }
+    let report = Some(rally::report_code(req.score));
+    if seat == 1 {
+        r.host_report = report;
+    } else {
+        r.guest_report = report;
+    }
+    match rally::settle(r.host_report.as_deref(), r.guest_report.as_deref()) {
+        Settle::Waiting => {}
+        Settle::Agreed(s) => {
+            r.moves = rally::report_code(s);
+            let outcome = rally::outcome(s, r.first_seat as u8);
+            end_game(&mut tx, &mut r, outcome).await?;
+        }
+        Settle::Disagree => {
+            r.host_report = None;
+            r.guest_report = None;
+            r.rally_restarts = r.rally_restarts.saturating_add(1);
+            r.new_sonar_seed();
+        }
+    }
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
     tx.commit().await?;
@@ -1011,7 +1195,52 @@ mod tests {
             memory_size: "medium".into(),
             host_kit: None,
             guest_kit: None,
+            rally_mode: "classic".into(),
+            rally_target: 5,
+            host_signal: None,
+            guest_signal: None,
+            host_report: None,
+            guest_report: None,
+            rally_restarts: 0,
         }
+    }
+
+    #[test]
+    fn rally_rooms_wait_for_kits_and_count_the_agreed_score() {
+        let mut r = room();
+        r.game = "echo-rally".into();
+        r.rally_mode = "chaos".into();
+        r.rally_target = 7;
+        r.first_seat = 2;
+        assert!(!r.ready());
+        r.host_kit = Some("grow,smash,shield".into());
+        r.guest_kit = Some("fog,curve,echo".into());
+        r.host_signal = Some(r#"{"gen":2,"kind":"offer","sdp":"v=0"}"#.into());
+        assert!(r.ready());
+        let s = r.state(2).unwrap();
+        assert_eq!(s.outcome, Outcome::Ongoing);
+        assert_eq!(s.cells["target"], 7);
+        assert_eq!(s.cells["signal"]["gen"], 2);
+        // Agreed 4-7: the guest (seat 2) won, and the guest moved first, so P1.
+        r.moves = "4-7".into();
+        assert_eq!(r.state(1).unwrap().outcome, Outcome::Win(crate::connect_four::board::Player::P1));
+        // The next game keeps the link but clears kits and reports.
+        r.host_report = Some("4-7".into());
+        r.reset_game();
+        assert!(!r.ready() && r.host_report.is_none() && r.host_signal.is_some());
+    }
+
+    #[test]
+    fn rally_players_forfeit_after_thirty_seconds_away() {
+        let now = Utc::now();
+        let mut r = room();
+        r.game = "echo-rally".into();
+        r.guest_seen = Some(now - chrono::Duration::seconds(rally::AWAY_SECS + 2));
+        assert!(check_away(&mut r, now));
+        assert_eq!(r.winner, Some(1));
+        let mut other = room();
+        other.guest_seen = Some(now - chrono::Duration::seconds(rally::AWAY_SECS + 2));
+        assert!(!check_away(&mut other, now), "other games still wait 2 minutes");
     }
 
     #[test]

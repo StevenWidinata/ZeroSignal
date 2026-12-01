@@ -1043,7 +1043,7 @@ export interface WeeklyClaim {
 // Online rooms (two devices)
 // ---------------------------------------------------------------------------
 
-export type OnlineGame = "connect-four" | "tic-tac-toe" | "chess" | "sonar" | "checkers" | "memory-match";
+export type OnlineGame = "connect-four" | "tic-tac-toe" | "chess" | "sonar" | "checkers" | "memory-match" | "echo-rally";
 
 export interface RoomPlayer {
   username: string;
@@ -1067,7 +1067,7 @@ export interface RoomView {
   first_seat: 1 | 2;
   board: {
     /** Connect Four: columns bottom-up; Tic-Tac-Toe: 9 cells; chess: the FEN. 1 = whoever moved first. */
-    cells: number[][] | number[] | string | SonarRoomCells;
+    cells: number[][] | number[] | string | SonarRoomCells | RallyRoomInfo;
     outcome: CfOutcome;
     highlight: [number, number][] | [number, number, number] | ChessRoomInfo | MemoryRoomInfo | null;
     next: "p1" | "p2";
@@ -1081,6 +1081,36 @@ export interface RoomView {
   /** Chess: the seat offering a draw right now. */
   draw_offer: number | null;
   version: number;
+}
+
+/** A WebRTC link message passed through an Echo Rally room. */
+export interface RallySignal {
+  gen: number;
+  kind: "offer" | "answer" | "restart";
+  sdp?: string;
+  /** A restart's nonce (each new page asks once). */
+  n?: number;
+}
+
+/** Echo Rally rooms: the setup, link messages and score reports (in `board.cells`). */
+export interface RallyRoomInfo {
+  mode: RallyMode;
+  target: number;
+  /** Both Chaos kits are in (Classic: always). */
+  ready: boolean;
+  /** This game's seed (new every game and every replay). */
+  seed: number;
+  kits_in: [boolean, boolean];
+  /** Chaos, once both are in: [host's, guest's] as "grow,smash,shield". */
+  kits: [string, string] | null;
+  reports_in: [boolean, boolean];
+  /** The agreed final score [host, guest], once the game is over. */
+  score: [number, number] | null;
+  /** Times this game was played again because the reports disagreed. */
+  restarts: number;
+  /** The other seat's latest link message, and your own. */
+  signal: RallySignal | null;
+  my_signal: RallySignal | null;
 }
 
 /** Chess rooms: what the server adds about the position. */
