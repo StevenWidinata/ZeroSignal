@@ -11,7 +11,6 @@ export const END_TEXT: Record<End, string> = {
 export const MODE_INFO: Record<BrickMode, { name: string; blurb: string }> = {
   campaign: { name: "Campaign", blurb: "24 levels in two worlds. Clear one to open the next, keep lives for stars." },
   endless: { name: "Endless", blurb: "Clear a wall and a tougher one drops in. How many waves can you last?" },
-  daily: { name: "Daily", blurb: "Today's waves and drops, the same for everyone. One ranked try." },
 };
 
 /** The six drops: name, the letter on the capsule, its color and what it does. */

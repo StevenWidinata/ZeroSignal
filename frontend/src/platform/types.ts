@@ -5,10 +5,9 @@ export type GameStatus = "live" | "soon";
 /**
  * How a game can be played (hub filter + card badges):
  * solo = on your own for a score, bot = vs Zero-Bot, online = with a friend
- * on another device (room code), local = two players on one device,
- * daily = a Daily that's the same for everyone.
+ * on another device (room code), local = two players on one device.
  */
-export type PlayStyle = "solo" | "bot" | "online" | "local" | "daily";
+export type PlayStyle = "solo" | "bot" | "online" | "local";
 
 /** One step of a game's short "how to play" tutorial. */
 export interface TutorialStep {
@@ -25,7 +24,7 @@ export interface GameMeta {
   tagline: string;
   /** Short genre/feature tags shown on the card (not how you play: see `play`). */
   tags: string[];
-  /** How the game can be played (solo, vs Zero-Bot, online, same device, Daily). */
+  /** How the game can be played (solo, vs Zero-Bot, online, same device). */
   play: PlayStyle[];
   /** Card accent: one of the theme's primary colors. */
   accent: "yellow" | "green" | "blue";
@@ -46,8 +45,6 @@ export interface GameBoard {
   /** Leaderboard board (`scores.level`); none = every board together. */
   level?: number;
   label: string;
-  /** "today" = only scores from the current WIB day. */
-  period?: "today";
   /** Column names for this board, when they differ from the game's. */
   scoreLabel?: string;
   detailLabel?: string;

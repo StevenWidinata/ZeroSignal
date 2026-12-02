@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { wantsDaily } from "../../components/dailies/logic";
 
 import { game2048 } from "../../api/client";
 import type { G2048Finish, G2048Mode, G2048Run } from "../../api/types";
@@ -40,8 +39,7 @@ function rebuild(run: G2048Run): Game | null {
 
 export default function Play() {
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
-  // ?daily=1 (from the Hub's "Today's Dailies") opens on the Daily.
-  const [mode, setMode] = useState<G2048Mode>(() => (wantsDaily() ? "daily" : loadMode()));
+  const [mode, setMode] = useState<G2048Mode>(loadMode);
   const [tileStyle, setTileStyle] = useState<TileStyle>(loadTileStyle);
   const [active, setActive] = useState<G2048Run | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +141,7 @@ export default function Play() {
     );
   }
   if (screen.kind === "results") {
-    const again = screen.result.mode === "daily" ? null : () => void start(screen.result.mode);
+    const again = () => void start(screen.result.mode);
     return (
       <>
         {header}
@@ -231,8 +229,8 @@ export default function Play() {
 
           <p className="wam-hint">
             Slide with the <strong>arrow keys</strong>, <strong>WASD</strong> or a <strong>swipe</strong>. Equal tiles merge into one. Make{" "}
-            <strong>2048</strong> for +30 coins, and <strong>4096</strong> for +80 more and a 50% token chance. Up to 3 undos (Z), none in the
-            Daily. Your game is saved as you play.
+            <strong>2048</strong> for +30 coins, and <strong>4096</strong> for +80 more and a 50% token chance. Up to 3 undos (Z). Your game is saved
+            as you play.
           </p>
 
           {error && (
@@ -242,11 +240,11 @@ export default function Play() {
           )}
 
           <div className="game-controls">
-            <button className="btn-green" onClick={() => void start(mode)} disabled={starting || active === undefined || (!!active && !(mode === "daily" && active.mode === "daily"))}>
+            <button className="btn-green" onClick={() => void start(mode)} disabled={starting || active === undefined || !!active}>
               {starting ? "Starting…" : `▶ Play ${MODE_INFO[mode].name}`}
             </button>
           </div>
-          {active && !(mode === "daily" && active.mode === "daily") && (
+          {active && (
             <p className="wam-hint">Continue or end your unfinished game to start a new one.</p>
           )}
         </div>

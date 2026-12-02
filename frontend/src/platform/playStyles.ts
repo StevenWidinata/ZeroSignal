@@ -26,7 +26,6 @@ export const PLAY_STYLES: PlayStyleInfo[] = [
     hint: "Play a friend on another device (phone, tablet or PC) with a room code.",
   },
   { id: "local", label: "Same device", badge: "2P", icon: "👥", hint: "Two players take turns on one device." },
-  { id: "daily", label: "Daily", badge: "Daily", icon: "📅", hint: "A new challenge every day, the same for everyone." },
 ];
 
 export interface FilterInfo {

@@ -4,7 +4,6 @@ export const MODE_INFO: Record<G2048Mode, { icon: string; name: string; blurb: s
   classic: { icon: "🔢", name: "Classic", blurb: "The original 4×4 board." },
   big: { icon: "🟦", name: "Big", blurb: "5×5: more room, longer games. Points ×0.8." },
   tiny: { icon: "🔸", name: "Tiny", blurb: "3×3: every move counts. Points ×2." },
-  daily: { icon: "📅", name: "Daily", blurb: "Same tiles for everyone today. One try, no undo." },
 };
 
 const PREFS_KEY = "zerosignal_2048_mode";

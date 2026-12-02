@@ -97,7 +97,7 @@ function drawArena(ctx: CanvasRenderingContext2D, px: number, n: number, a: Aren
       ctx.globalAlpha = 1;
       break;
   }
-  // Walls (Classic / Daily) or portal edges (Wrap).
+  // Walls (Classic) or portal edges (Wrap).
   ctx.strokeStyle = a.wall;
   ctx.lineWidth = 4;
   if (wraps) {

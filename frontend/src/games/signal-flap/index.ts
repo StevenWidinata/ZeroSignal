@@ -7,16 +7,13 @@ const signalFlap: GameModule = {
     title: "Signal Flap",
     tagline: "One button. Fly the drone through the tower gaps as far as you can.",
     tags: ["Reflex", "One button"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "yellow",
     icon: "📡",
     status: "live",
     scoreLabel: "Best score",
     detailLabel: "Gaps",
-    boards: [
-      { level: 1, label: "Endless" },
-      { level: 2, label: "Today's Daily", period: "today" },
-    ],
+    boards: [{ level: 1, label: "Endless" }],
     tutorial: [
       {
         icon: "📡",
@@ -34,9 +31,9 @@ const signalFlap: GameModule = {
         text: "Every gap and every signal bar is 1 point. The gaps get narrower and faster as you go, and some start to slide.",
       },
       {
-        icon: "📅",
-        title: "Endless and Daily",
-        text: "Fly as far as you can in Endless, or take today's Daily: the same course for everyone, one try. The server replays every run.",
+        icon: "🏆",
+        title: "A new course every run",
+        text: "Every run has its own course. Fly as far as you can and beat your best. The server replays every run.",
       },
     ],
   },

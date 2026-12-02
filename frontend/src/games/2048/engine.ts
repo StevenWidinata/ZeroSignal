@@ -30,26 +30,20 @@ export class Rng {
   }
 }
 
-/** Everyone gets the same Daily seed on the same WIB day. */
-export function dailySeed(year: number, month: number, day: number): number {
-  const r = new Rng(((Math.imul(year, 10_000) + month * 100 + day) >>> 0) ^ 0x2048);
-  return (r.nextU32() ^ 0x2048d41c) >>> 0;
-}
-
 // ---------------------------------------------------------------------------
 // Modes
 // ---------------------------------------------------------------------------
 
-export type Mode = "classic" | "big" | "tiny" | "daily";
-export const MODES: Mode[] = ["classic", "big", "tiny", "daily"];
+export type Mode = "classic" | "big" | "tiny";
+export const MODES: Mode[] = ["classic", "big", "tiny"];
 
 /** `scores.level` value of each mode's leaderboard. */
-export const BOARD_ID: Record<Mode, number> = { classic: 1, big: 2, tiny: 3, daily: 4 };
-export const SIZE: Record<Mode, number> = { classic: 4, big: 5, tiny: 3, daily: 4 };
+export const BOARD_ID: Record<Mode, number> = { classic: 1, big: 2, tiny: 3 };
+export const SIZE: Record<Mode, number> = { classic: 4, big: 5, tiny: 3 };
 /** Score multiplier in tenths (Big ×0.8, Tiny ×2). */
-export const TENTHS: Record<Mode, number> = { classic: 10, big: 8, tiny: 20, daily: 10 };
+export const TENTHS: Record<Mode, number> = { classic: 10, big: 8, tiny: 20 };
 export const MAX_UNDOS = 3;
-export const UNDOS: Record<Mode, number> = { classic: MAX_UNDOS, big: MAX_UNDOS, tiny: MAX_UNDOS, daily: 0 };
+export const UNDOS: Record<Mode, number> = { classic: MAX_UNDOS, big: MAX_UNDOS, tiny: MAX_UNDOS };
 
 // ---------------------------------------------------------------------------
 // Board

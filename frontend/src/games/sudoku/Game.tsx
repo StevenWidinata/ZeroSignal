@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { sudoku } from "../../api/client";
 import type { SudokuGame } from "../../api/types";
 import { MyReaction } from "../../character/Live";
-import ShareDaily from "../../components/dailies/ShareDaily";
 import { SaveScorePrompt } from "../../components/Guest";
 import { currentAction } from "../../platform/keymap";
 import { playSfx } from "../../platform/sound";
@@ -29,7 +28,6 @@ export const MODE_NAME: Record<SudokuGame["mode"], string> = {
   medium: "Medium",
   hard: "Hard",
   expert: "Expert",
-  daily: "Daily",
 };
 
 const SAVE_AFTER_MS = 1200;
@@ -339,11 +337,9 @@ export default function Game({ initial, theme, onNew, onMenu }: Props) {
             </>
           ) : (
             <div className="game-controls">
-              {game.mode !== "daily" && (
-                <button className="btn-green" onClick={onNew}>
-                  ↻ New {MODE_NAME[game.mode]} puzzle
-                </button>
-              )}
+              <button className="btn-green" onClick={onNew}>
+                ↻ New {MODE_NAME[game.mode]} puzzle
+              </button>
               <button className="btn-ghost" onClick={onMenu}>
                 ← Menu
               </button>
@@ -392,13 +388,6 @@ export default function Game({ initial, theme, onNew, onMenu }: Props) {
           </dl>
           {res?.drop && <p className="unlock">🍀 Lucky drop: you won the {themeName(res.drop)} theme!</p>}
           {!res?.won && <p className="wam-hint">The squares you hadn't filled show the solution in a lighter colour.</p>}
-          {game.mode === "daily" && res?.won && (
-            <ShareDaily
-              gameId="sudoku"
-              headline={`🔢 Solved in ${formatTime(res.time_ms ?? 0)} · ${(res.score ?? 0).toLocaleString()} pts`}
-              detail={`💡 ${game.hints_used} hints · ✔ ${game.checks + 1} ${game.checks === 0 ? "check" : "checks"}`}
-            />
-          )}
           {res?.won && <SaveScorePrompt />}
         </div>
       )}

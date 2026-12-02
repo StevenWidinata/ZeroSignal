@@ -23,7 +23,7 @@ const HOME_LINES = ["Home sweet bar.", "Back on my bar.", "Nice view up there."]
 /** A nudge comes this long after a page opens (if one applies). */
 const NUDGE_DELAY_MS = 4000;
 const NUDGE_KEY = "zerosignal_ping_nudges";
-/** Prize and Daily status are fetched at most this often. */
+/** Prize status is fetched at most this often. */
 const NUDGE_CACHE_MS = 5 * 60 * 1000;
 
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
@@ -44,15 +44,12 @@ function markNudge(k: NudgeKind) {
   }
 }
 
-let nudgeCache: { at: number; who: string; prize: boolean; daily: boolean } | null = null;
-/** Whether a weekly prize waits to be claimed and a Daily is still unplayed (cached briefly). */
-async function openThings(who: string, member: boolean): Promise<{ prize: boolean; daily: boolean }> {
+let nudgeCache: { at: number; who: string; prize: boolean } | null = null;
+/** Whether a weekly prize waits to be claimed (cached briefly). */
+async function openThings(who: string, member: boolean): Promise<{ prize: boolean }> {
   if (nudgeCache && nudgeCache.who === who && Date.now() - nudgeCache.at < NUDGE_CACHE_MS) return nudgeCache;
-  const [prize, daily] = await Promise.all([
-    member ? api.weeklyPrizes().then((v) => v.prizes.some((p) => !p.claimed)).catch(() => false) : Promise.resolve(false),
-    api.dailies().then((v) => v.some((d) => d.status === "new")).catch(() => false),
-  ]);
-  nudgeCache = { at: Date.now(), who, prize, daily };
+  const prize = member ? await api.weeklyPrizes().then((v) => v.prizes.some((p) => !p.claimed)).catch(() => false) : false;
+  nudgeCache = { at: Date.now(), who, prize };
   return nudgeCache;
 }
 
@@ -211,7 +208,7 @@ export default function Ping() {
     [brain],
   );
 
-  // At most one nudge per page visit: a prize to claim, quests ready, or today's Daily.
+  // At most one nudge per page visit: a prize to claim or quests ready.
   const who = user?.username ?? null;
   useEffect(() => {
     const u = useAuth.getState().user;

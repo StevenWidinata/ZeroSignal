@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { api, sudoku } from "../../api/client";
-import type { DailyView, SudokuCollection, SudokuGame, SudokuMode } from "../../api/types";
+import { sudoku } from "../../api/client";
+import type { SudokuCollection, SudokuGame, SudokuMode } from "../../api/types";
 import GameHeader from "../../components/GameHeader";
 import { playSfx } from "../../platform/sound";
 import { useWallet } from "../../store/wallet";
@@ -8,7 +8,7 @@ import Game, { MODE_NAME } from "./Game";
 import { THEMES, findTheme, useTheme } from "./items";
 import "./sudoku.css";
 
-const LEVELS: { id: Exclude<SudokuMode, "daily">; icon: string; givens: string; par: string; coins: number; blurb: string }[] = [
+const LEVELS: { id: SudokuMode; icon: string; givens: string; par: string; coins: number; blurb: string }[] = [
   { id: "easy", icon: "🌱", givens: "~40 numbers given", par: "par 5 min", coins: 5, blurb: "Every square follows from simple looks." },
   { id: "medium", icon: "🌿", givens: "~32 numbers given", par: "par 8 min", coins: 15, blurb: "Find where each number must go." },
   { id: "hard", icon: "🌲", givens: "~27 numbers given", par: "par 12 min", coins: 35, blurb: "Needs pairs and pointing lines." },
@@ -32,7 +32,6 @@ function Swatch({ id }: { id: string }) {
 export default function Play() {
   const [game, setGame] = useState<SudokuGame | null>(null);
   const [resume, setResume] = useState<SudokuGame | null>(null);
-  const [daily, setDaily] = useState<DailyView | null>(null);
   const [collection, setCollection] = useState<SudokuCollection | null>(null);
   const [theme, setTheme] = useTheme();
   const [starting, setStarting] = useState<SudokuMode | null>(null);
@@ -46,10 +45,6 @@ export default function Play() {
       .active()
       .then(setResume)
       .catch(() => setResume(null));
-    api
-      .dailies()
-      .then((l) => setDaily(l.find((d) => d.game_id === "sudoku") ?? null))
-      .catch(() => setDaily(null));
     sudoku
       .collection()
       .then(setCollection)
@@ -101,7 +96,7 @@ export default function Play() {
           key={game.id}
           initial={game}
           theme={shownTheme}
-          onNew={() => void start(game.mode === "daily" ? "medium" : game.mode)}
+          onNew={() => void start(game.mode)}
           onMenu={() => {
             setGame(null);
             loadMenu();
@@ -110,14 +105,6 @@ export default function Play() {
       </>
     );
   }
-
-  const dailyDone = daily?.status === "done";
-  const dailyText =
-    daily?.status === "done"
-      ? `Solved today${daily.score ? ` · ${daily.score.toLocaleString()} pts` : ""}${daily.rank ? ` · #${daily.rank} of ${Math.max(daily.players, daily.rank)}` : ""}`
-      : daily?.status === "playing"
-        ? "In progress: finish it today"
-        : "Medium · the same puzzle for everyone today · one try";
 
   return (
     <>
@@ -133,19 +120,6 @@ export default function Play() {
             </button>
           </div>
         )}
-
-        <div className="panel sd-daily">
-          <span className="sd-daily-icon" aria-hidden="true">
-            📅
-          </span>
-          <span className="sd-daily-text">
-            <strong>Today's Daily</strong>
-            <small>{dailyText}</small>
-          </span>
-          <button className={dailyDone ? "btn-ghost btn-sm" : "btn-green btn-sm"} onClick={() => void start("daily")} disabled={dailyDone || starting !== null}>
-            {starting === "daily" ? "Starting…" : dailyDone ? "✓ Done" : daily?.status === "playing" ? "▶ Continue" : "▶ Play"}
-          </button>
-        </div>
 
         <div className="panel c4-panel">
           <fieldset className="wam-modes sd-levels">

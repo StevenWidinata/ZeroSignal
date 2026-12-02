@@ -20,9 +20,7 @@ import type {
   CheckersCollection,
   CheckersGame,
   CheckersLevel,
-  CheckersPuzzle,
   CheckersSide,
-  DailyView,
   SnakeCollection,
   SnakeFinish,
   SnakeItemKind,
@@ -30,7 +28,6 @@ import type {
   SnakeSize,
   SnakeStart,
   SonarCollection,
-  SonarDaily,
   SonarGame,
   SonarLevel,
   SonarOpProgress,
@@ -38,7 +35,6 @@ import type {
   ChessCollection,
   ChessGame,
   ChessLevel,
-  ChessPuzzle,
   ChessSide,
   OnlineEntry,
   OnlineGame,
@@ -227,10 +223,6 @@ export const api = {
   },
   stats() {
     return request<StatsView>("/api/me/stats");
-  },
-  /** Every game's Daily today: played?, your score and rank. */
-  dailies() {
-    return request<DailyView[]>("/api/me/dailies");
   },
   weeklyPrizes() {
     return request<WeeklyPrizes>("/api/me/weekly-prizes");
@@ -608,7 +600,7 @@ export const memoryMatch = {
 
 const SONAR = "/api/games/sonar";
 
-/** Sonar vs Zero-Bot, the Daily Hunt and the fleet / sea shop. */
+/** Sonar vs Zero-Bot and the fleet / sea shop. */
 export const sonar = {
   create(level: SonarLevel, fleet: string, fleetSkin: string, sea: string) {
     return post<SonarGame>(`${SONAR}/games`, { level, fleet, fleet_skin: fleetSkin, sea, mode: "tactics" });
@@ -646,21 +638,11 @@ export const sonar = {
   buy(kind: "fleet" | "sea", id: string) {
     return post<SonarCollection>(`${SONAR}/buy`, { kind, id });
   },
-  daily() {
-    return request<SonarDaily>(`${SONAR}/daily`);
-  },
-  dailyFire(cell: number, ping = false) {
-    return post<SonarDaily>(`${SONAR}/daily/fire`, { cell, ping });
-  },
-  /** A Daily Hunt power move or Overdrive ("a12h", "o2", …). */
-  dailyMove(code: string) {
-    return post<SonarDaily>(`${SONAR}/daily/fire`, { move: code });
-  },
 };
 
 const CHESS = "/api/games/chess";
 
-/** Chess vs Zero-Bot, the daily puzzle and the board / piece shop. */
+/** Chess vs Zero-Bot and the board / piece shop. */
 export const chess = {
   create(level: ChessLevel, color: ChessSide | "random", board: string, pieces: string) {
     return post<ChessGame>(`${CHESS}/games`, { level, color, board, pieces });
@@ -683,17 +665,11 @@ export const chess = {
   buy(kind: "board" | "pieces", id: string) {
     return post<ChessCollection>(`${CHESS}/buy`, { kind, id });
   },
-  puzzle() {
-    return request<ChessPuzzle>(`${CHESS}/puzzle`);
-  },
-  puzzleMove(uci: string) {
-    return post<ChessPuzzle>(`${CHESS}/puzzle/move`, { uci });
-  },
 };
 
 const CHECKERS = "/api/games/checkers";
 
-/** Checkers vs Zero-Bot, the daily puzzle and the board / piece shop. */
+/** Checkers vs Zero-Bot and the board / piece shop. */
 export const checkers = {
   create(level: CheckersLevel, side: CheckersSide | "random", board: string, pieces: string) {
     return post<CheckersGame>(`${CHECKERS}/games`, { level, side, board, pieces });
@@ -715,12 +691,6 @@ export const checkers = {
   },
   buy(kind: "board" | "pieces", id: string) {
     return post<CheckersCollection>(`${CHECKERS}/buy`, { kind, id });
-  },
-  puzzle() {
-    return request<CheckersPuzzle>(`${CHECKERS}/puzzle`);
-  },
-  puzzleMove(mv: string) {
-    return post<CheckersPuzzle>(`${CHECKERS}/puzzle/move`, { mv });
   },
 };
 

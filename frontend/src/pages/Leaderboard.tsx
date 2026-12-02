@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, NavLink, Navigate, useParams } from "react-router-dom";
 import { api, rooms } from "../api/client";
 import WeeklyPrizes from "../components/WeeklyPrizes";
 import { formatCountdown, nextWeekReset } from "../platform/week";
@@ -29,18 +29,12 @@ export default function Leaderboard() {
   const [boardIdx, setBoardIdx] = useState(0);
   const boards = game?.meta.boards;
   const board = boards?.[boardIdx] ?? boards?.[0];
-  const [period, setPeriod] = useState<Exclude<LeaderboardPeriod, "today">>("all");
-  // Daily boards are always "today"; the rest follow the period switch.
-  const effectivePeriod: LeaderboardPeriod = board?.period ?? period;
+  const [period, setPeriod] = useState<LeaderboardPeriod>("all");
 
-  // Each game starts on its first board (or its Daily with ?board=daily).
-  const [params] = useSearchParams();
-  const wantDaily = params.get("board") === "daily";
+  // Each game starts on its first board.
   useEffect(() => {
-    const daily = wantDaily ? (boards?.findIndex((b) => b.period === "today") ?? -1) : -1;
-    setBoardIdx(Math.max(0, daily));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId, wantDaily]);
+    setBoardIdx(0);
+  }, [gameId]);
 
   useEffect(() => {
     if (!game) return;
@@ -62,7 +56,7 @@ export default function Leaderboard() {
       };
     }
     api
-      .leaderboard(game.meta.id, { level: board?.level, period: effectivePeriod })
+      .leaderboard(game.meta.id, { level: board?.level, period })
       .then((e) => !cancelled && setEntries(e))
       .catch((e) => {
         if (cancelled) return;
@@ -72,7 +66,7 @@ export default function Leaderboard() {
     return () => {
       cancelled = true;
     };
-  }, [game, board, effectivePeriod]);
+  }, [game, board, period]);
 
   useEffect(() => {
     if (!game || !user || onlineOnly) {
@@ -205,7 +199,7 @@ export default function Leaderboard() {
         </>
       )}
 
-      {!onlineOnly && !board?.period && (
+      {!onlineOnly && (
         <div className="board-period">
           <div className="segmented" role="radiogroup" aria-label="Time period">
             {(

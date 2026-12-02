@@ -9,16 +9,15 @@ const GAMES = ["2048", "brick-breaker", "checkers", "chess", "connect-four", "me
 
 describe("nudges", () => {
   it("picks the most important open one", () => {
-    expect(pickNudge({ prize: true, quests: true, daily: true }, {}, NOW)).toBe("prize");
-    expect(pickNudge({ quests: true, daily: true }, {}, NOW)).toBe("quests");
-    expect(pickNudge({ daily: true }, {}, NOW)).toBe("daily");
+    expect(pickNudge({ prize: true, quests: true }, {}, NOW)).toBe("prize");
+    expect(pickNudge({ quests: true }, {}, NOW)).toBe("quests");
     expect(pickNudge({}, {}, NOW)).toBeNull();
   });
 
   it("says each one at most once an hour", () => {
-    const open = { prize: true, daily: true };
-    expect(pickNudge(open, { prize: NOW - 1000 }, NOW)).toBe("daily");
-    expect(pickNudge(open, { prize: NOW - 1000, daily: NOW - 1000 }, NOW)).toBeNull();
+    const open = { prize: true, quests: true };
+    expect(pickNudge(open, { prize: NOW - 1000 }, NOW)).toBe("quests");
+    expect(pickNudge(open, { prize: NOW - 1000, quests: NOW - 1000 }, NOW)).toBeNull();
     expect(pickNudge(open, { prize: NOW - NUDGE_GAP_MS }, NOW)).toBe("prize");
     // A time in the future (clock changed) doesn't block forever.
     expect(pickNudge(open, { prize: NOW + 10 * NUDGE_GAP_MS }, NOW)).toBe("prize");

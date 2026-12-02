@@ -178,11 +178,8 @@ export default function Stats() {
     s.flap.runs +
     s.rally.matches +
     s.chess.levels.reduce((n, r) => n + r.played, 0) +
-    s.chess.puzzles_played +
     s.checkers.levels.reduce((n, r) => n + r.played, 0) +
-    s.checkers.puzzles_played +
-    s.sonar.levels.reduce((n, r) => n + r.played, 0) +
-    s.sonar.hunts;
+    s.sonar.levels.reduce((n, r) => n + r.played, 0);
 
   return (
     <div className="stats-page">
@@ -345,7 +342,7 @@ export default function Stats() {
           </div>
         </GameCard>
 
-        <GameCard id="chess" played={s.chess.levels.length > 0 || s.chess.puzzles_played > 0}>
+        <GameCard id="chess" played={s.chess.levels.length > 0}>
           <dl className="wam-stats">
             <div>
               <dt>Games vs Zero-Bot</dt>
@@ -355,17 +352,11 @@ export default function Stats() {
               <dt>Wins</dt>
               <dd>{fmt(s.chess.levels.reduce((n, r) => n + r.won, 0))}</dd>
             </div>
-            <div>
-              <dt>Daily puzzles solved</dt>
-              <dd>
-                {s.chess.puzzles_solved} / {s.chess.puzzles_played}
-              </dd>
-            </div>
           </dl>
           <LevelTable rows={s.chess.levels} withDraws />
         </GameCard>
 
-        <GameCard id="checkers" played={s.checkers.levels.length > 0 || s.checkers.puzzles_played > 0}>
+        <GameCard id="checkers" played={s.checkers.levels.length > 0}>
           <dl className="wam-stats">
             <div>
               <dt>Games vs Zero-Bot</dt>
@@ -375,17 +366,11 @@ export default function Stats() {
               <dt>Wins</dt>
               <dd>{fmt(s.checkers.levels.reduce((n, r) => n + r.won, 0))}</dd>
             </div>
-            <div>
-              <dt>Daily puzzles solved</dt>
-              <dd>
-                {s.checkers.puzzles_solved} / {s.checkers.puzzles_played}
-              </dd>
-            </div>
           </dl>
           <LevelTable rows={s.checkers.levels} withDraws />
         </GameCard>
 
-        <GameCard id="sonar" played={s.sonar.levels.length > 0 || s.sonar.hunts > 0}>
+        <GameCard id="sonar" played={s.sonar.levels.length > 0}>
           <dl className="wam-stats">
             <div>
               <dt>Games vs Zero-Bot</dt>
@@ -394,14 +379,6 @@ export default function Stats() {
             <div>
               <dt>Flawless wins</dt>
               <dd>{fmt(s.sonar.flawless)}</dd>
-            </div>
-            <div>
-              <dt>Daily Hunts</dt>
-              <dd>{fmt(s.sonar.hunts)}</dd>
-            </div>
-            <div>
-              <dt>Best Hunt</dt>
-              <dd>{s.sonar.best_hunt ? `${s.sonar.best_hunt} shots` : "–"}</dd>
             </div>
           </dl>
           <LevelTable rows={s.sonar.levels} withDraws={false} />
@@ -528,10 +505,6 @@ export default function Stats() {
             <div>
               <dt>Most gaps in a run</dt>
               <dd>{s.flap.best_gaps ?? "–"}</dd>
-            </div>
-            <div>
-              <dt>Dailies played</dt>
-              <dd>{fmt(s.flap.dailies)}</dd>
             </div>
           </dl>
           {flapBoards.length > 0 && (

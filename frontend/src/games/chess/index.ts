@@ -5,17 +5,14 @@ const chess: GameModule = {
   meta: {
     id: "chess",
     title: "Chess",
-    tagline: "Checkmate Zero-Bot, solve the daily puzzle, or play a friend online.",
+    tagline: "Checkmate Zero-Bot, or play a friend online or on one device.",
     tags: ["Strategy", "12 boards"],
-    play: ["bot", "online", "local", "daily"],
+    play: ["bot", "online", "local"],
     accent: "blue",
     icon: "♟️",
     status: "live",
     scoreLabel: "Points",
-    boards: [
-      { label: "♟️ All points" },
-      { level: 5, label: "📅 Today's puzzle", period: "today" },
-    ],
+    boards: [{ label: "♟️ All points" }],
     tutorial: [
       {
         icon: "♟️",
@@ -33,9 +30,9 @@ const chess: GameModule = {
         text: "Play Zero-Bot from Easy to Master, a friend on this device, or a friend online with a room code.",
       },
       {
-        icon: "📅",
-        title: "Daily puzzle",
-        text: "Each day everyone gets the same mate in 2. Solve it for coins and keep your streak going. Boards and piece sets are in the shop.",
+        icon: "🎨",
+        title: "Coins and looks",
+        text: "Wins against Zero-Bot pay coins and points for the leaderboard. Spend coins on boards and piece sets in the shop.",
       },
     ],
   },

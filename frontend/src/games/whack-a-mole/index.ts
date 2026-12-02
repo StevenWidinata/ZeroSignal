@@ -7,7 +7,7 @@ const whackAMole: GameModule = {
     title: "Whack-a-Mole",
     tagline: "Fast hands win. Bonk every mole before it hides.",
     tags: ["Reflex", "5 modes"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "yellow",
     icon: "🔨",
     status: "live",
@@ -17,7 +17,6 @@ const whackAMole: GameModule = {
       { level: 1, label: "⏱️ Classic" },
       { level: 2, label: "⚡ Frenzy" },
       { level: 3, label: "♥ Survival" },
-      { level: 4, label: "📅 Today's Daily", period: "today" },
     ],
     tutorial: [
       {
@@ -38,7 +37,7 @@ const whackAMole: GameModule = {
       {
         icon: "🏆",
         title: "Pick a mode",
-        text: "Normal (calmer) or Classic 60s, Frenzy 30s, Survival with 3 lives, or today's Daily Challenge. The server checks every tap.",
+        text: "Normal (calmer) or Classic 60s, Frenzy 30s, or Survival with 3 lives. The server checks every tap.",
       },
     ],
   },

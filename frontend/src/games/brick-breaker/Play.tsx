@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { brickBreaker } from "../../api/client";
 import type { BrickCollection, BrickFinish, BrickItemKind, BrickMode, BrickProgress, BrickStart } from "../../api/types";
-import ShareDaily from "../../components/dailies/ShareDaily";
-import { wantsDaily } from "../../components/dailies/logic";
 import GameHeader from "../../components/GameHeader";
 import { playSfx } from "../../platform/sound";
 import { useWallet } from "../../store/wallet";
@@ -125,9 +123,7 @@ function ModeWall({ mode }: { mode: BrickMode }) {
 }
 
 function initialPrefs(): Prefs {
-  const saved = loadPrefs(isItem);
-  // ?daily=1 (from the Hub's "Today's Dailies") opens on the Daily.
-  const p = wantsDaily() ? { ...saved, mode: "daily" as const } : saved;
+  const p = loadPrefs(isItem);
   // First visit on a touch screen: show the phone buttons.
   if (p === DEFAULT_PREFS && typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) {
     return { ...p, buttons: true };
@@ -264,7 +260,6 @@ export default function Play() {
           level={l ? { id: l.id, name: l.name } : null}
           look={look}
           buttons={prefs.buttons}
-          daily={run.mode === "daily"}
           onDone={(inputs, quitAt) => void finish(run.run_id, inputs, quitAt)}
         />
       </>
@@ -282,25 +277,15 @@ export default function Play() {
   }
   if (screen.kind === "results") {
     const r = screen.result;
-    const daily = r.mode === "daily";
     const nextId = r.level !== null && r.summary.cleared && r.level < LEVELS.length ? r.level + 1 : null;
     return (
       <>
         {header}
         <Results
           result={r}
-          onAgain={daily ? null : () => void start(r.mode, r.level)}
+          onAgain={() => void start(r.mode, r.level)}
           onNext={nextId !== null ? () => void start("campaign", nextId) : null}
           onMenu={() => setScreen({ kind: "setup" })}
-          footer={
-            daily ? (
-              <ShareDaily
-                gameId="brick-breaker"
-                headline={`${r.summary.score.toLocaleString()} pts`}
-                detail={`Wave ${r.summary.wave} · ${r.summary.bricks} bricks · best combo ${r.summary.best_combo}`}
-              />
-            ) : undefined
-          }
         />
       </>
     );
@@ -400,7 +385,7 @@ export default function Play() {
             </div>
           )}
           <p className="wam-hint">
-            Locked items can be bought with coins, or drop by luck after a 3-star clear or an Endless or Daily run of 10,000+
+            Locked items can be bought with coins, or drop by luck after a 3-star clear or an Endless run of 10,000+
             points.
           </p>
 

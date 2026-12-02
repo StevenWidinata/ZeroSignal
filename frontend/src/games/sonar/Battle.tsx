@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { SonarPowers, SonarSea } from "../../api/types";
 import { aimCode, aimHint, aimPreview, canTurn, startAim, tapAim, turnAim, type Aim } from "./aim";
 import { shipsOf, type Fx } from "./fleet";
@@ -10,11 +10,9 @@ import { POWERS } from "./tactics";
 export interface BattleProps {
   target: SonarSea;
   /** Your own sea and fleet code (drawn on your grid, with your mines in
-   * Tactics). The Daily Hunt has none: `side` shows instead. */
+   * Tactics). */
   yourSea?: SonarSea | null;
   yourFleet?: string;
-  /** Shown in place of your fleet when there is none. */
-  side?: ReactNode;
   fleetSkin: string;
   sea: string;
   canFire: boolean;
@@ -195,9 +193,7 @@ export default function Battle(p: BattleProps) {
           />
           <FleetStatus sea={p.yourSea} whose="Your" />
         </section>
-        ) : (
-          p.side
-        )}
+        ) : null}
       </div>
       {p.yourSea && powerBar}
     </div>

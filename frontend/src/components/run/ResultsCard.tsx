@@ -18,7 +18,7 @@ interface Props {
   drop?: string | null;
   /** Stats, breakdowns… */
   children?: ReactNode;
-  /** Shown above the buttons (e.g. a Daily share card). */
+  /** Shown above the buttons. */
   footer?: ReactNode;
   onAgain: (() => void) | null;
   onMenu: () => void;

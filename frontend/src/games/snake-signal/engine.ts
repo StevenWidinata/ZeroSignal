@@ -13,8 +13,8 @@ import { Rng } from "../../platform/seeded";
 
 export const rules = RULES;
 
-export type Mode = "classic" | "wrap" | "daily";
-export const MODES: Mode[] = ["classic", "wrap", "daily"];
+export type Mode = "classic" | "wrap";
+export const MODES: Mode[] = ["classic", "wrap"];
 export type Size = "small" | "medium" | "large";
 export const SIZES: Size[] = ["small", "medium", "large"];
 export type Power = "boost" | "phase" | "magnet" | "slow" | "snip";
@@ -24,7 +24,7 @@ export type End = "wall" | "self" | "glitch" | "bug" | "signal" | "full" | "time
 export type Dir = 0 | 1 | 2 | 3;
 
 /** `scores.level` of each mode's leaderboard. */
-export const BOARD_ID: Record<Mode, number> = { classic: 1, wrap: 2, daily: 4 };
+export const BOARD_ID: Record<Mode, number> = { classic: 1, wrap: 2 };
 
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];

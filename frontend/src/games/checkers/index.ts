@@ -7,15 +7,12 @@ const checkersGame: GameModule = {
     title: "Checkers",
     tagline: "Jump, crown and clear the board vs Zero-Bot or a friend.",
     tags: ["Strategy", "Classic 8×8"],
-    play: ["bot", "online", "local", "daily"],
+    play: ["bot", "online", "local"],
     accent: "green",
     icon: "⚫",
     status: "live",
     scoreLabel: "Points",
-    boards: [
-      { label: "All points" },
-      { level: 5, label: "📅 Today's puzzle", period: "today" },
-    ],
+    boards: [{ label: "All points" }],
     tutorial: [
       {
         icon: "⚫",
@@ -35,7 +32,7 @@ const checkersGame: GameModule = {
       {
         icon: "🏆",
         title: "Pick how to play",
-        text: "Beat Zero-Bot (4 levels), solve the Daily puzzle, play a friend online on another device, or pass and play on one device.",
+        text: "Beat Zero-Bot (4 levels), play a friend online on another device, or pass and play on one device.",
       },
     ],
   },

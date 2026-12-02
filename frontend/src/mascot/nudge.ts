@@ -3,7 +3,7 @@ import type { NudgeKind } from "./lines";
 /** Each nudge at most once an hour. */
 export const NUDGE_GAP_MS = 60 * 60 * 1000;
 /** Most important first. */
-export const NUDGE_ORDER: NudgeKind[] = ["prize", "quests", "daily"];
+export const NUDGE_ORDER: NudgeKind[] = ["prize", "quests"];
 
 /** Which nudge to say now, if any. */
 export function pickNudge(

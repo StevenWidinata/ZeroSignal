@@ -15,7 +15,6 @@ export const END_TEXT: Record<End, string> = {
 export const MODE_INFO: Record<SnakeMode, { icon: string; name: string; blurb: string }> = {
   classic: { icon: "🧱", name: "Classic", blurb: "Walls all around. Grow long, stay fast, don't crash." },
   wrap: { icon: "🌀", name: "Wrap", blurb: "No walls: leave one edge and come back on the other side." },
-  daily: { icon: "📅", name: "Daily", blurb: "Same board for everyone today. One ranked try." },
 };
 
 export const SIZE_INFO: Record<SnakeSize, { name: string; cells: number; note: string }> = {

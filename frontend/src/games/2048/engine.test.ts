@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIRS, Game, MODES, Rng, TENTHS, UNDO, dailySeed, replay, slide, type Dir, type Mode } from "./engine";
+import { DIRS, Game, MODES, Rng, TENTHS, UNDO, replay, slide, type Dir, type Mode } from "./engine";
 
 /** Plays the first move of L, D, R, U that changes the board until none does. */
 function greedy(seed: number, mode: Mode, max: number): string {
@@ -40,21 +40,15 @@ describe("shared test vectors (must match backend engine.rs)", () => {
     expect(new Game(7, "tiny").cells).toEqual([0, 0, 0, 0, 0, 0, 2, 2, 0]);
   });
 
-  it("daily seed", () => {
-    expect(dailySeed(2026, 11, 13)).toBe(2397828775);
-  });
-
   it("replays", () => {
     expect([
       fingerprint(42, "classic"),
       fingerprint(5, "big"),
       fingerprint(9, "tiny"),
-      fingerprint(dailySeed(2026, 11, 13), "daily"),
     ]).toEqual([
       [1620, 1620, 128, 162, 1],
       [3776, 3020, 256, 336, 1],
       [268, 536, 32, 44, 1],
-      [660, 660, 64, 87, 1],
     ]);
   });
 });
@@ -124,14 +118,11 @@ describe("2048 rules", () => {
     expect(g.undosUsed).toBe(1);
   });
 
-  it("limits undos and allows none in Daily", () => {
+  it("limits undos", () => {
     const g = replay(11, "classic", greedy(11, "classic", 10));
     for (let i = 0; i < 3; i++) g.step(UNDO);
     expect(() => g.step(UNDO)).toThrow("no_undo_left");
     expect(() => new Game(11, "classic").step(UNDO)).toThrow("nothing_to_undo");
-    const d = replay(11, "daily", greedy(11, "daily", 5));
-    expect(d.canUndo()).toBe(false);
-    expect(() => d.step(UNDO)).toThrow("no_undo_left");
   });
 
   it("games end and score with the multiplier", () => {

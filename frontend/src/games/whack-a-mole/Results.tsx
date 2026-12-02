@@ -1,5 +1,4 @@
 import type { WamFinish } from "../../api/types";
-import ShareDaily from "../../components/dailies/ShareDaily";
 import { KINDS } from "./engine";
 import { itemName } from "./items";
 import Mole, { KIND_LABEL } from "./Mole";
@@ -20,8 +19,7 @@ export function heat(value: number, max: number): number {
 interface Props {
   result: WamFinish;
   grid: 3 | 4;
-  /** Null for the Daily (one try a day). */
-  onAgain: (() => void) | null;
+  onAgain: () => void;
   onMenu: () => void;
 }
 
@@ -50,15 +48,6 @@ export default function Results({ result, grid, onAgain, onMenu }: Props) {
         </>
       }
       drop={result.drop ? itemName(result.drop) : null}
-      footer={
-        result.mode === "daily" ? (
-          <ShareDaily
-            gameId="whack-a-mole"
-            headline={`${s.score.toLocaleString()} pts`}
-            detail={`🎯 ${acc}% accuracy · 🔥 ${s.best_streak} combo${s.fever ? " · FEVER" : ""}`}
-          />
-        ) : undefined
-      }
       onAgain={onAgain}
       onMenu={onMenu}
     >

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { signalFlap } from "../../api/client";
 import type { FlapCollection, FlapFinish, FlapItemKind, FlapMode, FlapStart } from "../../api/types";
-import ShareDaily from "../../components/dailies/ShareDaily";
-import { wantsDaily } from "../../components/dailies/logic";
 import GameHeader from "../../components/GameHeader";
 import { playSfx } from "../../platform/sound";
 import { useWallet } from "../../store/wallet";
@@ -135,9 +133,9 @@ function Picker({
 }
 
 /** Three little towers for each mode's card. */
-function ModeTowers({ mode }: { mode: FlapMode }) {
+function ModeTowers() {
   // Gap tops for three towers; each gap is 9 high in a 24-high box.
-  const gaps = mode === "endless" ? [9, 4, 11] : [6, 10, 6];
+  const gaps = [9, 4, 11];
   return (
     <svg className="flap-mode-towers" viewBox="0 0 36 24" aria-hidden="true">
       {gaps.map((g, i) => (
@@ -153,9 +151,7 @@ function ModeTowers({ mode }: { mode: FlapMode }) {
 }
 
 function initialPrefs(): Prefs {
-  const saved = loadPrefs(isItem);
-  // ?daily=1 (from the Hub's "Today's Dailies") opens on the Daily.
-  return wantsDaily() ? { ...saved, mode: "daily" } : saved;
+  return loadPrefs(isItem);
 }
 
 export default function Play() {
@@ -259,8 +255,7 @@ export default function Play() {
           key={run.run_id}
           game={game}
           look={look}
-          daily={run.mode === "daily"}
-          best={run.mode === "daily" ? 0 : best}
+          best={best}
           onDone={(flaps, quitAt) => void finish(run.run_id, flaps, quitAt)}
         />
       </>
@@ -278,24 +273,10 @@ export default function Play() {
   }
   if (screen.kind === "results") {
     const r = screen.result;
-    const daily = r.mode === "daily";
     return (
       <>
         {header}
-        <Results
-          result={r}
-          onAgain={daily ? null : () => void start(r.mode)}
-          onMenu={() => setScreen({ kind: "setup" })}
-          footer={
-            daily ? (
-              <ShareDaily
-                gameId="signal-flap"
-                headline={`${r.summary.score} pts`}
-                detail={`${r.summary.gaps} gaps · ${r.summary.bars} signal bars`}
-              />
-            ) : undefined
-          }
-        />
+        <Results result={r} onAgain={() => void start(r.mode)} onMenu={() => setScreen({ kind: "setup" })} />
       </>
     );
   }
@@ -306,27 +287,13 @@ export default function Play() {
       {header}
       <div className="c4-menu">
         <div className="panel c4-panel flap-menu">
-          <fieldset className="wam-modes flap-modes" style={{ "--flap-tower": sky.tower, "--flap-accent": sky.accent } as React.CSSProperties}>
-            <legend>Mode</legend>
-            {(Object.keys(MODE_INFO) as FlapMode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={`wam-mode${prefs.mode === m ? " selected" : ""}`}
-                aria-pressed={prefs.mode === m}
-                onClick={() => {
-                  playSfx("click");
-                  update({ mode: m });
-                }}
-              >
-                <span className="wam-mode-icon" aria-hidden="true">
-                  <ModeTowers mode={m} />
-                </span>
-                <strong>{MODE_INFO[m].name}</strong>
-                <small>{MODE_INFO[m].blurb}</small>
-              </button>
-            ))}
-          </fieldset>
+          <div className="flap-intro" style={{ "--flap-tower": sky.tower, "--flap-accent": sky.accent } as React.CSSProperties}>
+            <ModeTowers />
+            <p>
+              <strong>{MODE_INFO.endless.name}</strong>
+              <small>{MODE_INFO.endless.blurb}</small>
+            </p>
+          </div>
 
           {error && (
             <div className="error" role="alert">

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { wantsDaily } from "../../components/dailies/logic";
 
 import { whackAMole } from "../../api/client";
 import type { WamCollection, WamFinish, WamMode, WamStart, WamTap } from "../../api/types";
@@ -24,7 +23,6 @@ export const MODE_INFO: Record<WamMode, { icon: string; name: string; blurb: str
   classic: { icon: "⏱️", name: "Classic", blurb: "60 seconds. Moles speed up as the clock runs down." },
   frenzy: { icon: "⚡", name: "Frenzy", blurb: "30 seconds of chaos. Faster moles, more at once." },
   survival: { icon: "♥", name: "Survival", blurb: "No clock. 3 lives: every mole that escapes costs one." },
-  daily: { icon: "📅", name: "Daily Challenge", blurb: "Same moles for everyone today. One leaderboard, one day." },
 };
 
 const PREFS_KEY = "zerosignal_wam_prefs";
@@ -131,8 +129,7 @@ function ItemPicker({
 
 export default function Play() {
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
-  // ?daily=1 (from the Hub's "Today's Dailies") opens on the Daily.
-  const [prefs, setPrefs] = useState<Prefs>(() => (wantsDaily() ? { ...loadPrefs(), mode: "daily" } : loadPrefs()));
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [collection, setCollection] = useState<WamCollection | null>(null);
@@ -256,14 +253,13 @@ export default function Play() {
         <Results
           result={screen.result}
           grid={screen.grid}
-          onAgain={screen.result.mode === "daily" ? null : () => void start()}
+          onAgain={() => void start()}
           onMenu={() => setScreen({ kind: "setup" })}
         />
       </>
     );
   }
 
-  const daily = prefs.mode === "daily";
   return (
     <>
       {header}
@@ -294,16 +290,15 @@ export default function Play() {
           <div className="row-label">
             <span id="wam-grid">
               Board size
-              <small>{daily ? "The Daily Challenge is always 3×3." : "4×4 is harder and pays ×1.2 points."}</small>
+              <small>4×4 is harder and pays ×1.2 points.</small>
             </span>
             <div className="segmented" role="radiogroup" aria-labelledby="wam-grid">
               {([3, 4] as const).map((g) => (
                 <button
                   key={g}
                   role="radio"
-                  aria-checked={(daily ? 3 : prefs.grid) === g}
-                  disabled={daily}
-                  className={`btn-sm${(daily ? 3 : prefs.grid) === g ? "" : " btn-ghost"}`}
+                  aria-checked={prefs.grid === g}
+                  className={`btn-sm${prefs.grid === g ? "" : " btn-ghost"}`}
                   onClick={() => update({ grid: g })}
                 >
                   {g}×{g}
@@ -315,7 +310,7 @@ export default function Play() {
           <label className="row-label">
             <span>
               Show keyboard keys
-              <small>{prefs.grid === 4 && !daily ? "1234 / QWER / ASDF / ZXCV" : "Numpad 7–9 / 4–6 / 1–3, or QWE / ASD / ZXC"}</small>
+              <small>{prefs.grid === 4 ? "1234 / QWER / ASDF / ZXCV" : "Numpad 7–9 / 4–6 / 1–3, or QWE / ASD / ZXC"}</small>
             </span>
             <input type="checkbox" className="switch" checked={prefs.showKeys} onChange={(e) => update({ showKeys: e.target.checked })} />
           </label>

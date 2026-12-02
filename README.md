@@ -19,7 +19,7 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 - **Idles on his own:** swings, sends a sonar ping, stretches his wings with a yawn, looks around, and his eyes follow your pointer. During a game he keeps quiet and only blinks.
 - **Click him** for a trick (a flap, a loop or an echo, never the same twice in a row) with a line in a speech bubble: a joke or a tip for the page or game you're on. Poke him five times fast and he gets dizzy. **Drag him** anywhere and he flaps back to his bar when you let go.
 - **Mood:** press and hold to pet him (hearts). Petting cheers him up; every 8 hours without attention his mood drops a step, and at the bottom he mopes until someone pets him. His mood is saved with your settings, so it follows a registered account to every device.
-- **Talks, but not much:** at most one nudge per page (a weekly prize to claim, quests ready, or today's Daily, each at most once an hour; never in games), and a reaction when a game ends: a win, a loss, a draw or a new best (the bubble floats at the top of the screen when the logo is scrolled away).
+- **Talks, but not much:** at most one nudge per page (a weekly prize to claim or quests ready, each at most once an hour; never in games), and a reaction when a game ends: a win, a loss, a draw or a new best (the bubble floats at the top of the screen when the logo is scrolled away).
 - **Secrets** (just for fun, no rewards): he dozes off on the 10th click of a visit, wears a nightcap from midnight to 5 am, answers when you type `ping`, and joins in on Sonar pings and every 25 gaps in Signal Flap.
 - **Everywhere:** he waves hello beside the logged-out intro, presents every game's tutorial, hangs on the "Lost signal" page for unknown links, and turns up on empty boards and error messages. His head is the browser-tab and home-screen icon, and he is on the link preview when the site is shared.
 - **Settings → Appearance → Lively Ping** turns him into a still logo (no idles, tricks, sounds or speech). He follows **reduced motion** (still, but still talks), and his squeaks follow the menu-sounds volume.
@@ -32,24 +32,24 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 | Sling Squad   | Live        | 12 levels in 3 worlds with stars; full physics; the server re-simulates every shot with `rapier2d` |
 | Connect Four | Live        | vs AI (4 levels) or vs a friend; best of 3/5; 14 chip skins (6 free) + spin wheel |
 | Tic-Tac-Toe  | Live        | vs AI (Easy, Medium, unbeatable Hard) or vs a friend; boards, faces, your photo as a face |
-| Whack-a-Mole | Live        | 5 modes (a calmer Normal, Classic, Frenzy, Survival, Daily), 6 kinds of moles, combos and FEVER; the server replays every tap |
-| Minefield    | Live        | No-guess boards in 3 sizes + a Daily; the server keeps the mines |
-| 2048         | Live        | Classic 4×4, Big 5×5, Tiny 3×3 + a Daily; saved as you play; the server replays every move |
-| Chess        | Live        | vs Zero-Bot (4 levels), online vs a friend, same device, a Daily "mate in 2"; 12 boards and 8 piece sets |
-| Sonar        | Live        | Battleship-style with sonar pings and a power for every ship (plus mines and crates): vs Zero-Bot (4 levels), a 12-mission Campaign, a Ship Workshop, online, same device and a Daily Hunt; 8 fleets and 8 seas |
-| Snake Signal | Live        | Neon snake: Classic, Wrap and a Daily on 3 board sizes; power-ups, glitch hazards, ×5 combos and a fading signal; 8 skins, 8 arenas, 6 trails; the server replays every turn |
-| Checkers     | Live        | Classic 8×8 draughts: vs Zero-Bot (4 levels), online vs a friend on another device, same device and a Daily "win in 2–4" puzzle; 8 boards and 8 piece sets |
-| Sudoku       | Live        | Classic 9×9 in 4 levels + a Daily; every puzzle has one solution and needs no guessing; notes, hints with reasons, Check when the grid is full; 8 board themes |
+| Whack-a-Mole | Live        | 4 modes (a calmer Normal, Classic, Frenzy, Survival), 6 kinds of moles, combos and FEVER; the server replays every tap |
+| Minefield    | Live        | No-guess boards in 3 sizes; the server keeps the mines |
+| 2048         | Live        | Classic 4×4, Big 5×5, Tiny 3×3; saved as you play; the server replays every move |
+| Chess        | Live        | vs Zero-Bot (4 levels), online vs a friend, same device; 12 boards and 8 piece sets |
+| Sonar        | Live        | Battleship-style with sonar pings and a power for every ship (plus mines and crates): vs Zero-Bot (4 levels), a 12-mission Campaign, a Ship Workshop, online and same device; 8 fleets and 8 seas |
+| Snake Signal | Live        | Neon snake: Classic and Wrap on 3 board sizes; power-ups, glitch hazards, ×5 combos and a fading signal; 8 skins, 8 arenas, 6 trails; the server replays every turn |
+| Checkers     | Live        | Classic 8×8 draughts: vs Zero-Bot (4 levels), online vs a friend on another device and same device; 8 boards and 8 piece sets |
+| Sudoku       | Live        | Classic 9×9 in 4 levels; every puzzle has one solution and needs no guessing; notes, hints with reasons, Check when the grid is full; 8 board themes |
 | Memory Match | Live        | Online only: take turns flipping pairs with a friend on 4×4, 4×6 or 6×6; Chaos mode adds 10 confusing power-ups (bring 3) |
-| Brick Breaker | Live       | A 24-level Campaign in 2 worlds (stars = lives left), Endless waves and a Daily; tough, steel, explosive and moving bricks; 6 drops; 32 cosmetics; the server replays every paddle move |
-| Signal Flap  | Live        | One button: fly a signal drone through the gaps in antenna towers, picking up signal bars; gaps narrow, speed up and slide the farther you go; Endless and a Daily; 24 cosmetics; the server replays every flap |
+| Brick Breaker | Live       | A 24-level Campaign in 2 worlds (stars = lives left) and Endless waves; tough, steel, explosive and moving bricks; 6 drops; 32 cosmetics; the server replays every paddle move |
+| Signal Flap  | Live        | One button: fly a signal drone through the gaps in antenna towers, picking up signal bars; gaps narrow, speed up and slide the farther you go; Endless runs; 24 cosmetics; the server replays every flap |
 | Echo Rally   | Live        | Paddles and a ball against Zero-Bot (4 levels) or a friend online over a direct browser link; first to 5, 7 or 11; Classic or Chaos with a kit of 3 of 10 powers; 24 cosmetics; the server replays every match against the bot |
 | 2 more       | Coming soon | Pixel Picross, Block Drop (see `/roadmap`) |
 
 ## Features
 
 - Register / login (Argon2 password hashing + JWT auth). **Anyone can play without an account** (see Guest play below); an account is needed to get on the leaderboards and to use the shop, wardrobe, daily login reward and quest/achievement claims.
-- **Guest play:** opening a game without an account quietly starts a **guest account** in the background (kept in that browser; deleted after 30 days without a visit). Guests earn coins, XP, tokens, quest progress and items like anyone, but are hidden from leaderboards, weekly prizes and profiles. A slim banner and a "Register to save this score" button on every results screen remind them. **Registering** turns the guest into the real account, so everything is kept. **Logging in** to an existing account moves the guest's scores, games, items and earlier quest days into it, and pays the guest's coins, tokens and XP as a normal reward (coins count toward the 1,000-a-day cap); where both have something (today's quests, an unfinished game, today's Daily) the account's wins. At most 20 new guests per hour per IP; guests can't log in with a password, and usernames can't start with "guest".
+- **Guest play:** opening a game without an account quietly starts a **guest account** in the background (kept in that browser; deleted after 30 days without a visit). Guests earn coins, XP, tokens, quest progress and items like anyone, but are hidden from leaderboards, weekly prizes and profiles. A slim banner and a "Register to save this score" button on every results screen remind them. **Registering** turns the guest into the real account, so everything is kept. **Logging in** to an existing account moves the guest's scores, games, items and earlier quest days into it, and pays the guest's coins, tokens and XP as a normal reward (coins count toward the 1,000-a-day cap); where both have something (today's quests, an unfinished game) the account's wins. At most 20 new guests per hour per IP; guests can't log in with a password, and usernames can't start with "guest".
 - **Hub:** logged out, a short intro with Create account / Log in / Quick play. Logged in, a welcome strip (your character, level and XP bar, coins, **Continue** your last game, Stats and Achievements shortcuts), **Recently played** (last 3 games, remembered in this browser) and **Today's quests** side by side, then every game with your best score. **Filter chips** (All · 🌐 Online · 👤 Offline, with counts, remembered in the browser; Online = the games you can play with a friend, on another device or the same one; Offline = the games you play on your own) narrow the list, and every card shows **play badges** saying how it can be played (Online = a friend on another device with a room code).
 - Per-game leaderboards and personal history, with **All time / This week / Last week** views. Weeks run Monday 00:00 → Monday 00:00 WIB.
 - **Weekly prizes:** the top 3 last week on each board (Sling Squad, Connect Four, Tic-Tac-Toe, each Whack-a-Mole mode, each Minefield size, each Sudoku level; not the Daily boards) claim 150 coins + 1 token, 100 or 50 coins from a banner on the Hub or Leaderboards. Best-score games rank by the week's best score; Connect Four and Tic-Tac-Toe by points earned that week. Prize coins don't count toward the daily cap.
@@ -82,7 +82,7 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 
 ## Whack-a-Mole
 
-- **Modes:** Classic (60 s, speeds up), Frenzy (30 s, faster moles, more at once), Survival (no clock, 3 lives, gets faster, ends at 5 min), Daily Challenge (Classic rules on 3×3, the same moles for everyone that WIB day, with a Today leaderboard).
+- **Modes:** Classic (60 s, speeds up), Frenzy (30 s, faster moles, more at once), Survival (no clock, 3 lives, gets faster, ends at 5 min).
 - **Board:** 3×3, or 4×4 for ×1.2 points. Mouse, touch or keyboard: 3×3 uses the numpad layout (7 8 9 / 4 5 6 / 1 2 3) or Q W E / A S D / Z X C; 4×4 uses 1 2 3 4 / Q W E R / A S D F / Z X C V. "Show keyboard keys" prints them in the holes.
 
 | Mole | Points | What it does |
@@ -110,27 +110,27 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 
 ## Minefield
 
-- **Boards:** Beginner 9×9 / 10 mines, Intermediate 16×16 / 40, Expert 16×30 / 99, and the **Daily** (Intermediate size, the same board for everyone that WIB day, already opened in the middle, one ranked try, the clock starts when it opens).
+- **Boards:** Beginner 9×9 / 10 mines, Intermediate 16×16 / 40, Expert 16×30 / 99.
 - **No guessing, ever:** the board is made on your first click. The server keeps only boards its logic solver (single-cell, subset and mine-count rules) can clear from that click, so there is never a 50/50.
 - **Server holds the mines:** the client sends the cell it opens and gets back only opened cells. Mines are sent only after the game ends, so peeking is impossible.
 - **Controls:** click opens; right-click or long-press cycles flag → ? → none; **Flag mode** for touch; click (or middle-click) a number whose flags are placed to open around it (chording). Keyboard: arrows move, Space/Enter open or chord, F flags.
 - **Hints:** up to 3 per game. Each opens a safe cell next to what you've opened and adds 20 s.
-- **Score (wins only):** Beginner 1,000 + 20 per second under 60 s; Intermediate and Daily 3,000 + 15 per second under 240 s; Expert 8,000 + 12 per second under 600 s. One leaderboard per size plus Today's Daily.
+- **Score (wins only):** Beginner 1,000 + 20 per second under 60 s; Intermediate 3,000 + 15 per second under 240 s; Expert 8,000 + 12 per second under 600 s. One leaderboard per size.
 - **Results:** time, 3BV (fewest clicks that clear the board), 3BV/s, click efficiency, hints. A loss shows every mine and crosses out wrong flags.
-- **Rewards:** win Beginner 5 / Intermediate 20 / Expert 60 / Daily 25 coins; XP 20 × (1 / 2 / 4 / 2); token 2% / 8% / 25% / 10%. A loss gives 5 XP.
+- **Rewards:** win Beginner 5 / Intermediate 20 / Expert 60 coins; XP 20 × (1 / 2 / 4); token 2% / 8% / 25%. A loss gives 5 XP.
 
 ## Sudoku
 
-- **Levels:** Easy (~40 numbers given), Medium (~32), Hard (~27) and Expert (~26) on the classic 9×9, plus the **Daily** (a Medium puzzle, the same for everyone that WIB day, one try).
+- **Levels:** Easy (~40 numbers given), Medium (~32), Hard (~27) and Expert (~26) on the classic 9×9.
 - **Fair puzzles:** every puzzle has exactly one solution and is graded by the logic a person needs, never a guess: Easy needs only naked singles, Medium adds hidden singles, Hard adds locked candidates and naked / hidden pairs, Expert adds triples and X-Wings. They come from a bank made offline (`cargo test --release sudoku_make_bank -- --ignored` writes `backend/data/sudoku_puzzles.json`, which stays on the server).
 - **Server holds the solution:** the browser gets only the printed numbers; the solution is sent after the game ends. The clock is the server's. Your grid is saved as you play, so a game continues after a reload or on another device; notes stay in that browser.
 - **No checking until it's full:** fill the grid freely. When every square has a number, press **Check**: wrong squares turn red and the clock keeps running until you fix them.
 - **Helpers:** **Notes** (small pencil numbers; placing a number clears it from the notes in its row, column and box), **highlights** (the row, column and box of the selected square, the same number elsewhere, a number used 9 times greys out on the pad, and a number that repeats in a row, column or box shows red; they only compare what's on screen, never the solution) and up to 3 **hints** per game: each fills the next square you could work out and says why ("1 is the only number that fits"), +30 s. No undo.
 - **Controls:** tap a square, then a number; keys: arrows, 1–9, Backspace / Delete / 0 to erase, N for notes, H for a hint (rebindable in Settings → Controls).
-- **Score (wins only):** level base + 10 per second under par: Easy 1,000 / par 5 min, Medium and Daily 2,000 / 8 min, Hard 4,000 / 12 min, Expert 8,000 / 20 min. Points never count a solve as faster than 1.5 s per open square, so a program can't beat a fast person. One leaderboard per level (weekly prizes) plus Today's Daily.
-- **Rewards (wins only):** Easy 5 / Medium 15 / Hard 35 / Expert 70 / Daily 25 coins; XP 20 × (1 / 2 / 3 / 4 / 2); token 2% / 8% / 15% / 25% / 10%; a Hard or Expert win has a 20% **lucky drop** of a theme you don't own. Giving up shows the solution and pays nothing.
+- **Score (wins only):** level base + 10 per second under par: Easy 1,000 / par 5 min, Medium 2,000 / 8 min, Hard 4,000 / 12 min, Expert 8,000 / 20 min. Points never count a solve as faster than 1.5 s per open square, so a program can't beat a fast person. One leaderboard per level (weekly prizes).
+- **Rewards (wins only):** Easy 5 / Medium 15 / Hard 35 / Expert 70 coins; XP 20 × (1 / 2 / 3 / 4); token 2% / 8% / 15% / 25%; a Hard or Expert win has a 20% **lucky drop** of a theme you don't own. Giving up shows the solution and pays nothing.
 - **Looks:** 8 board themes (free: Paper, Night, Mint, Ocean; paid: Sakura 400, Terminal 500, Neon Grid 750, Royal Gold 1,200).
-- **Extras:** a share card for the Daily, a Stats card (games, solves and best time per level), 3 quests and 4 achievements with titles.
+- **Extras:** a Stats card (games, solves and best time per level), 2 quests and 3 achievements with titles.
 
 ## Memory Match
 
@@ -145,29 +145,26 @@ Online only: two players on two devices in a room (no Zero-Bot, no solo). Pick a
 
 ## Brick Breaker
 
-Bounce the ball off your paddle and break every brick. Three modes:
+Bounce the ball off your paddle and break every brick. Two modes:
 
 - **Campaign:** 24 hand-made levels in 2 worlds (World 1 brings in the brick types one at a time, World 2 is harder). Levels open one by one. Break every brick (steel can't break) to clear a level; your **stars** are the lives you have left (up to 3). Each level sets which bricks hold which drop.
 - **Endless:** clear a wall and a tougher one drops in (more rows, more tough, steel, explosive and moving bricks, a faster ball). Drops come from the run's seed.
-- **Daily:** today's Endless waves and drops, the same for everyone (seed = WIB date). One ranked try.
-
 More:
 
 - **Bricks:** normal, tough (2 or 3 hits, cracks show what's left), steel (never breaks), explosive (breaks its neighbours, and chains) and moving (slides side to side). A small coloured dot means a brick holds a drop.
 - **Drops:** Wide (longer paddle, 15 s), Multi-ball (+2 balls), Slow (10 s), Extra life (up to 5), Laser (Space or Fire shoots, 10 s) and Sticky (the ball sticks to the paddle, 15 s). Breaking bricks without the ball touching the paddle builds a combo: x2 at 4, x3 at 8, x4 at 12. The ball speeds up a little every 6 paddle hits.
 - **Controls:** move the mouse over the board or drag a finger on it, or slide with the arrow keys (A/D); click, tap or Space launches the ball and fires the laser; Esc/P pauses (rebindable). Phones get hold-down left/right and Launch buttons.
 - **Fair play:** the game runs at 60 ticks/s with integer math only, line for line the same in Rust and TypeScript (`shared/brick_rules.json`, `shared/brick_levels.json`, checked by `shared/brick_vectors.json`). The browser sends only the paddle targets and launch/fire moments; the server replays them, limits the paddle speed, and checks the clock (a run can't finish faster than real time), the order of inputs, the 60-minute expiry and ownership. Test players prove every level can be cleared.
-- **Boards:** Endless (best score), Campaign (total stars, ties broken by the best clear of every level added up) and today's Daily. Endless and Campaign pay weekly prizes.
-- **Rewards:** coins and XP from the score like Snake Signal (runs under 10 s pay nothing unless they clear a level), **10 coins once for every new star** (outside the daily cap), and a 20% lucky drop of a cosmetic you don't own on 3-star clears and Endless or Daily runs of 10,000+.
+- **Boards:** Endless (best score), Campaign (total stars, ties broken by the best clear of every level added up). Both pay weekly prizes.
+- **Rewards:** coins and XP from the score like Snake Signal (runs under 10 s pay nothing unless they clear a level), **10 coins once for every new star** (outside the daily cap), and a 20% lucky drop of a cosmetic you don't own on 3-star clears and Endless runs of 10,000+.
 - **Looks:** 8 paddles, 8 balls, 8 brick themes and 8 backdrops, half free (paid: 350-1,200 coins). The map on each level tile is drawn in your brick theme.
-- **Extras:** a share card for the Daily, a Stats card (runs, bricks, levels cleared, stars, best wave, biggest chain), 3 quests and 4 achievements with titles.
+- **Extras:** a Stats card (runs, bricks, levels cleared, stars, best wave, biggest chain), 3 quests and 4 achievements with titles.
 
 ## Signal Flap
 
-A one-button flyer. Your small signal drone flies through the gaps in antenna towers; one hit on a tower, the ground or the top of the sky ends the run. Two modes:
+A one-button flyer. Your small signal drone flies through the gaps in antenna towers; one hit on a tower, the ground or the top of the sky ends the run.
 
 - **Endless:** fly as far as you can. Every run has its own course.
-- **Daily:** today's course, the same for everyone (seed = WIB date). One ranked try.
 
 More:
 
@@ -175,10 +172,10 @@ More:
 - **Score:** +1 for every gap passed and every signal bar. Boards show the score and the gap count.
 - **Controls:** click or tap the board, or press Space, Up or W, to flap; Esc/P pauses (rebindable). Phones need no extra buttons.
 - **Fair play:** the game runs at 60 ticks/s with integer math only, line for line the same in Rust and TypeScript (`shared/flap_rules.json`, checked by `shared/flap_vectors.json`). The browser sends only the ticks you flapped on; the server replays them and checks the clock, the order of inputs, the 60-minute expiry and ownership. A test search proves every course can be flown for 500 gaps.
-- **Boards:** Endless (best score) and today's Daily. Endless pays weekly prizes.
-- **Rewards:** coins and XP from the score like Snake Signal (runs under 10 s pay nothing), and a 20% lucky drop of a cosmetic you don't own on Endless or Daily runs scoring 50+.
+- **Board:** Endless (best score), with weekly prizes.
+- **Rewards:** coins and XP from the score like Snake Signal (runs under 10 s pay nothing), and a 20% lucky drop of a cosmetic you don't own on runs scoring 50+.
 - **Looks:** 8 drones, 8 trails and 8 skies, half free (paid: 350-1,200 coins).
-- **Extras:** a share card for the Daily, a Today's Dailies entry, a Stats card (runs, gaps, bars, most gaps in a run, Dailies played), 3 quests and 4 achievements with titles.
+- **Extras:** a Stats card (runs, gaps, bars, most gaps in a run), 3 quests and 3 achievements with titles.
 
 ## Echo Rally
 
@@ -213,7 +210,7 @@ A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), 
 ## 2048
 
 - **Play:** arrow keys, WASD or swipe slide every tile. Two equal tiles that touch merge into one (each tile merges once per move), and a new 2 (90%) or 4 (10%) drops on an empty cell. The game ends when no move changes the board; you can keep going past 2048.
-- **Modes:** Classic 4×4, **Big** 5×5 (points ×0.8), **Tiny** 3×3 (points ×2), and the **Daily** (Classic rules, the same tile drops for everyone that WIB day, one ranked try, no undo). One leaderboard per mode plus Today's Daily; each shows the player's biggest tile.
+- **Modes:** Classic 4×4, **Big** 5×5 (points ×0.8), **Tiny** 3×3 (points ×2). One leaderboard per mode; each shows the player's biggest tile.
 - **Score:** every merge adds the new tile's value, times the mode's multiplier.
 - **Undo:** up to 3 per game (press Z), going back up to 3 moves. Undo games still rank, but don't count for the Pure Skill achievement.
 - **Saved as you play:** moves go to the server every 10 moves and when you leave the tab. One unfinished game per player, kept for 24 hours after your last move; continue it on any device, or end it early and get it scored.
@@ -224,28 +221,26 @@ A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), 
 
 ## Chess
 
-- **Modes:** 🤖 vs **Zero-Bot** (Easy, Medium, Hard, Master; pick White, Black or random), 📅 **Daily puzzle**, 🌐 **Online** vs a friend (rooms, below), 👥 **Same device** (pass and play; the board turns for each player).
+- **Modes:** 🤖 vs **Zero-Bot** (Easy, Medium, Hard, Master; pick White, Black or random), 🌐 **Online** vs a friend (rooms, below), 👥 **Same device** (pass and play; the board turns for each player).
 - **Rules:** `cozy-chess` on the server and `chess.js` in the browser (same-device games): castling, en passant, promotion (picker), check, checkmate, stalemate, threefold repetition, the 50-move rule and insufficient material. Moves are standard UCI (`e2e4`, `e7e8q`, castling `e1g1`). Perft tests check the move generator.
 - **Zero-Bot** thinks on the server (negamax with alpha-beta, quiescence search, piece-square tables; about 1.5 s at most). Easy and Medium sometimes pick a weaker move on purpose; Hard searches 3 moves deep, Master deeper. It never misses a mate in one.
 - **Board:** tap or drag; dots show legal moves, rings show captures; last move and check are highlighted; the move list is in SAN; arrow keys + Enter work too. Undo vs Zero-Bot: up to 3 per game (it cancels the win bonus and token). Resign any time; starting a new game resigns an unfinished one, which you can otherwise resume on any device.
-- **Daily puzzle:** the same "mate in 2" for everyone each WIB day, from 180 puzzles found by Zero-Bot self-play and checked by a mate solver (`shared/chess_puzzles.json`). The server keeps your try: any move that still forces mate counts, Zero-Bot answers with its most stubborn defence, and a wrong move isn't played but costs one of 3 tries. Solving pays 40 / 25 / 15 coins and 30 / 20 / 10 points (0 / 1 / 2 mistakes); after a fail you can step through the solution.
 - **Rewards vs Zero-Bot:** win 8 / 20 / 40 / 90 coins (Easy → Master) with a token chance of 5–40% (no undo), XP for every finished game (more for harder levels); a win vs Hard or Master has a 20% **lucky drop** of a board or piece set you don't own. Online games pay XP only.
-- **Leaderboard:** all points added up (wins 10× level + 5 without undo, draws 3× level, puzzles), plus a **Today's puzzle** board.
+- **Leaderboard:** all points added up (wins 10× level + 5 without undo, draws 3× level).
 - **Looks:** 12 board styles (6 free: Classic Green, Wood, Ocean, Slate, Sakura, Mint) and 8 piece sets (4 free: Classic, Outline, Pixel Art, Animals; paid: Neon, Candy, Space, Food), all drawn in code; try them on in the shop.
 - **Fast:** chess and `chess.js` load only on the chess page (about 25 kB gzipped).
 
 ## Sonar
 
 - **Rules:** a 10×10 grid and a fleet of 5 ships (Carrier 5, Battleship 4, Cruiser 3, Submarine 3, Destroyer 2) in straight lines that **can't touch, not even corner to corner**. Players take turns: one shot per turn answers miss, hit or sunk; a sunk ship shows with the water around it. Each player also has **2 sonar pings**: instead of firing, ping a square to learn how many ship squares are in the 3×3 area around it.
-- **Modes:** 🤖 vs **Zero-Bot** (Easy fires all over, Medium hunts around hits, Hard keeps a map of where ships can still be, Master adds clever pings), 📅 **Daily Hunt** (the same hidden fleet for everyone each WIB day, hunted with all five ship powers; sink it in as few moves as you can, one try), 🌐 **Online** (rooms, below) and 👥 **Same device** (each player hides a fleet, then a cover screen hides the boards between turns).
-- **Ship powers (Tactics rules)** in every game: vs Zero-Bot, online, same device, the Campaign and the Daily Hunt. Classic, the shots-and-pings-only battle, was retired on 2026-11-22: unfinished Classic games and rooms still play, and their scores stay. Every ship has a power that recharges as you move (it starts half charged, and a sunk ship's power is gone): Carrier **Air Strike** (a line of squares), Battleship **Salvo** (several shots anywhere), Cruiser **Radar Sweep** (counts the ship squares in a row or column), Submarine **Torpedo** (runs in from an edge and hits the first ship it meets; the sub also runs silent, hidden from pings and radar) and Destroyer **Flare** (shows ship or water without firing). Each side hides **2 mines** on open water: firing on one shows its owner one of the shooter's ship squares. **3 supply crates** hide in each sea (extra ping, shield, repair kit or extra shot). **Overdrive:** 3 hits in a row charge one power at once and keep your turn. Powers and items live in `shared/sonar_tactics.json`; Zero-Bot uses every power at every level.
-- **Daily Hunt with powers** (since 2026-11-22): you get all five powers at Mk I (they never sink: you have no fleet in the Hunt). Every shot, ping and power is one move and the score counts moves; spending Overdrive and the shot that opens an **Extra shot** crate are free. Today's sea hides 3 crates (Extra ping or Extra shot only, the same squares for everyone) and no mines; its submarine runs silent like in battles.
+- **Modes:** 🤖 vs **Zero-Bot** (Easy fires all over, Medium hunts around hits, Hard keeps a map of where ships can still be, Master adds clever pings), 🌐 **Online** (rooms, below) and 👥 **Same device** (each player hides a fleet, then a cover screen hides the boards between turns).
+- **Ship powers (Tactics rules)** in every game: vs Zero-Bot, online, same device and the Campaign. Classic, the shots-and-pings-only battle, was retired on 2026-11-22: unfinished Classic games and rooms still play, and their scores stay. Every ship has a power that recharges as you move (it starts half charged, and a sunk ship's power is gone): Carrier **Air Strike** (a line of squares), Battleship **Salvo** (several shots anywhere), Cruiser **Radar Sweep** (counts the ship squares in a row or column), Submarine **Torpedo** (runs in from an edge and hits the first ship it meets; the sub also runs silent, hidden from pings and radar) and Destroyer **Flare** (shows ship or water without firing). Each side hides **2 mines** on open water: firing on one shows its owner one of the shooter's ship squares. **3 supply crates** hide in each sea (extra ping, shield, repair kit or extra shot). **Overdrive:** 3 hits in a row charge one power at once and keep your turn. Powers and items live in `shared/sonar_tactics.json`; Zero-Bot uses every power at every level.
 - **Ship Workshop:** spend coins to upgrade each power to Mk II (150) and Mk III (350) for a shorter cooldown or a bigger effect (a longer Air Strike, a 3×3 Flare, a Torpedo from any edge). Upgrades count vs Zero-Bot and in the Campaign; online and same device are always Mk I. Zero-Bot is Mk I on Easy and Medium, Mk II on Hard and Mk III on Master.
 - **Campaign:** 12 Tactics missions vs Zero-Bot (`shared/sonar_campaign.json`), each with a twist: fog (a sunk ship doesn't show the water around it), a silent fleet, up to 6 mines, extra crates, shields, a move limit, or no powers for you, ending with the **Iron Admiral** boss. Missions open one by one. Stars: win, win within the mission's move target, and win without losing a ship; each new star pays 10 coins × the mission number, once. Campaign games give XP but no leaderboard points or lucky drops.
-- **Fair play:** the server keeps every fleet secret (Zero-Bot's, the Daily fleet and both online fleets) and only sends what you've found; the rules are shared by Rust and TypeScript and checked against the same test vectors (`shared/sonar_rules.json`, `shared/sonar_vectors.json`).
+- **Fair play:** the server keeps every fleet secret (Zero-Bot's and both online fleets) and only sends what you've found; the rules are shared by Rust and TypeScript and checked against the same test vectors (`shared/sonar_rules.json`, `shared/sonar_vectors.json`).
 - **Placing ships:** tap a ship then a square, tap or drag a placed ship to move it, R to turn it, or **Shuffle**. Keys: arrows + Enter/Space to fire, P for ping mode (rebindable in Settings → Controls).
-- **Rewards vs Zero-Bot:** win 6 / 15 / 30 / 60 coins (Easy → Master) with a 5–40% token chance, XP for every finished game, and a 20% **lucky drop** of a fleet or sea after a win vs Hard or Master. Daily Hunt: 40 coins for 30 moves or fewer, 25 for 45 or fewer, else 15. Online games pay XP only.
-- **Leaderboard:** all points added up (a win = 10 × level, +5 if you lost no ship; a Daily Hunt = 101 − moves), plus a **Today's hunt** board.
+- **Rewards vs Zero-Bot:** win 6 / 15 / 30 / 60 coins (Easy → Master) with a 5–40% token chance, XP for every finished game, and a 20% **lucky drop** of a fleet or sea after a win vs Hard or Master. Online games pay XP only.
+- **Leaderboard:** all points added up (a win = 10 × level, +5 if you lost no ship).
 - **Looks:** 8 fleets (free: Navy, Submarine, Rubber Ducks, Pixel; paid: Pirate, Candy, Neon, Space) and 8 seas (free: Ocean, Lagoon, Arctic, Night; paid: Sunset, Lava, Deep Space, Treasure Gold), all drawn in code. Sonar loads only on its page (about 12 kB gzipped).
 
 ## Online play (two devices)
@@ -271,8 +266,8 @@ Only the server pays rewards, and only for results it verified itself, inside th
 | Game | Coins | XP | Token drop |
 |------|-------|----|------------|
 | Sling Squad, Whack-a-Mole | 1 per 1,000 points | 10 + up to 90 for big scores | 3% → 15% (bigger score, better chance) |
-| Minefield win | Beginner 5 / Intermediate 20 / Expert 60 / Daily 25 | 20 × (1 / 2 / 4 / 2); loss 5 | 2% / 8% / 25% / 10% |
-| Sudoku win | Easy 5 / Medium 15 / Hard 35 / Expert 70 / Daily 25 | 20 × (1 / 2 / 3 / 4 / 2) | 2% / 8% / 15% / 25% / 10% |
+| Minefield win | Beginner 5 / Intermediate 20 / Expert 60 | 20 × (1 / 2 / 4); loss 5 | 2% / 8% / 25% |
+| Sudoku win | Easy 5 / Medium 15 / Hard 35 / Expert 70 | 20 × (1 / 2 / 3 / 4) | 2% / 8% / 15% / 25% |
 | 2048 (20+ moves) | 1 per 1,000 points; +30 for a 2048 tile, +80 more for 4096 | 10 + up to 90 for big scores | 3% → 15%; +50% for 4096 |
 | Connect Four, each AI game | none | win 20 / draw 10 / loss 5, × difficulty (1–4) | none |
 | Connect Four, series win | Easy 10 / Medium 25 / Hard 50 / Impossible 120 (×2 for best of 5) | bonus 25 × difficulty | 10% / 20% / 35% / 60% |
@@ -293,7 +288,7 @@ A pop-up offers the reward when you open the site. Claim once per day (days star
 
 ### Daily quests
 
-Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar results (vs Zero-Bot, the Daily puzzle and the Daily Hunt), Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, and mystery boxes. Local 2-player games don't count.
+Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, and mystery boxes. Local 2-player games don't count.
 
 - Press **Claim** on a finished quest to get its coins + XP. Claiming all 3 pays a bonus **1 token**.
 - **Reroll:** once per day, swap one unfinished quest for a new random one.
@@ -324,16 +319,13 @@ Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on
 | Score 10,000 in one game of 2048 | 40 | 60 |
 | Finish 3 chess games | 20 | 30 |
 | Beat Zero-Bot at chess on Medium or harder | 40 | 60 |
-| Solve today's chess puzzle | 30 | 40 |
 | Finish 3 Sonar games vs Zero-Bot | 20 | 30 |
 | Beat Zero-Bot at Sonar on Medium or harder | 40 | 60 |
-| Finish today's Sonar Daily Hunt | 30 | 40 |
 | Win a Sonar Tactics game vs Zero-Bot | 40 | 60 |
 | Use 6 ship powers in Sonar Tactics | 30 | 40 |
 | Open 2 supply crates in Sonar Tactics | 30 | 40 |
 | Solve 2 Sudoku puzzles | 20 | 30 |
 | Solve a Hard or Expert Sudoku | 40 | 60 |
-| Solve today's Sudoku Daily | 30 | 40 |
 | Finish 2 Memory Match games online | 20 | 30 |
 | Win a Memory Match game online | 40 | 60 |
 | Use 3 power-ups in Memory Match Chaos | 30 | 40 |
@@ -349,7 +341,7 @@ Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on
 
 ## Achievements
 
-The `/achievements` page lists 80 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
+The `/achievements` page lists 74 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
 
 | Achievement | Coins | Title |
 |-------------|-------|-------|
@@ -375,7 +367,6 @@ The `/achievements` page lists 80 one-time achievements with progress bars; lock
 | Clear your first Minefield board | 20 | First Sweep |
 | Clear an Expert Minefield board | 150 | Expert Sweeper |
 | Clear a Beginner Minefield board in under 20 seconds | 80 | Speed Sweeper |
-| Clear 5 Daily Minefield boards | 100 | Daily Devotee |
 | Finish your first game of 2048 | 20 | First Slide |
 | Make a 2048 tile | 150 | 2048! |
 | Make a 4096 tile | 300 | Tile Tycoon |
@@ -391,11 +382,9 @@ The `/achievements` page lists 80 one-time achievements with progress bars; lock
 | Finish all 3 daily quests in one day, 7 times | 200 | Quest Master |
 | Checkmate Zero-Bot in chess | 30 | Checkmate! |
 | Beat Zero-Bot on Master in chess | 300 | Grandmaster |
-| Solve the Daily chess puzzle 7 days in a row | 150 | Puzzle Sage |
 | Checkmate Zero-Bot in under 20 of your moves | 120 | Lightning Mate |
 | Sink Zero-Bot's whole fleet in Sonar | 30 | Sea Legs |
 | Beat Zero-Bot on Master in Sonar | 300 | Fleet Admiral |
-| Finish a Sonar Daily Hunt in 30 moves or fewer | 120 | Eagle Eye |
 | Beat Zero-Bot on Medium or harder in Sonar without losing a ship | 150 | Untouchable |
 | Beat Zero-Bot in a Sonar Tactics game | 60 | Tactician |
 | Upgrade a Sonar ship power to Mk III in the Workshop | 120 | Shipwright |
@@ -404,7 +393,6 @@ The `/achievements` page lists 80 one-time achievements with progress bars; lock
 | Solve a Sudoku puzzle | 30 | Grid Filler |
 | Solve an Expert Sudoku | 300 | Number Sage |
 | Solve a Medium or harder Sudoku in under 5 minutes without hints | 150 | Quick Pencil |
-| Solve the Daily Sudoku 7 days in a row | 150 | Week of Nines |
 | Win a Memory Match game online | 30 | Sharp Eye |
 | Find 5 pairs in one turn in Memory Match | 150 | Total Recall |
 | Win 10 Memory Match Chaos games | 300 | Chaos Master |
@@ -416,7 +404,6 @@ The `/achievements` page lists 80 one-time achievements with progress bars; lock
 | Pass 50 gaps in one Signal Flap run | 120 | Signal Pilot |
 | Pass 100 gaps in one Signal Flap run | 300 | Long Range |
 | Pick up 1,000 signal bars in Signal Flap | 200 | Bar Hoarder |
-| Play 7 Signal Flap Dailies | 150 | Daily Flyer |
 | Beat Master Zero-Bot in Echo Rally | 300 | Rally Master |
 | Keep a 30-return rally going against Zero-Bot in Echo Rally | 150 | Endless Echo |
 | Beat Zero-Bot to 7 or 11 in Echo Rally without losing a point | 200 | Shutout |
@@ -556,7 +543,6 @@ zero_signal/
 ├── shared/
 │   ├── character_items.json    # character slots + items (read by backend AND frontend)
 │   ├── chess_items.json        # chess boards + piece sets
-│   ├── chess_puzzles.json      # 180 checked "mate in 2" daily puzzles
 │   ├── sonar_rules.json        # Sonar grid, fleet and pings (+ sonar_vectors.json, sonar_items.json)
 │   ├── sonar_tactics.json      # Sonar Tactics powers, Mk levels, mines, crates, Workshop prices
 │   ├── sonar_campaign.json     # the 12 Sonar Campaign missions
@@ -570,9 +556,9 @@ zero_signal/
 │       ├── daily.rs            # WIB (UTC+7) day boundary for everything daily
 │       ├── daily_login.rs      # 7-day login streak reward
 │       ├── quests/             # daily quest pool, progress hooks, claim/reroll API
-│       ├── achievements.rs     # 80 achievements, live progress, claim + titles
-│       ├── chess/              # rules (cozy-chess), Zero-Bot AI, games API, items, daily puzzles
-│       ├── sonar/              # rules + Tactics, Zero-Bot (probability map, pings, powers), games API, Workshop, Campaign, Daily Hunt, items
+│       ├── achievements.rs     # 74 achievements, live progress, claim + titles
+│       ├── chess/              # rules (cozy-chess), Zero-Bot AI, games API, items
+│       ├── sonar/              # rules + Tactics, Zero-Bot (probability map, pings, powers), games API, Workshop, Campaign, items
 │       ├── character/          # item catalog, outfits, presets, shop, profiles
 │       ├── tic_tac_toe/        # rules, perfect AI, matches, boards/faces, photo
 │       ├── whack_a_mole/       # seeded mole schedule, tap replay scorer, runs API
@@ -616,7 +602,7 @@ zero_signal/
 | GET  | `/api/me/quests` | today's 3 quests, progress, reroll and bonus status (auth) |
 | POST | `/api/me/quests/:slot/claim` | claim a finished quest; the 3rd claim adds the bonus token (auth) |
 | POST | `/api/me/quests/:slot/reroll` | swap one unfinished quest, once per day (auth) |
-| GET  | `/api/me/achievements` | all 80 achievements with live progress (auth) |
+| GET  | `/api/me/achievements` | all 74 achievements with live progress (auth) |
 | POST | `/api/me/achievements/:id/claim` | claim an unlocked achievement: coins + XP + title (auth) |
 | GET  | `/api/me/character` | outfit, owned items, presets, wallet (auth) |
 | PUT  | `/api/me/character/loadout` | wear an outfit (server checks ownership) (auth) |
@@ -633,7 +619,7 @@ zero_signal/
 | POST | `/api/games/tic-tac-toe/spins` | spend a reward spin (auth) |
 | GET/PUT/DELETE | `/api/me/photo` | your private photo face (raw image body) (auth) |
 | GET  | `/api/games` | catalog |
-| GET  | `/api/games/:id/leaderboard` | top 20 for that game; `?period=` `all`, `today`, `week` or `last_week`; `?level=` picks one board (Whack-a-Mole: 1 Classic, 2 Frenzy, 3 Survival, 4 Daily; Minefield: 1 Beginner, 2 Intermediate, 3 Expert, 4 Daily; Sudoku: 1 Easy, 2 Medium, 3 Hard, 4 Expert, 5 Daily; 2048: 1 Classic, 2 Big, 3 Tiny, 4 Daily; chess: 5 Daily puzzle; Sonar: 5 Daily Hunt), `period=today` keeps today only; entries may carry a `detail` (2048: biggest tile) |
+| GET  | `/api/games/:id/leaderboard` | top 20 for that game; `?period=` `all`, `week` or `last_week`; `?level=` picks one board (Whack-a-Mole: 1 Classic, 2 Frenzy, 3 Survival, 5 Normal; Minefield: 1 Beginner, 2 Intermediate, 3 Expert; Sudoku: 1 Easy, 2 Medium, 3 Hard, 4 Expert; 2048: 1 Classic, 2 Big, 3 Tiny); entries may carry a `detail` (2048: biggest tile) |
 | GET  | `/api/games/:id/scores/me` | your history (auth) |
 | POST | `/api/games/sling-squad/scores` | shot inputs only; server computes score (auth) |
 | GET  | `/api/games/sling-squad/birds` | bird catalog + unlocks |
@@ -641,12 +627,12 @@ zero_signal/
 | GET  | `/api/games/whack-a-mole/collection` | hammers and themes with prices and what you own (auth) |
 | POST | `/api/games/whack-a-mole/buy` | `{kind: "hammer"\|"theme", id}` buy with coins (auth) |
 | POST | `/api/games/whack-a-mole/runs/:id/finish` | `{taps:[{t, hole}]}`; server replays and scores, pays rewards (auth) |
-| POST | `/api/games/minefield/games` | `{difficulty}` new game; Daily returns today's board (auth) |
+| POST | `/api/games/minefield/games` | `{difficulty}` new game (auth) |
 | GET  | `/api/games/minefield/games/active` | your unfinished game, or null (auth) |
 | POST | `/api/games/minefield/games/:id/reveal` | `{cell}`; the first one builds the board (auth) |
 | POST | `/api/games/minefield/games/:id/chord` | `{cell, flags}` open around a number (auth) |
 | POST | `/api/games/minefield/games/:id/{hint,forfeit}` | open a safe cell (+20 s) / give up (auth) |
-| POST | `/api/games/sudoku/games` | `{level}` new puzzle (easy, medium, hard, expert); `daily` starts or continues today's (one try) (auth) |
+| POST | `/api/games/sudoku/games` | `{level}` new puzzle (easy, medium, hard, expert) (auth) |
 | GET  | `/api/games/sudoku/games/active` | your unfinished puzzle, or null (auth) |
 | POST | `/api/games/sudoku/games/:id/save` | `{entries}` save your grid (81 characters, `.` = empty) (auth) |
 | POST | `/api/games/sudoku/games/:id/check` | `{entries}` on a full grid: wrong squares, or the win with score and rewards (auth) |
@@ -656,12 +642,12 @@ zero_signal/
 | POST | `/api/games/sudoku/buy` | `{id}` buy a theme with coins (auth) |
 | GET  | `/api/games/memory-match/collection` | the 10 Memory Match power-ups with prices and what you own (auth) |
 | POST | `/api/games/memory-match/buy` | `{id}` buy a power-up with coins (auth) |
-| POST | `/api/games/brick-breaker/runs` | `{mode, level?, paddle?, ball?, theme?, backdrop?}` start a run (Campaign needs an open level; Daily once per WIB day); returns `run_id`, `seed` (auth) |
+| POST | `/api/games/brick-breaker/runs` | `{mode, level?, paddle?, ball?, theme?, backdrop?}` start a run (Campaign needs an open level); returns `run_id`, `seed` (auth) |
 | POST | `/api/games/brick-breaker/runs/:id/finish` | `{inputs: [[tick, x], ...], quit_at?}` (x = paddle target, -1 launch, -2 fire); the server replays the run and pays out (auth) |
 | GET  | `/api/games/brick-breaker/levels` | your Campaign: stars and best per level, total stars and score, the highest open level (auth) |
 | GET  | `/api/games/brick-breaker/collection` | paddles, balls, brick themes and backdrops with prices and what you own (auth) |
 | POST | `/api/games/brick-breaker/buy` | `{kind, id}` buy a cosmetic with coins (auth) |
-| POST | `/api/games/signal-flap/runs` | `{mode, drone?, trail?, sky?}` start a run (Daily once per WIB day); returns `run_id`, `seed` (auth) |
+| POST | `/api/games/signal-flap/runs` | `{mode, drone?, trail?, sky?}` start a run; returns `run_id`, `seed` (auth) |
 | POST | `/api/games/signal-flap/runs/:id/finish` | `{flaps: [tick, ...], quit_at?}` the server replays the run and pays out (auth) |
 | GET  | `/api/games/signal-flap/collection` | drones, trails and skies with prices and what you own (auth) |
 | POST | `/api/games/signal-flap/buy` | `{kind, id}` buy a cosmetic with coins (auth) |
@@ -669,7 +655,7 @@ zero_signal/
 | POST | `/api/games/echo-rally/matches/:id/finish` | `{inputs: [[tick, value], ...], quit_at?}` the server replays the match against the bot and pays out (auth) |
 | GET  | `/api/games/echo-rally/collection` | powers, paddles, balls and courts with prices and what you own (auth) |
 | POST | `/api/games/echo-rally/buy` | `{kind, id}` buy a power or a cosmetic with coins (auth) |
-| POST | `/api/games/2048/runs` | `{mode}` start a game; returns `run_id`, `seed`, `size`, `undos` (Daily: continues today's if open) (auth) |
+| POST | `/api/games/2048/runs` | `{mode}` start a game; returns `run_id`, `seed`, `size`, `undos` (auth) |
 | GET  | `/api/games/2048/runs/active` | your unfinished game with its saved moves, or null (auth) |
 | POST | `/api/games/2048/runs/:id/save` | `{moves}` save progress; must extend the saved moves (auth) |
 | POST | `/api/games/2048/runs/:id/finish` | `{moves}`; server replays and scores, pays rewards (auth) |
@@ -679,8 +665,6 @@ zero_signal/
 | POST | `/api/games/chess/games/:id/{undo,resign}` | take back your last move (max 3) / resign (auth) |
 | GET  | `/api/games/chess/collection` | boards and piece sets with ownership (auth) |
 | POST | `/api/games/chess/buy` | `{kind: board|pieces, id}` buy with coins (auth) |
-| GET  | `/api/games/chess/puzzle` | today's puzzle and your try (auth) |
-| POST | `/api/games/chess/puzzle/move` | `{uci}`; right → Zero-Bot's reply or solved; wrong → costs a try (auth) |
 | POST | `/api/games/sonar/games` | `{level, fleet, fleet_skin, sea, mode?, op?}` start a battle vs Zero-Bot (gives up an unfinished one); `mode` is `tactics` (default) or `campaign` with mission `op`; `classic` is refused (auth) |
 | GET  | `/api/games/sonar/games/active` | your unfinished battle, or null (auth) |
 | POST | `/api/games/sonar/games/:id/fire` | `{cell, ping?}` or a Tactics move code `{move}` ("a12h", "o2", …); your result, then Zero-Bot's moves (auth) |
@@ -690,8 +674,6 @@ zero_signal/
 | GET  | `/api/games/sonar/workshop` | your Mk per Tactics power and the next prices (auth) |
 | POST | `/api/games/sonar/workshop/upgrade` | `{power}` buy the next Mk of one power (auth) |
 | GET  | `/api/games/sonar/campaign` | your stars, best moves and open missions (auth) |
-| GET  | `/api/games/sonar/daily` | today's Daily Hunt, your moves and your five powers (auth) |
-| POST | `/api/games/sonar/daily/fire` | `{cell, ping?}` a shot or ping, or `{move}` a power or Overdrive code ("a12h", "o2") at today's fleet (auth) |
 | POST | `/api/games/connect-four/matches` | start an AI series `{difficulty, best_of, skin}` (auth) |
 | GET  | `/api/games/connect-four/matches/active` | resume your unfinished series (auth) |
 | POST | `/api/games/connect-four/matches/:id/move` | `{column}`; server replies with the AI move (auth) |
@@ -705,7 +687,7 @@ Guests (`is_guest`) get **403** from account-only endpoints: wardrobe and preset
 
 ## Adding a game
 
-Every game follows the **Game Kit** checklist in [`docs/GAME_KIT.md`](docs/GAME_KIT.md) (shared header, setup and results screens, Daily, quests, achievements, cosmetics, accessibility), so they all feel like one arcade. The `/roadmap` page lists live games, the 10 planned ones and ideas.
+Every game follows the **Game Kit** checklist in [`docs/GAME_KIT.md`](docs/GAME_KIT.md) (shared header, setup and results screens, quests, achievements, cosmetics, accessibility), so they all feel like one arcade. The `/roadmap` page lists live games, the 10 planned ones and ideas.
 
 
 1. Backend: add a `GameInfo` to `backend/src/games.rs` (`ComingSoon` first).

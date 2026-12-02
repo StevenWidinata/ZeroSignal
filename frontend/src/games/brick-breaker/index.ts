@@ -10,7 +10,7 @@ const brickBreaker: GameModule = {
     title: "Brick Breaker",
     tagline: "Bounce the ball, smash every brick, catch the drops.",
     tags: ["Arcade", "Levels"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "blue",
     icon: "🧱",
     status: "live",
@@ -19,7 +19,6 @@ const brickBreaker: GameModule = {
     boards: [
       { level: 1, label: "Endless" },
       { level: 2, label: "Campaign", scoreLabel: "Stars", detailLabel: "Total score", packed: CAMPAIGN_STAR_UNIT },
-      { level: 3, label: "Today's Daily", period: "today" },
     ],
     tutorial: [
       {
@@ -39,8 +38,8 @@ const brickBreaker: GameModule = {
       },
       {
         icon: "⭐",
-        title: "Campaign, Endless, Daily",
-        text: "Clear 24 levels for up to 3 stars each, last as many Endless waves as you can, or take today's Daily. The server replays every run.",
+        title: "Campaign and Endless",
+        text: "Clear 24 levels for up to 3 stars each, or last as many Endless waves as you can. The server replays every run.",
       },
     ],
   },

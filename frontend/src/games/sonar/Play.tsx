@@ -9,7 +9,6 @@ import { useAuth } from "../../store/auth";
 import AiGame, { LEVEL_LABEL } from "./AiGame";
 import Campaign from "./Campaign";
 import { MISSIONS, missionById } from "./missions";
-import DailyHunt from "./DailyHunt";
 import { FLEETS, SEAS } from "./items";
 import LocalGame from "./LocalGame";
 import { useLook, type Look } from "./look";
@@ -22,12 +21,11 @@ import { FLEET } from "./rules";
 import { BOT_MK, MINES, MK_NAME, POWERS } from "./tactics";
 import Workshop from "./Workshop";
 
-type Mode = "ai" | "campaign" | "daily" | "online" | "local";
+type Mode = "ai" | "campaign" | "online" | "local";
 type Screen =
   | { kind: "menu" }
   | { kind: "place" }
   | { kind: "ai"; game: SonarGame }
-  | { kind: "daily" }
   | { kind: "local" }
   | { kind: "online"; code: string }
   | { kind: "shop" }
@@ -43,7 +41,6 @@ const LEVELS: { id: SonarLevel; blurb: string; reward: string }[] = [
 const MODES: { id: Mode; label: string }[] = [
   { id: "ai", label: "🤖 vs Zero-Bot" },
   { id: "campaign", label: "🎖️ Campaign" },
-  { id: "daily", label: "📅 Daily Hunt" },
   { id: "online", label: "🌐 Online" },
   { id: "local", label: "👥 Same device" },
 ];
@@ -92,7 +89,7 @@ export default function Play() {
   const [params, setParams] = useSearchParams();
   const roomParam = params.get("room");
   const [screen, setScreen] = useState<Screen>(roomParam ? { kind: "online", code: roomParam.toUpperCase() } : { kind: "menu" });
-  const [mode, setMode] = useState<Mode>(roomParam ? "online" : params.get("daily") ? "daily" : "ai");
+  const [mode, setMode] = useState<Mode>(roomParam ? "online" : "ai");
   const [level, setLevel] = useState<SonarLevel>("easy");
   /** The Campaign mission being placed / played (null = a normal game). */
   const [mission, setMission] = useState<number | null>(null);
@@ -150,7 +147,6 @@ export default function Play() {
             <span className="tag tag-blue">vs Zero-Bot · {LEVEL_LABEL[screen.kind === "ai" ? screen.game.level : level]}</span>
           )}
           {screen.kind === "ai" && screen.game.mode === "classic" && <span className="tag">🎯 Classic</span>}
-          {screen.kind === "daily" && <span className="tag tag-green">📅 Daily Hunt</span>}
           {screen.kind === "local" && <span className="tag">2 players</span>}
           {screen.kind === "online" && <span className="tag tag-yellow">🌐 Online · {screen.code}</span>}
         </>
@@ -216,7 +212,6 @@ export default function Play() {
       />
     );
   }
-  else if (screen.kind === "daily") body = <DailyHunt look={usable} onExit={back} />;
   else if (screen.kind === "local") body = <LocalGame names={[username, "Player 2"]} look={usable} onExit={back} />;
   else if (screen.kind === "shop") body = <Shop collection={collection} onCollection={setCollection} onBack={back} />;
   else if (screen.kind === "workshop") body = <Workshop onBack={back} />;
@@ -312,12 +307,6 @@ export default function Play() {
               ))}
             </fieldset>
           )}
-          {mode === "daily" && (
-            <div className="sonar-mode-blurb">
-              <h3>📅 Today's hunt</h3>
-              <p>Everyone hunts the same hidden fleet today (a new one at midnight WIB). Sink it in as few moves as you can with all five ship powers: every shot, ping and power is a move. One try a day.</p>
-            </div>
-          )}
           {mode === "local" && (
             <div className="sonar-mode-blurb">
               <h3>👥 Pass and play</h3>
@@ -343,11 +332,6 @@ export default function Play() {
                   }}
                 >
                   ▶ Hide my fleet
-                </button>
-              )}
-              {mode === "daily" && (
-                <button className="btn-green" onClick={() => setScreen({ kind: "daily" })}>
-                  ▶ Start today's hunt
                 </button>
               )}
               {mode === "local" && (

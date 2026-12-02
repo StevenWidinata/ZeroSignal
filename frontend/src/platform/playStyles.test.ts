@@ -26,8 +26,9 @@ describe("play styles", () => {
   });
 
   it("every online game can also be played on one device, unless it's online only", () => {
-    // Echo Rally is real-time: the owner chose online and Zero-Bot, no shared keyboard.
-    const noLocal = ["echo-rally"];
+    // Echo Rally is real-time and Pixel Picross races online: the owner chose
+    // no shared keyboard for either.
+    const noLocal = ["echo-rally", "pixel-picross"];
     for (const g of filterGames(GAMES, "online")) {
       if (!isOnlineOnly(g) && !noLocal.includes(g.meta.id)) expect(g.meta.play, g.meta.id).toContain("local");
     }
@@ -35,7 +36,7 @@ describe("play styles", () => {
   });
 
   it("orders a game's styles like the chips", () => {
-    expect(sortedStyles(["daily", "online", "bot"])).toEqual(["bot", "online", "daily"]);
+    expect(sortedStyles(["local", "online", "bot"])).toEqual(["bot", "online", "local"]);
   });
 
   it("falls back to All without storage", () => {

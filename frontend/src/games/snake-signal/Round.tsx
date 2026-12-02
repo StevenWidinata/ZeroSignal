@@ -403,7 +403,7 @@ export default function Round({ game, skin, arena, trail, dpad, onDone }: Props)
           <div className="wam-overlay">
             <div className="wam-paused">
               <strong>End this run?</strong>
-              <small>Your score so far still counts{g.mode === "daily" ? " (it's your one Daily try)" : ""}.</small>
+              <small>Your score so far still counts.</small>
               <div className="game-controls">
                 <button className="btn-green" onClick={endRun}>
                   ⏹ End run

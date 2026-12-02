@@ -9,7 +9,6 @@ export const END_TEXT: Record<End, string> = {
 
 export const MODE_INFO: Record<FlapMode, { name: string; blurb: string }> = {
   endless: { name: "Endless", blurb: "A new course every run. Fly as far as you can." },
-  daily: { name: "Daily", blurb: "Today's course, the same for everyone. One ranked try." },
 };
 
 export interface Prefs {

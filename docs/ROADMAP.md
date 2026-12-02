@@ -550,6 +550,22 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
   achievements (76 -> 80: Rally Master, Endless Echo, Shutout, Chaos
   Conductor), Stats card, rebindable keys and phone buttons.
 
+### Dailies retired (`feat/remove-dailies`; agreed and done 2026-12-03)
+- **Owner's call:** the Dailies weren't adding much to the site, so every
+  game Daily is gone: the Daily modes of Snake Signal, Brick Breaker, Signal
+  Flap, Whack-a-Mole, Minefield, 2048 and Sudoku, the Chess and Checkers
+  daily puzzles and the Sonar Daily Hunt, with their share cards, "today"
+  boards, Ping's Daily nudge and the Daily play-style chip. The sections
+  above describe them as they were built.
+- **Data deleted for good (migration 0039):** Daily scores and runs, the
+  puzzle and Hunt tables; Chess, Checkers and Sonar running totals lose the
+  points the puzzles and Hunts added. Coins and XP already paid stay.
+- **Achievements 80 -> 74** (Daily Devotee, Puzzle Streak, Jump Master, Eagle
+  Eye, Week of Nines and Daily Flyer removed with their titles) and **quests
+  52 -> 48** (the four Daily quests; one held today is swapped for a new
+  quest). Daily login rewards and daily quests stay.
+- New games follow the Game Kit without a Daily.
+
 ### Sonar powers everywhere (`feat/sonar-powers-everywhere`, `feat/sonar-daily-powers`; agreed and done 2026-11-22)
 - Owner found Sonar boring with only pings (the menu opened on Classic and the
   Tactics switch was easy to miss): every game now has ship powers.

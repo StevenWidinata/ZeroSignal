@@ -413,7 +413,7 @@ export interface PublicAchievement {
 // Whack-a-Mole
 // ---------------------------------------------------------------------------
 
-export type WamMode = "normal" | "classic" | "frenzy" | "survival" | "daily";
+export type WamMode = "normal" | "classic" | "frenzy" | "survival";
 
 export interface WamTap {
   t: number;
@@ -503,28 +503,6 @@ export interface CheckersCollection {
   pieces: WamItemView[];
 }
 
-/** Today's "win in N" puzzle and your attempt. */
-export interface CheckersPuzzle {
-  day: string;
-  number: number;
-  cells: number[];
-  turn: CheckersSide;
-  win_in: number;
-  side: CheckersSide;
-  moves: string[];
-  legal: string[];
-  status: "new" | "playing" | "solved" | "failed";
-  mistakes: number;
-  mistakes_left: number;
-  streak: number;
-  solution: string[] | null;
-  start_cells: number[];
-  correct: boolean | null;
-  reply: string | null;
-  rewards: Granted | null;
-  points: number | null;
-}
-
 /** Online checkers: what the room's `board.highlight` holds. */
 export interface CheckersRoomInfo {
   moves: string[];
@@ -537,7 +515,7 @@ export interface CheckersRoomInfo {
 // Snake Signal
 // ---------------------------------------------------------------------------
 
-export type SnakeMode = "classic" | "wrap" | "daily";
+export type SnakeMode = "classic" | "wrap";
 export type SnakeSize = "small" | "medium" | "large";
 export type SnakeItemKind = "skin" | "arena" | "trail";
 
@@ -586,14 +564,14 @@ export interface SnakeCollection {
 // Brick Breaker
 // ---------------------------------------------------------------------------
 
-export type BrickMode = "campaign" | "endless" | "daily";
+export type BrickMode = "campaign" | "endless";
 export type BrickItemKind = "paddle" | "ball" | "theme" | "backdrop";
 
 export interface BrickStart {
   run_id: string;
   seed: number;
   mode: BrickMode;
-  /** Campaign level (1-24); null in Endless and the Daily. */
+  /** Campaign level (1-24); null in Endless. */
   level: number | null;
 }
 
@@ -666,7 +644,7 @@ export interface BrickCollection {
 // Signal Flap
 // ---------------------------------------------------------------------------
 
-export type FlapMode = "endless" | "daily";
+export type FlapMode = "endless";
 export type FlapItemKind = "drone" | "trail" | "sky";
 
 export interface FlapStart {
@@ -755,7 +733,7 @@ export interface RallyCollection {
 // Minefield
 // ---------------------------------------------------------------------------
 
-export type SudokuMode = "easy" | "medium" | "hard" | "expert" | "daily";
+export type SudokuMode = "easy" | "medium" | "hard" | "expert";
 
 export interface SudokuResult {
   won: boolean;
@@ -774,8 +752,6 @@ export interface SudokuResult {
 export interface SudokuGame {
   id: string;
   mode: SudokuMode;
-  /** WIB day of a Daily. */
-  day: string | null;
   status: "playing" | "won" | "gave_up";
   /** 81 characters, "." = empty. */
   givens: string;
@@ -856,7 +832,7 @@ export interface MemoryRoomInfo {
   stats?: { misses: number; best_run: number; powers: number }[];
 }
 
-export type MfDifficulty = "beginner" | "intermediate" | "expert" | "daily";
+export type MfDifficulty = "beginner" | "intermediate" | "expert";
 
 export interface MfResult {
   won: boolean;
@@ -914,16 +890,6 @@ export interface StatsLevelRow {
   drawn: number;
 }
 
-/** One game's Daily on the Hub ("Today's Dailies"). */
-export interface DailyView {
-  game_id: string;
-  board: number;
-  status: "new" | "playing" | "done";
-  score: number | null;
-  rank: number | null;
-  players: number;
-}
-
 export interface StatsView {
   joined: string;
   level: number;
@@ -937,7 +903,7 @@ export interface StatsView {
   series: StatsSeries[];
   boards: StatsBoard[];
   minefield: { difficulty: string; played: number; won: number; best_time_ms: number | null }[];
-  /** Finished Sudoku games per level (easy … expert, daily). */
+  /** Finished Sudoku games per level (easy … expert). */
   sudoku: { level: string; played: number; won: number; best_time_ms: number | null }[];
   /** Online Memory Match games per mode and board size. */
   memory: { mode: string; size: string; played: number; won: number; drawn: number; best_run: number | null; powers: number }[];
@@ -949,9 +915,9 @@ export interface StatsView {
     longest_survival_ms: number | null;
   };
   g2048: { games: number; best_tile: number | null; reached_2048: number; moves: number | null };
-  chess: { levels: StatsLevelRow[]; puzzles_played: number; puzzles_solved: number };
-  checkers: { levels: StatsLevelRow[]; puzzles_played: number; puzzles_solved: number };
-  sonar: { levels: StatsLevelRow[]; hunts: number; best_hunt: number | null; flawless: number };
+  chess: { levels: StatsLevelRow[] };
+  checkers: { levels: StatsLevelRow[] };
+  sonar: { levels: StatsLevelRow[]; flawless: number };
   snake: {
     runs: number;
     longest: number | null;
@@ -973,7 +939,6 @@ export interface StatsView {
     gaps: number | null;
     bars: number | null;
     best_gaps: number | null;
-    dailies: number;
   };
   /** Echo Rally: matches against Zero-Bot played to the end, and online series. */
   rally: {
@@ -993,7 +958,7 @@ export interface StatsView {
 // 2048
 // ---------------------------------------------------------------------------
 
-export type G2048Mode = "classic" | "big" | "tiny" | "daily";
+export type G2048Mode = "classic" | "big" | "tiny";
 
 export interface G2048Run {
   run_id: string;
@@ -1028,7 +993,7 @@ export interface G2048Finish {
 // Weekly leaderboards
 // ---------------------------------------------------------------------------
 
-export type LeaderboardPeriod = "all" | "today" | "week" | "last_week";
+export type LeaderboardPeriod = "all" | "week" | "last_week";
 
 export interface WeeklyPrize {
   game_id: string;
@@ -1191,27 +1156,6 @@ export interface ChessCollection {
   pieces: ChessItemView[];
 }
 
-export interface ChessPuzzle {
-  day: string;
-  number: number;
-  start_fen: string;
-  fen: string;
-  mate_in: number;
-  color: ChessSide;
-  moves: string[];
-  san: string[];
-  legal: string[];
-  in_check: boolean;
-  status: "new" | "playing" | "solved" | "failed";
-  mistakes: number;
-  mistakes_left: number;
-  streak: number;
-  solution: string[] | null;
-  correct: boolean | null;
-  reply: string | null;
-  rewards: Granted | null;
-  points: number | null;
-}
 
 // ---------------------------------------------------------------------------
 // Sonar
@@ -1326,22 +1270,6 @@ export interface SonarGame {
   drop: string | null;
 }
 
-export interface SonarDaily {
-  day: string;
-  /** `target.shots` = moves that count. */
-  target: SonarSea;
-  status: "new" | "playing" | "done";
-  fleet: string | null;
-  last: SonarResult | null;
-  /** Every square the last move touched. */
-  last_hits: SonarCellResult[];
-  /** The last move didn't count (Overdrive, or an Extra shot crate). */
-  last_free: boolean;
-  /** Your five ship powers (Mk I; never lost: you have no fleet in the Hunt). */
-  powers: SonarPowers;
-  points: number | null;
-  rewards: Granted | null;
-}
 
 export interface SonarCollection {
   fleets: ChessItemView[];

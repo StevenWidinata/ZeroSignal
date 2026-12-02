@@ -12,17 +12,15 @@ import { BOARDS, PIECE_SETS } from "./items";
 import LocalGame from "./LocalGame";
 import { useLook, type Look } from "./look";
 import OnlineChess from "./OnlineChess";
-import PuzzleGame from "./PuzzleGame";
 import Shop from "./Shop";
 import { BoardSwatch, PiecesSwatch } from "./Swatches";
 
-type Mode = "ai" | "local" | "online" | "puzzle";
+type Mode = "ai" | "local" | "online";
 type Screen =
   | { kind: "menu" }
   | { kind: "ai"; game: ChessGame }
   | { kind: "local" }
   | { kind: "online"; code: string }
-  | { kind: "puzzle" }
   | { kind: "shop" };
 
 const LEVELS: { id: ChessLevel; blurb: string; reward: string }[] = [
@@ -34,7 +32,6 @@ const LEVELS: { id: ChessLevel; blurb: string; reward: string }[] = [
 
 const MODES: { id: Mode; label: string }[] = [
   { id: "ai", label: "🤖 vs Zero-Bot" },
-  { id: "puzzle", label: "📅 Daily puzzle" },
   { id: "online", label: "🌐 Online" },
   { id: "local", label: "👥 Same device" },
 ];
@@ -103,7 +100,7 @@ export default function Play() {
   const [params, setParams] = useSearchParams();
   const roomParam = params.get("room");
   const [screen, setScreen] = useState<Screen>(roomParam ? { kind: "online", code: roomParam.toUpperCase() } : { kind: "menu" });
-  const [mode, setMode] = useState<Mode>(roomParam ? "online" : params.get("mode") === "puzzle" ? "puzzle" : "ai");
+  const [mode, setMode] = useState<Mode>(roomParam ? "online" : "ai");
   const [level, setLevel] = useState<ChessLevel>("easy");
   const [color, setColor] = useState<ChessSide | "random">("white");
   const [look, setLook] = useLook();
@@ -152,7 +149,6 @@ export default function Play() {
           {screen.kind === "ai" && <span className="tag tag-blue">vs Zero-Bot · {LEVEL_LABEL[screen.game.level]}</span>}
           {screen.kind === "local" && <span className="tag">2 players</span>}
           {screen.kind === "online" && <span className="tag tag-yellow">🌐 Online · {screen.code}</span>}
-          {screen.kind === "puzzle" && <span className="tag tag-green">📅 Daily puzzle</span>}
         </>
       }
     />
@@ -184,13 +180,6 @@ export default function Play() {
       <>
         {header}
         <LocalGame names={[username, "Player 2"]} look={usable} onExit={back} />
-      </>
-    );
-  if (screen.kind === "puzzle")
-    return (
-      <>
-        {header}
-        <PuzzleGame look={usable} onExit={back} />
       </>
     );
   if (screen.kind === "shop")
@@ -266,12 +255,6 @@ export default function Play() {
             </>
           )}
 
-          {mode === "puzzle" && (
-            <div className="chess-mode-blurb">
-              <h3>📅 Today's puzzle</h3>
-              <p>Everyone gets the same "mate in 2" each day (it changes at midnight WIB). Find the winning move, Zero-Bot defends, then finish it. You have 3 tries.</p>
-            </div>
-          )}
           {mode === "local" && (
             <div className="chess-mode-blurb">
               <h3>👥 Pass and play</h3>
@@ -292,11 +275,6 @@ export default function Play() {
               {mode === "ai" && (
                 <button className="btn-green" onClick={() => void startAi()} disabled={starting}>
                   {starting ? "Starting…" : "▶ Start game"}
-                </button>
-              )}
-              {mode === "puzzle" && (
-                <button className="btn-green" onClick={() => setScreen({ kind: "puzzle" })}>
-                  ▶ Open today's puzzle
                 </button>
               )}
               {mode === "local" && (

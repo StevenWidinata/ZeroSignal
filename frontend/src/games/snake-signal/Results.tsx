@@ -30,7 +30,7 @@ export default function Results({ result, onAgain, onMenu, footer }: Props) {
       label={
         <>
           {MODE_INFO[result.mode].icon} {MODE_INFO[result.mode].name}
-          {result.mode !== "daily" && ` · ${SIZE_INFO[result.size].name}`} · {s.ended_by ? END_TEXT[s.ended_by] : ""}
+          {` · ${SIZE_INFO[result.size].name}`} · {s.ended_by ? END_TEXT[s.ended_by] : ""}
         </>
       }
       score={s.score}

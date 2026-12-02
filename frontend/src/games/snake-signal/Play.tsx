@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import ShareDaily from "../../components/dailies/ShareDaily";
-import { wantsDaily } from "../../components/dailies/logic";
 import { snakeSignal } from "../../api/client";
 import type { SnakeCollection, SnakeFinish, SnakeItemKind, SnakeMode, SnakeSize, SnakeStart } from "../../api/types";
 import GameHeader from "../../components/GameHeader";
@@ -117,9 +115,7 @@ function Picker({
 const valid = (kind: SnakeItemKind, id: string) => LISTS[kind].some((i) => i.id === id);
 
 function initialPrefs(): Prefs {
-  const saved = loadPrefs(valid);
-  // ?daily=1 (from the Hub's "Today's Dailies") opens on the Daily.
-  const p = wantsDaily() ? { ...saved, mode: "daily" as const } : saved;
+  const p = loadPrefs(valid);
   // First visit on a touch screen: show the D-pad.
   if (p === DEFAULT_PREFS && typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) {
     return { ...p, dpad: true };
@@ -250,30 +246,15 @@ export default function Play() {
     );
   }
   if (screen.kind === "results") {
-    const daily = screen.result.mode === "daily";
     return (
       <>
         {header}
-        <Results
-          result={screen.result}
-          onAgain={daily ? null : () => void start()}
-          onMenu={() => setScreen({ kind: "setup" })}
-          footer={
-            daily ? (
-              <ShareDaily
-                gameId="snake-signal"
-                headline={`${screen.result.summary.score.toLocaleString()} pts`}
-                detail={`📏 ${screen.result.summary.max_length} long · 🔥 ×${screen.result.summary.best_combo} · 📦 ${screen.result.summary.eaten} packets`}
-              />
-            ) : undefined
-          }
-        />
+        <Results result={screen.result} onAgain={() => void start()} onMenu={() => setScreen({ kind: "setup" })} />
       </>
     );
   }
 
-  const daily = prefs.mode === "daily";
-  const size: SnakeSize = daily ? "medium" : prefs.size;
+  const size: SnakeSize = prefs.size;
   return (
     <>
       {header}
@@ -304,7 +285,7 @@ export default function Play() {
           <div className="row-label">
             <span id="snake-size">
               Board size
-              <small>{daily ? "The Daily is always the Medium board." : SIZE_INFO[size].note}</small>
+              <small>{SIZE_INFO[size].note}</small>
             </span>
             <div className="segmented" role="radiogroup" aria-labelledby="snake-size">
               {(Object.keys(SIZE_INFO) as SnakeSize[]).map((s) => (
@@ -312,7 +293,6 @@ export default function Play() {
                   key={s}
                   role="radio"
                   aria-checked={size === s}
-                  disabled={daily}
                   className={`btn-sm${size === s ? "" : " btn-ghost"}`}
                   onClick={() => update({ size: s })}
                 >

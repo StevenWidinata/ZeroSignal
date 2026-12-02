@@ -235,7 +235,7 @@ export default function Round({ run, game, onDone, onMenu }: Props) {
       </div>
       <p className="wam-hint g2048-help">
         Arrow keys or WASD to slide, Z to undo. On a phone, swipe on the board. {info.icon} {info.name}
-        {run.mode === "daily" ? ": no undo in the Daily." : `: up to ${run.undos} undos.`}
+        {`: up to ${run.undos} undos.`}
       </p>
     </div>
   );

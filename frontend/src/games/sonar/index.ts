@@ -7,15 +7,12 @@ const sonar: GameModule = {
     title: "Sonar",
     tagline: "Hide your fleet, ping the grid, sink theirs first.",
     tags: ["Strategy", "Pings"],
-    play: ["bot", "online", "local", "daily"],
+    play: ["bot", "online", "local"],
     accent: "yellow",
     icon: "🚢",
     status: "live",
     scoreLabel: "Points",
-    boards: [
-      { label: "🚢 All points" },
-      { level: 5, label: "📅 Today's hunt", period: "today" },
-    ],
+    boards: [{ label: "🚢 All points" }],
     tutorial: [
       {
         icon: "🚢",
@@ -35,7 +32,7 @@ const sonar: GameModule = {
       {
         icon: "🤖",
         title: "Pick your battle",
-        text: "Zero-Bot from Easy to Master, the 12-mission Campaign with stars, the Daily Hunt, a friend online, or one device. Upgrade your powers to Mk II and Mk III in the Workshop.",
+        text: "Zero-Bot from Easy to Master, the 12-mission Campaign with stars, a friend online, or one device. Upgrade your powers to Mk II and Mk III in the Workshop.",
       },
     ],
   },

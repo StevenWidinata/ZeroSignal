@@ -10,7 +10,6 @@ const SIZES: { id: MfDifficulty; size: string; blurb: string }[] = [
   { id: "beginner", size: "9×9 · 10 mines", blurb: "Learn the ropes. Pays 5 coins." },
   { id: "intermediate", size: "16×16 · 40 mines", blurb: "The real thing. Pays 20 coins." },
   { id: "expert", size: "16×30 · 99 mines", blurb: "For sweepers with nerves of steel. Pays 60 coins." },
-  { id: "daily", size: "16×16 · 40 mines", blurb: "Same board for everyone today. One try. Clock starts on open." },
 ];
 
 export default function Play() {
@@ -64,7 +63,7 @@ export default function Play() {
     return (
       <>
         {header}
-        <Field key={game.id} initial={game} onNew={() => void start(game.difficulty === "daily" ? "intermediate" : game.difficulty)} onMenu={menu} />
+        <Field key={game.id} initial={game} onNew={() => void start(game.difficulty)} onMenu={menu} />
       </>
     );
   }
@@ -89,7 +88,7 @@ export default function Play() {
             {SIZES.map((s) => (
               <button key={s.id} type="button" className="wam-mode" onClick={() => void start(s.id)} disabled={starting !== null}>
                 <span className="wam-mode-icon" aria-hidden="true">
-                  {s.id === "daily" ? "📅" : s.id === "expert" ? "💀" : s.id === "intermediate" ? "💣" : "🌱"}
+                  {s.id === "expert" ? "💀" : s.id === "intermediate" ? "💣" : "🌱"}
                 </span>
                 <strong>{starting === s.id ? "Starting…" : DIFF_NAME[s.id]}</strong>
                 <small>{s.size}</small>

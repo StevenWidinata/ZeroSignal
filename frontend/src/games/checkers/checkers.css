@@ -299,8 +299,3 @@
 .ck-levels {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
-.ck-puzzle-status {
-  margin: 0;
-  font-weight: 700;
-  text-align: center;
-}

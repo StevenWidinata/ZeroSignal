@@ -7,7 +7,7 @@ const minefield: GameModule = {
     title: "Minefield",
     tagline: "Clear the field by logic. Never a 50/50 guess.",
     tags: ["Logic", "No guessing"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "green",
     icon: "💣",
     status: "live",
@@ -16,7 +16,6 @@ const minefield: GameModule = {
       { level: 1, label: "🌱 Beginner" },
       { level: 2, label: "💣 Intermediate" },
       { level: 3, label: "💀 Expert" },
-      { level: 4, label: "📅 Today's Daily", period: "today" },
     ],
     tutorial: [
       {

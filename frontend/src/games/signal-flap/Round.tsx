@@ -31,7 +31,6 @@ export interface RoundLook {
 interface Props {
   game: Game;
   look: RoundLook;
-  daily: boolean;
   /** Your best before this run (0 = none), to cheer when you pass it. */
   best: number;
   /** Run over: the ticks you flapped on, and the quit tick if you quit. */
@@ -46,7 +45,7 @@ const MAX_TICKS_PER_FRAME = 6;
 const TRAIL_LEN = 32;
 
 /** One live run: countdown, fixed 60 ticks/s loop, canvas, HUD, controls. */
-export default function Round({ game, look, daily, best, onDone }: Props) {
+export default function Round({ game, look, best, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [, setFrame] = useState(0);
@@ -318,12 +317,10 @@ export default function Round({ game, look, daily, best, onDone }: Props) {
           <small>Bars</small>
           <strong>{g.s.bars}</strong>
         </div>
-        {!daily && (
-          <div className="wam-stat">
-            <small>Best</small>
-            <strong>{Math.max(best, g.s.score)}</strong>
-          </div>
-        )}
+        <div className="wam-stat">
+          <small>Best</small>
+          <strong>{Math.max(best, g.s.score)}</strong>
+        </div>
         <div className="wam-hud-btns">
           <button className="btn-ghost btn-sm" onClick={paused ? resume : doPause} disabled={!countdown.done || g.over !== null || confirmEnd}>
             {paused ? "Resume" : "Pause"}
@@ -369,7 +366,7 @@ export default function Round({ game, look, daily, best, onDone }: Props) {
           <div className="wam-overlay">
             <div className="wam-paused">
               <strong>End this run?</strong>
-              <small>Your score so far still counts{daily ? " (it's your one Daily try)" : ""}.</small>
+              <small>Your score so far still counts.</small>
               <div className="game-controls">
                 <button className="btn-green" onClick={endRun}>
                   End run

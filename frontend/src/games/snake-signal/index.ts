@@ -7,7 +7,7 @@ const snakeSignal: GameModule = {
     title: "Snake Signal",
     tagline: "Grow the snake, grab power-ups, don't bite your tail.",
     tags: ["Arcade", "Power-ups"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "green",
     icon: "🐍",
     status: "live",
@@ -16,7 +16,6 @@ const snakeSignal: GameModule = {
     boards: [
       { level: 1, label: "🧱 Classic" },
       { level: 2, label: "🌀 Wrap" },
-      { level: 4, label: "📅 Today's Daily", period: "today" },
     ],
     tutorial: [
       {
@@ -37,7 +36,7 @@ const snakeSignal: GameModule = {
       {
         icon: "📶",
         title: "Keep the signal",
-        text: "Your signal fades over time and packets refill it. Play Classic, Wrap (no walls) or today's Daily. The server replays every turn.",
+        text: "Your signal fades over time and packets refill it. Play Classic or Wrap (no walls). The server replays every turn.",
       },
     ],
   },

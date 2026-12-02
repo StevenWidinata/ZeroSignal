@@ -337,13 +337,6 @@
 .chess-side h3 {
   margin: 0;
 }
-.chess-puzzle-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  align-items: center;
-  justify-content: space-between;
-}
 .chess-shop {
   display: grid;
   gap: 16px;

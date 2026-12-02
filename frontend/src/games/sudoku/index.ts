@@ -5,9 +5,9 @@ const sudoku: GameModule = {
   meta: {
     id: "sudoku",
     title: "Sudoku",
-    tagline: "The classic number puzzle, with a fresh Daily.",
+    tagline: "The classic number puzzle in four levels, never a guess.",
     tags: ["Logic", "Classic"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "green",
     icon: "🔢",
     status: "live",
@@ -17,7 +17,6 @@ const sudoku: GameModule = {
       { level: 2, label: "🌿 Medium" },
       { level: 3, label: "🌲 Hard" },
       { level: 4, label: "🔥 Expert" },
-      { level: 5, label: "📅 Today's Daily", period: "today" },
     ],
     tutorial: [
       {
@@ -37,8 +36,8 @@ const sudoku: GameModule = {
       },
       {
         icon: "💡",
-        title: "Hints and the Daily",
-        text: "Stuck? A hint fills one square and says why (+30 s, 3 per puzzle). The Daily is the same puzzle for everyone, one try a day.",
+        title: "Hints",
+        text: "Stuck? A hint fills one square and says why (+30 s, 3 per puzzle). Faster solves score more, and harder levels pay more coins.",
       },
     ],
   },

@@ -92,7 +92,7 @@ function pickDrop(rng: Rng): Drop {
   return DROPS[0];
 }
 
-/** The wall for Endless / Daily wave `wave` (1-based). */
+/** The wall for Endless wave `wave` (1-based). */
 export function waveLayout(rng: Rng, wave: number): BrickSpec[] {
   const r = rules;
   const w = r.waves;
@@ -218,7 +218,7 @@ export class Game {
   s: Summary;
   events: GameEvent[] = [];
 
-  /** A Campaign level, or Endless / Daily waves when `level` is null. */
+  /** A Campaign level, or Endless waves when `level` is null. */
   constructor(seed: number, level: Level | null) {
     const r = rules;
     this.rng = new Rng(seed);

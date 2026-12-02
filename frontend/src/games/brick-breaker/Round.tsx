@@ -34,7 +34,6 @@ interface Props {
   level: { id: number; name: string } | null;
   look: RoundLook;
   buttons: boolean;
-  daily: boolean;
   /** Run over: every input fed to the engine, and the quit tick if you quit. */
   onDone: (inputs: Input[], quitAt: number | null) => void;
 }
@@ -55,7 +54,7 @@ const TIMED: { key: "wide" | "slow" | "laser" | "sticky"; drop: Drop }[] = [
 ];
 
 /** One live run: countdown, fixed 60 ticks/s loop, canvas, HUD, controls. */
-export default function Round({ game, level, look, buttons, daily, onDone }: Props) {
+export default function Round({ game, level, look, buttons, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [, setFrame] = useState(0);
@@ -463,7 +462,7 @@ export default function Round({ game, level, look, buttons, daily, onDone }: Pro
               <small>
                 {level
                   ? "The level won't count as cleared."
-                  : `Your score so far still counts${daily ? " (it's your one Daily try)" : ""}.`}
+                  : "Your score so far still counts."}
               </small>
               <div className="game-controls">
                 <button className="btn-green" onClick={endRun}>

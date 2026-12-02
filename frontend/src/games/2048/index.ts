@@ -7,7 +7,7 @@ const game2048: GameModule = {
     title: "2048",
     tagline: "Slide, merge, reach 2048. Then keep going.",
     tags: ["Puzzle", "3 sizes"],
-    play: ["solo", "daily"],
+    play: ["solo"],
     accent: "blue",
     icon: "🔢",
     status: "live",
@@ -17,7 +17,6 @@ const game2048: GameModule = {
       { level: 1, label: "🔢 Classic" },
       { level: 2, label: "🟦 Big 5×5" },
       { level: 3, label: "🔸 Tiny 3×3" },
-      { level: 4, label: "📅 Today's Daily", period: "today" },
     ],
     tutorial: [
       {
@@ -38,7 +37,7 @@ const game2048: GameModule = {
       {
         icon: "↶",
         title: "Modes and undo",
-        text: "Classic 4×4, Big 5×5, Tiny 3×3, or today's Daily. Up to 3 undos (none in the Daily). Your game is saved as you play.",
+        text: "Classic 4×4, Big 5×5 or Tiny 3×3. Up to 3 undos. Your game is saved as you play.",
       },
     ],
   },

@@ -1,8 +1,31 @@
 /* ---------- Signal Flap ---------- */
 
 /* Menu */
+.flap-intro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.flap-intro p {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.flap-intro strong {
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+}
+.flap-intro small {
+  color: var(--muted);
+}
 .flap-mode-towers {
   display: block;
+  flex: none;
   width: 42px;
   height: 28px;
 }

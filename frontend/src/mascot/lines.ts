@@ -37,7 +37,6 @@ export type ResultKind = keyof typeof REACTIONS;
 export const NUDGES = {
   prize: "There's a weekly prize with your name on it.",
   quests: "Quests ready to claim, by the way.",
-  daily: "Today's Daily is still waiting.",
 } as const;
 
 export type NudgeKind = keyof typeof NUDGES;
@@ -63,7 +62,7 @@ export const GAME_TIPS: Record<string, string[]> = {
   "whack-a-mole": ["Don't bonk the bombs.", "Ice moles buy you time.", "Helmets take two hits."],
   minefield: ["Every board here is solvable without guessing.", "Count twice, click once."],
   "2048": ["Keep your biggest tile in a corner.", "Don't chase merges. Line them up."],
-  chess: ["Castle early, sleep easy.", "The Daily is a mate in 2."],
+  chess: ["Castle early, sleep easy.", "Knights love the middle of the board."],
   sonar: ["Every ship has a power. Use them.", "Ping first, fire second. Trust me."],
   "snake-signal": ["The signal fades. Keep eating.", "Combos go up to ×5."],
   checkers: ["If you can jump, you must. Plan for it.", "Kings move both ways."],

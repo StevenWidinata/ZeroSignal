@@ -28,11 +28,10 @@ new game is "done" only when every box below is ticked.
 - [ ] Time and speed checks where a bot could play faster than a human.
 
 ## Modes and boards
-- [ ] 2–4 modes plus a **Daily** (same seed for everyone each WIB day, one
-      ranked try, its own "today" board).
+- [ ] 2–4 modes. No Daily: the owner retired every game Daily on 2026-12-03.
 - [ ] One leaderboard per mode (`scores.level`), `boards` in the game meta,
-      weekly boards, and weekly prizes on the non-Daily boards
-      (`prize_boards` in `backend/src/games.rs`).
+      weekly boards, and weekly prizes (`prize_boards` in
+      `backend/src/games.rs`).
 
 ## Rewards and progress
 - [ ] Coins, XP and tokens only from verified results, inside the same
