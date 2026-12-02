@@ -10,7 +10,6 @@ mod checkers;
 mod chess;
 mod config;
 mod connect_four;
-mod dailies;
 mod daily;
 mod daily_login;
 mod db;
@@ -102,7 +101,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/me/daily-login", get(daily_login::status))
         .route("/api/me/daily-login/claim", post(daily_login::claim))
         // Daily quests.
-        .route("/api/me/dailies", get(dailies::today))
         .route("/api/me/quests", get(quests::api::get_quests))
         .route("/api/me/quests/:slot/claim", post(quests::api::claim))
         .route("/api/me/quests/:slot/reroll", post(quests::api::reroll))
@@ -188,8 +186,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/games/chess/games/:id/resign", post(chess::api::resign))
         .route("/api/games/chess/collection", get(chess::api::collection))
         .route("/api/games/chess/buy", post(chess::api::buy))
-        .route("/api/games/chess/puzzle", get(chess::puzzle_api::today))
-        .route("/api/games/chess/puzzle/move", post(chess::puzzle_api::make_move))
         .route("/api/games/snake-signal/runs", post(snake_signal::api::start))
         .route("/api/games/snake-signal/runs/:id/finish", post(snake_signal::api::finish))
         .route("/api/games/snake-signal/collection", get(snake_signal::api::collection))
@@ -212,8 +208,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/games/checkers/games/:id/move", post(checkers::api::make_move))
         .route("/api/games/checkers/games/:id/undo", post(checkers::api::undo))
         .route("/api/games/checkers/games/:id/resign", post(checkers::api::resign))
-        .route("/api/games/checkers/puzzle", get(checkers::puzzle_api::today))
-        .route("/api/games/checkers/puzzle/move", post(checkers::puzzle_api::make_move))
         .route("/api/games/checkers/collection", get(checkers::api::collection))
         .route("/api/games/checkers/buy", post(checkers::api::buy))
         .route("/api/games/sudoku/games", post(sudoku::api::create))
@@ -235,8 +229,6 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/games/sonar/workshop", get(sonar::workshop::get))
         .route("/api/games/sonar/workshop/upgrade", post(sonar::workshop::upgrade))
         .route("/api/games/sonar/buy", post(sonar::api::buy))
-        .route("/api/games/sonar/daily", get(sonar::daily::today))
-        .route("/api/games/sonar/daily/fire", post(sonar::daily::fire))
         .route("/api/games/connect-four/skins", get(cf::list_skins))
         .route("/api/games/connect-four/spins", post(cf::spin))
         // Legacy aliases (Sling Squad) for older clients.

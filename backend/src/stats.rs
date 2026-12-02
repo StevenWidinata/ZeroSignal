@@ -40,7 +40,7 @@ pub struct MinefieldRow {
     pub best_time_ms: Option<i32>,
 }
 
-/// Sudoku per level (easy … expert, daily): finished games, solved, best time.
+/// Sudoku per level (easy … expert): finished games, solved, best time.
 #[derive(Serialize, sqlx::FromRow)]
 pub struct SudokuRow {
     pub level: String,
@@ -92,16 +92,11 @@ pub struct LevelRow {
 #[derive(Serialize, Default)]
 pub struct ChessStats {
     pub levels: Vec<LevelRow>,
-    pub puzzles_played: i64,
-    pub puzzles_solved: i64,
 }
 
 #[derive(Serialize, Default)]
 pub struct SonarStats {
     pub levels: Vec<LevelRow>,
-    /// Finished Daily Hunts and the fewest shots in one.
-    pub hunts: i64,
-    pub best_hunt: Option<i32>,
     /// Wins without losing a ship.
     pub flawless: i64,
 }
@@ -132,13 +127,12 @@ pub struct BrickRow {
 
 #[derive(Serialize, sqlx::FromRow, Default)]
 pub struct FlapRow {
-    /// Finished runs in both modes.
+    /// Finished runs.
     pub runs: i64,
     pub gaps: Option<i64>,
     pub bars: Option<i64>,
     /// The most gaps passed in one run.
     pub best_gaps: Option<i32>,
-    pub dailies: i64,
 }
 
 /// Echo Rally: matches against Zero-Bot (only those the server replayed to the
@@ -330,7 +324,7 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
 
     let flap: FlapRow = sqlx::query_as(
         r#"SELECT COUNT(*) AS runs, SUM(gaps)::BIGINT AS gaps, SUM(bars)::BIGINT AS bars,
-                  MAX(gaps) AS best_gaps, COUNT(*) FILTER (WHERE mode = 'daily') AS dailies
+                  MAX(gaps) AS best_gaps
            FROM flap_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
     )
     .bind(id)
@@ -371,13 +365,6 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
     .bind(id)
     .fetch_all(pool)
     .await?;
-    let (puzzles_played, puzzles_solved): (i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE status <> 'playing'), COUNT(*) FILTER (WHERE status = 'solved')
-           FROM chess_puzzle_runs WHERE user_id = $1"#,
-    )
-    .bind(id)
-    .fetch_one(pool)
-    .await?;
     let checkers_levels: Vec<LevelRow> = sqlx::query_as(&format!(
         r#"SELECT level::TEXT AS level, COUNT(*) AS played,
                   COUNT(*) FILTER (WHERE status = 'won') AS won,
@@ -387,13 +374,6 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
     ))
     .bind(id)
     .fetch_all(pool)
-    .await?;
-    let (ck_played, ck_solved): (i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE status <> 'playing'), COUNT(*) FILTER (WHERE status = 'solved')
-           FROM checkers_puzzle_runs WHERE user_id = $1"#,
-    )
-    .bind(id)
-    .fetch_one(pool)
     .await?;
     let sonar_levels: Vec<LevelRow> = sqlx::query_as(&format!(
         r#"SELECT level::TEXT AS level, COUNT(*) AS played,
@@ -405,10 +385,8 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
     .bind(id)
     .fetch_all(pool)
     .await?;
-    let (hunts, best_hunt, flawless): (i64, Option<i32>, i64) = sqlx::query_as(
-        r#"SELECT (SELECT COUNT(*) FROM sonar_daily_runs WHERE user_id = $1 AND status = 'done'),
-                  (SELECT MIN(shots)::INT FROM sonar_daily_runs WHERE user_id = $1 AND status = 'done'),
-                  (SELECT COUNT(*) FROM sonar_games WHERE user_id = $1 AND status = 'won' AND ships_lost = 0)"#,
+    let flawless: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM sonar_games WHERE user_id = $1 AND status = 'won' AND ships_lost = 0",
     )
     .bind(id)
     .fetch_one(pool)
@@ -434,9 +412,9 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
         brick,
         flap,
         rally: RallyStats { totals: rally_totals, levels: rally_levels },
-        chess: ChessStats { levels: chess_levels, puzzles_played, puzzles_solved },
-        checkers: ChessStats { levels: checkers_levels, puzzles_played: ck_played, puzzles_solved: ck_solved },
-        sonar: SonarStats { levels: sonar_levels, hunts, best_hunt, flawless },
+        chess: ChessStats { levels: chess_levels },
+        checkers: ChessStats { levels: checkers_levels },
+        sonar: SonarStats { levels: sonar_levels, flawless },
         g2048,
     }))
 }

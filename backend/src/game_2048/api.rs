@@ -3,14 +3,13 @@
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::{Datelike, NaiveDate, Utc};
+use chrono::Utc;
 use rand::Rng as _;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::engine::{self, Game, Mode, ReplayError, Summary};
 use crate::auth::jwt::AuthUser;
-use crate::daily;
 use crate::economy::{self, Granted, Reward};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -128,37 +127,14 @@ pub async fn start(
     let mut tx = state.pool.begin().await?;
     abandon_stale(&mut *tx, user.user_id).await?;
 
-    let (seed, day): (u32, Option<NaiveDate>) = if mode == Mode::Daily {
-        let d = daily::wib_date(Utc::now());
-        // One Daily per day: continue today's if it's still open.
-        let today: Option<RunRow> = sqlx::query_as(&format!(
-            "SELECT {} FROM g2048_runs WHERE user_id = $1 AND mode = 'daily' AND day = $2",
-            run_columns()
-        ))
-        .bind(user.user_id)
-        .bind(d)
-        .fetch_optional(&mut *tx)
-        .await?;
-        if let Some(run) = today {
-            if run.finished_at.is_some() {
-                return Err(AppError::Conflict("you already played today's Daily. Come back tomorrow!".into()));
-            }
-            tx.commit().await?;
-            return Ok(Json(run.view()?));
-        }
-        (engine::daily_seed(d.year(), d.month(), d.day()), Some(d))
-    } else {
-        (rand::thread_rng().gen::<u32>(), None)
-    };
-
+    let seed = rand::thread_rng().gen::<u32>();
     let id: Option<Uuid> = sqlx::query_scalar(
-        r#"INSERT INTO g2048_runs (user_id, mode, seed, day) VALUES ($1, $2, $3, $4)
+        r#"INSERT INTO g2048_runs (user_id, mode, seed) VALUES ($1, $2, $3)
            ON CONFLICT DO NOTHING RETURNING id"#,
     )
     .bind(user.user_id)
     .bind(mode.as_str())
     .bind(i64::from(seed))
-    .bind(day)
     .fetch_optional(&mut *tx)
     .await?;
     let run_id = id.ok_or_else(|| AppError::Conflict("finish your current game first".into()))?;
@@ -271,7 +247,7 @@ fn clamp(v: i64) -> i32 {
 pub struct FinishResponse {
     pub mode: Mode,
     pub summary: Summary,
-    /// Best points in this mode before the game (today only for Daily).
+    /// Best points in this mode before the game.
     pub previous_best: i32,
     pub new_best: bool,
     pub rewards: Granted,
@@ -327,25 +303,19 @@ pub async fn finish(
     Ok(Json(FinishResponse { mode, summary, previous_best, new_best: points > previous_best, rewards }))
 }
 
-/// Best points on a mode's leaderboard (Daily: today only).
+/// Best points on a mode's leaderboard.
 async fn mode_best(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user_id: Uuid,
     mode: Mode,
 ) -> AppResult<i32> {
-    let since = if mode == Mode::Daily {
-        daily::today_start(Utc::now())
-    } else {
-        chrono::DateTime::<Utc>::UNIX_EPOCH
-    };
     Ok(sqlx::query_scalar(
         r#"SELECT COALESCE(MAX(score), 0) FROM scores
-           WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4"#,
+           WHERE user_id = $1 AND game_id = $2 AND level = $3"#,
     )
     .bind(user_id)
     .bind(GAME_ID)
     .bind(mode.board_id())
-    .bind(since)
     .fetch_one(&mut **tx)
     .await?)
 }

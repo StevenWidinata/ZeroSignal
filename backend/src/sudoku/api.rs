@@ -18,7 +18,6 @@ use super::rules::{code, parse, Grid, Level, CELLS};
 use super::solver::{self, Technique};
 use crate::auth::jwt::AuthUser;
 use crate::character::catalog::Rarity;
-use crate::daily;
 use crate::economy::{self, Granted, Reward};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -32,7 +31,7 @@ pub const HINT_PENALTY_MS: i64 = 30_000;
 // Modes, score, rewards
 // ---------------------------------------------------------------------------
 
-/// A level, or the Daily (a Medium-grade puzzle, the same for everyone).
+/// A level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -40,12 +39,11 @@ pub enum Mode {
     Medium,
     Hard,
     Expert,
-    Daily,
 }
 
 impl Mode {
     pub fn parse(s: &str) -> Option<Mode> {
-        [Mode::Easy, Mode::Medium, Mode::Hard, Mode::Expert, Mode::Daily].into_iter().find(|m| m.as_str() == s)
+        [Mode::Easy, Mode::Medium, Mode::Hard, Mode::Expert].into_iter().find(|m| m.as_str() == s)
     }
 
     pub fn as_str(self) -> &'static str {
@@ -54,44 +52,38 @@ impl Mode {
             Mode::Medium => "medium",
             Mode::Hard => "hard",
             Mode::Expert => "expert",
-            Mode::Daily => "daily",
         }
     }
 
-    fn level(self) -> Option<Level> {
+    fn level(self) -> Level {
         match self {
-            Mode::Easy => Some(Level::Easy),
-            Mode::Medium => Some(Level::Medium),
-            Mode::Hard => Some(Level::Hard),
-            Mode::Expert => Some(Level::Expert),
-            Mode::Daily => None,
+            Mode::Easy => Level::Easy,
+            Mode::Medium => Level::Medium,
+            Mode::Hard => Level::Hard,
+            Mode::Expert => Level::Expert,
         }
     }
 
-    /// `scores.level`: 1–4 Easy … Expert, 5 the Daily.
+    /// `scores.level`: 1–4 Easy … Expert.
     pub fn board_id(self) -> i32 {
         match self {
             Mode::Easy => 1,
             Mode::Medium => 2,
             Mode::Hard => 3,
             Mode::Expert => 4,
-            Mode::Daily => 5,
         }
     }
 
-    /// Quest level: 1 Easy … 4 Expert; the Daily counts as Medium.
+    /// Quest level: 1 Easy … 4 Expert.
     fn quest_level(self) -> i64 {
-        match self {
-            Mode::Daily => 2,
-            m => i64::from(m.board_id()),
-        }
+        i64::from(self.board_id())
     }
 
     /// (base points, par time in seconds).
     fn par(self) -> (i64, i64) {
         match self {
             Mode::Easy => (1_000, 300),
-            Mode::Medium | Mode::Daily => (2_000, 480),
+            Mode::Medium => (2_000, 480),
             Mode::Hard => (4_000, 720),
             Mode::Expert => (8_000, 1_200),
         }
@@ -120,7 +112,6 @@ pub fn reward(m: Mode, rng: &mut impl rand::Rng) -> Reward {
         Mode::Medium => (15, 2, 0.08),
         Mode::Hard => (35, 3, 0.15),
         Mode::Expert => (70, 4, 0.25),
-        Mode::Daily => (25, 2, 0.10),
     };
     Reward { coins, tokens: economy::roll_token(chance, rng), xp: 20 * mult }
 }
@@ -154,10 +145,7 @@ impl Row {
 
     fn givens(&self) -> AppResult<Grid> {
         let i = usize::try_from(self.puzzle).unwrap_or(usize::MAX);
-        let g = match self.mode()?.level() {
-            Some(l) => bank().puzzle(l, i),
-            None => bank().daily_puzzle(i),
-        };
+        let g = bank().puzzle(self.mode()?.level(), i);
         g.ok_or_else(|| AppError::Internal(anyhow::anyhow!("sudoku game {}: no puzzle {}", self.id, self.puzzle)))
     }
 
@@ -328,69 +316,36 @@ fn view(row: &Row) -> AppResult<GameView> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CreateRequest {
-    /// easy, medium, hard, expert or daily.
+    /// easy, medium, hard or expert.
     pub level: String,
 }
 
 /// `POST /api/games/sudoku/games`: a new puzzle (your unfinished one is given
-/// up), or today's Daily (continued if you started it; one try).
+/// up).
 pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Json<CreateRequest>) -> AppResult<Json<GameView>> {
-    let mode = Mode::parse(&req.level).ok_or_else(|| AppError::Validation("level must be easy, medium, hard, expert or daily".into()))?;
+    let mode = Mode::parse(&req.level).ok_or_else(|| AppError::Validation("level must be easy, medium, hard or expert".into()))?;
     let mut tx = state.pool.begin().await?;
 
-    let (puzzle, givens, day) = match mode.level() {
-        None => {
-            let today = daily::wib_date(Utc::now());
-            // An unfinished Daily from an earlier day is over.
-            sqlx::query(
-                "UPDATE sudoku_games SET status = 'gave_up', finished_at = now() \
-                 WHERE user_id = $1 AND level = 'daily' AND status = 'playing' AND day < $2",
-            )
+    sqlx::query(
+        "UPDATE sudoku_games SET status = 'gave_up', finished_at = now() WHERE user_id = $1 AND status = 'playing'",
+    )
+    .bind(user.user_id)
+    .execute(&mut *tx)
+    .await?;
+    let recent: Vec<i32> =
+        sqlx::query_scalar("SELECT puzzle FROM sudoku_games WHERE user_id = $1 AND level = $2 ORDER BY created_at DESC LIMIT 150")
             .bind(user.user_id)
-            .bind(today)
-            .execute(&mut *tx)
+            .bind(mode.as_str())
+            .fetch_all(&mut *tx)
             .await?;
-            let existing: Option<Row> =
-                sqlx::query_as(&format!("SELECT {COLUMNS} FROM sudoku_games WHERE user_id = $1 AND level = 'daily' AND day = $2 FOR UPDATE"))
-                    .bind(user.user_id)
-                    .bind(today)
-                    .fetch_optional(&mut *tx)
-                    .await?;
-            if let Some(row) = existing {
-                if !row.playing() {
-                    return Err(AppError::Conflict("you already played today's Daily".into()));
-                }
-                tx.commit().await?;
-                return Ok(Json(view(&row)?));
-            }
-            let (i, g) = bank().daily(today);
-            (i, g, Some(today))
-        }
-        Some(level) => {
-            sqlx::query(
-                "UPDATE sudoku_games SET status = 'gave_up', finished_at = now() \
-                 WHERE user_id = $1 AND level <> 'daily' AND status = 'playing'",
-            )
-            .bind(user.user_id)
-            .execute(&mut *tx)
-            .await?;
-            let recent: Vec<i32> =
-                sqlx::query_scalar("SELECT puzzle FROM sudoku_games WHERE user_id = $1 AND level = $2 ORDER BY created_at DESC LIMIT 150")
-                    .bind(user.user_id)
-                    .bind(mode.as_str())
-                    .fetch_all(&mut *tx)
-                    .await?;
-            let i = pick_puzzle(bank().count(level), &recent, &mut rand::thread_rng());
-            let g = bank().puzzle(level, i).expect("index in range");
-            (i, g, None)
-        }
-    };
+    let level = mode.level();
+    let puzzle = pick_puzzle(bank().count(level), &recent, &mut rand::thread_rng());
+    let givens = bank().puzzle(level, puzzle).expect("index in range");
     let row: Row = sqlx::query_as(&format!(
-        "INSERT INTO sudoku_games (user_id, level, day, puzzle, entries) VALUES ($1, $2, $3, $4, $5) RETURNING {COLUMNS}"
+        "INSERT INTO sudoku_games (user_id, level, puzzle, entries) VALUES ($1, $2, $3, $4) RETURNING {COLUMNS}"
     ))
     .bind(user.user_id)
     .bind(mode.as_str())
-    .bind(day)
     .bind(puzzle as i32)
     .bind(code(&givens))
     .fetch_one(&mut *tx)
@@ -399,10 +354,10 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Js
     Ok(Json(view(&row)?))
 }
 
-/// `GET /api/games/sudoku/games/active`: your unfinished puzzle (not the Daily).
+/// `GET /api/games/sudoku/games/active`: your unfinished puzzle.
 pub async fn active(State(state): State<AppState>, user: AuthUser) -> AppResult<Json<Option<GameView>>> {
     let row: Option<Row> = sqlx::query_as(&format!(
-        "SELECT {COLUMNS} FROM sudoku_games WHERE user_id = $1 AND level <> 'daily' AND status = 'playing' ORDER BY created_at DESC LIMIT 1"
+        "SELECT {COLUMNS} FROM sudoku_games WHERE user_id = $1 AND status = 'playing' ORDER BY created_at DESC LIMIT 1"
     ))
     .bind(user.user_id)
     .fetch_optional(&state.pool)
@@ -479,7 +434,7 @@ async fn win(tx: &mut Transaction<'_, Postgres>, user: &AuthUser, mut row: Row) 
         .bind(mode.board_id())
         .execute(&mut **tx)
         .await?;
-    let ev = quests::Event::SudokuWin { level: mode.quest_level(), daily: mode == Mode::Daily, hints: i64::from(row.hints) };
+    let ev = quests::Event::SudokuWin { level: mode.quest_level(), hints: i64::from(row.hints) };
     quests::api::record(tx, user.user_id, &[ev]).await?;
     // Roll everything random first (the RNG can't be held across awaits).
     let (pay, lucky, pick_seed) = {
@@ -548,16 +503,12 @@ pub async fn give_up(State(state): State<AppState>, user: AuthUser, Path(id): Pa
     Ok(Json(view(&row)?))
 }
 
-/// Best score on this mode's board (Daily: today only).
+/// Best score on this mode's board.
 async fn best_score(tx: &mut Transaction<'_, Postgres>, user_id: Uuid, m: Mode) -> AppResult<i32> {
-    let since = if m == Mode::Daily { daily::today_start(Utc::now()) } else { DateTime::<Utc>::UNIX_EPOCH };
-    Ok(sqlx::query_scalar(
-        "SELECT COALESCE(MAX(score), 0) FROM scores WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4",
-    )
+    Ok(sqlx::query_scalar("SELECT COALESCE(MAX(score), 0) FROM scores WHERE user_id = $1 AND game_id = $2 AND level = $3")
     .bind(user_id)
     .bind(GAME_ID)
     .bind(m.board_id())
-    .bind(since)
     .fetch_one(&mut **tx)
     .await?)
 }
@@ -639,7 +590,6 @@ mod tests {
         assert_eq!(score(Mode::Easy, 299_999), 1_010);
         assert_eq!(score(Mode::Easy, 120_000), 1_000 + 10 * 180);
         assert_eq!(score(Mode::Expert, 3_600_000), 8_000);
-        assert_eq!(score(Mode::Daily, 0), score(Mode::Medium, 0));
         // Instant solves count as 1.5 s per open square.
         let p = bank().puzzle(Level::Easy, 0).unwrap();
         let open = p.iter().filter(|&&v| v == 0).count() as i64;
@@ -653,10 +603,9 @@ mod tests {
         let (e, x) = (reward(Mode::Easy, &mut r), reward(Mode::Expert, &mut r));
         assert_eq!((e.coins, e.xp), (5, 20));
         assert_eq!((x.coins, x.xp), (70, 80));
-        assert_eq!(reward(Mode::Daily, &mut r).coins, 25);
-        assert_eq!(Mode::parse("daily"), Some(Mode::Daily));
+        assert_eq!(Mode::parse("daily"), None);
         assert_eq!(Mode::parse("master"), None);
-        assert_eq!([Mode::Easy, Mode::Expert, Mode::Daily].map(Mode::board_id), [1, 4, 5]);
+        assert_eq!([Mode::Easy, Mode::Expert].map(Mode::board_id), [1, 4]);
     }
 
     #[test]

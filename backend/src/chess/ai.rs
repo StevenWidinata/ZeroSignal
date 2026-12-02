@@ -2,7 +2,7 @@
 //! quiescence search, and material + piece-square evaluation. Levels differ
 //! in depth and in how often it plays a deliberately weaker move.
 
-use cozy_chess::{Board, Color, Move, Piece, Square};
+use cozy_chess::{Board, Color, Move, Piece};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
@@ -289,71 +289,6 @@ pub fn best_move(b: &Board, level: Level, budget: Duration, rng: &mut impl Rng) 
     Some(scored[0].0)
 }
 
-/// Is there a forced mate for the side to move within `moves` of its own moves?
-/// Returns the mating first move (used to make and check puzzles).
-pub fn mate_in(b: &Board, moves: u8) -> Option<Move> {
-    legal_moves(b).into_iter().find(|&m| {
-        let mut c = b.clone();
-        c.play_unchecked(m);
-        forces_mate(&c, moves)
-    })
-}
-
-/// Every first move that forces mate within `moves` (a good puzzle has one or two).
-pub fn mating_moves(b: &Board, moves: u8) -> Vec<Move> {
-    legal_moves(b)
-        .into_iter()
-        .filter(|&m| {
-            let mut c = b.clone();
-            c.play_unchecked(m);
-            forces_mate(&c, moves)
-        })
-        .collect()
-}
-
-/// The attacker has just moved: is the defender mated now, or will be within
-/// `moves` attacker moves in total (counting the one just played)?
-pub fn forces_mate(b: &Board, moves: u8) -> bool {
-    let replies = legal_moves(b);
-    if replies.is_empty() {
-        return !b.checkers().is_empty();
-    }
-    if moves <= 1 {
-        return false;
-    }
-    replies.into_iter().all(|r| {
-        let mut c = b.clone();
-        c.play_unchecked(r);
-        mate_in(&c, moves - 1).is_some()
-    })
-}
-
-/// The defender's most stubborn reply (the one that delays mate the most).
-pub fn best_defence(b: &Board, rng: &mut impl Rng) -> Option<Move> {
-    let moves = legal_moves(b);
-    if moves.is_empty() {
-        return None;
-    }
-    // Prefer replies after which no mate in 1 exists, else any reply.
-    let safe: Vec<Move> = moves
-        .iter()
-        .copied()
-        .filter(|&m| {
-            let mut c = b.clone();
-            c.play_unchecked(m);
-            mate_in(&c, 1).is_none()
-        })
-        .collect();
-    let pool = if safe.is_empty() { moves } else { safe };
-    Some(pool[rng.gen_range(0..pool.len())])
-}
-
-/// Square helper for tests.
-#[allow(dead_code)]
-fn sq(s: &str) -> Square {
-    s.parse().expect("square")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,22 +330,6 @@ mod tests {
         let m = best_move(&Board::default(), Level::Master, Duration::from_millis(1500), &mut ChaCha8Rng::seed_from_u64(3));
         assert!(m.is_some());
         assert!(t.elapsed() < Duration::from_secs(4), "{:?}", t.elapsed());
-    }
-
-    #[test]
-    fn mate_in_two_is_found_and_checked() {
-        // Rook roller: 1.Rb7 (any) 2.Ra8#. There's no mate in one.
-        let fen = "4k3/8/8/8/8/8/1R6/R3K3 w - - 0 1";
-        let b = Board::from_fen(fen, false).unwrap();
-        assert!(mate_in(&b, 1).is_none());
-        let m = mate_in(&b, 2).expect("mate in 2");
-        let mut g = Game::from_fen(fen).unwrap();
-        g.play(&uci(&b, m)).unwrap();
-        // Whatever Black does, a mate in one is left.
-        let reply = best_defence(g.board(), &mut ChaCha8Rng::seed_from_u64(4)).unwrap();
-        g.play_move(reply);
-        assert!(mate_in(g.board(), 1).is_some());
-        assert!(mate_in(&Board::default(), 2).is_none());
     }
 
     #[test]

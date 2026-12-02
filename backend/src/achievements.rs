@@ -61,7 +61,6 @@ pub struct Stats {
     pub mf_expert_wins: i64,
     /// Fastest Beginner win, ms (0 = none).
     pub mf_best_beginner_ms: i64,
-    pub mf_daily_wins: i64,
     /// Finished 2048 games, biggest tile ever, and 2048 reached without undo.
     pub g2048_games: i64,
     pub g2048_best_tile: i64,
@@ -70,14 +69,10 @@ pub struct Stats {
     pub chess_mates: i64,
     pub chess_master_wins: i64,
     pub chess_fast_mates: i64,
-    /// Longest run of Daily puzzles solved on days in a row.
-    pub chess_puzzle_streak: i64,
     /// Sonar vs Zero-Bot: wins, Master wins, wins vs Medium+ without losing a ship.
     pub sonar_wins: i64,
     pub sonar_master_wins: i64,
     pub sonar_flawless: i64,
-    /// Fewest shots in a finished Daily Hunt (0 = none yet).
-    pub sonar_best_daily: i64,
     /// Sonar Tactics: wins vs Zero-Bot (Campaign missions count), the best
     /// Workshop Mk of any power, Campaign missions won and stars collected.
     pub sonar_tactics_wins: i64,
@@ -89,19 +84,15 @@ pub struct Stats {
     pub snake_longest: i64,
     pub snake_bugs: i64,
     pub snake_best: i64,
-    /// Checkers vs Zero-Bot: wins, Master wins, Medium+ wins with 10+ pieces
-    /// left, and the longest run of Daily puzzles solved on days in a row.
+    /// Checkers vs Zero-Bot: wins, Master wins, Medium+ wins with 10+ pieces left.
     pub checkers_wins: i64,
     pub checkers_master_wins: i64,
     pub checkers_iron_wins: i64,
-    pub checkers_puzzle_streak: i64,
-    /// Sudoku: puzzles solved, Expert solves, Medium-or-harder solves (Daily
-    /// included) under 5 minutes without hints, and the longest run of
-    /// Dailies solved on days in a row.
+    /// Sudoku: puzzles solved, Expert solves, Medium-or-harder solves under
+    /// 5 minutes without hints.
     pub sudoku_solves: i64,
     pub sudoku_expert_solves: i64,
     pub sudoku_quick_solves: i64,
-    pub sudoku_daily_streak: i64,
     /// Memory Match (online): games won, the most pairs in one turn, Chaos
     /// games won, and power-ups owned (free ones count).
     pub memory_wins: i64,
@@ -114,11 +105,9 @@ pub struct Stats {
     pub brick_three_stars: i64,
     pub brick_best_wave: i64,
     pub brick_best_chain: i64,
-    /// Signal Flap: the most gaps passed in one run, bars picked up in
-    /// total and Daily runs finished.
+    /// Signal Flap: the most gaps passed in one run and bars picked up in total.
     pub flap_best_gaps: i64,
     pub flap_bars: i64,
-    pub flap_dailies: i64,
     /// Echo Rally (matches against Zero-Bot the server replayed): wins vs
     /// Master, the longest rally, shutout wins to 7 or 11, and Chaos wins.
     pub rally_master_wins: i64,
@@ -158,7 +147,7 @@ macro_rules! ach {
     };
 }
 
-pub static ACHIEVEMENTS: [Achievement; 80] = [
+pub static ACHIEVEMENTS: [Achievement; 74] = [
     ach!("cf_first_win", "First Drop", "Win your first Connect Four series", 30, "title-chip-dropper", 1, |s| s.cf_wins),
     ach!("cf_medium", "Thinking Ahead", "Win a Connect Four series vs Medium or harder", 40, "title-four-thinker", 1, |s| s.cf_wins_medium),
     ach!("cf_hard", "Hard Hitter", "Win a Connect Four series vs Hard or harder", 80, "title-grid-breaker", 1, |s| s.cf_wins_hard),
@@ -199,19 +188,15 @@ pub static ACHIEVEMENTS: [Achievement; 80] = [
     ach!("mf_expert", "Expert Sweeper", "Clear an Expert Minefield board", 150, "title-expert-sweeper", 1, |s| s.mf_expert_wins),
     ach!("mf_speed", "Speed Sweeper", "Clear a Beginner Minefield board in under 20 seconds", 80, "title-speed-sweeper", 1,
         |s| i64::from(s.mf_best_beginner_ms > 0 && s.mf_best_beginner_ms < 20_000)),
-    ach!("mf_daily_5", "Daily Devotee", "Clear 5 Daily Minefield boards", 100, "title-daily-devotee", 5, |s| s.mf_daily_wins),
     ach!("g2048_first", "First Slide", "Finish your first game of 2048", 20, "title-first-slide", 1, |s| s.g2048_games),
     ach!("g2048_2048", "2048!", "Make a 2048 tile", 150, "title-2048", 1, |s| i64::from(s.g2048_best_tile >= 2048)),
     ach!("g2048_4096", "Tile Tycoon", "Make a 4096 tile", 300, "title-tile-tycoon", 1, |s| i64::from(s.g2048_best_tile >= 4096)),
     ach!("g2048_pure", "Pure Skill", "Make a 2048 tile without using undo", 200, "title-pure-skill", 1, |s| i64::from(s.g2048_pure)),
     ach!("chess_first_mate", "First Checkmate", "Checkmate Zero-Bot in chess", 30, "title-checkmate", 1, |s| s.chess_mates),
     ach!("chess_master", "Beat Master", "Beat Zero-Bot on Master in chess", 300, "title-grandmaster", 1, |s| s.chess_master_wins),
-    ach!("chess_puzzle_streak", "Puzzle Streak", "Solve the Daily chess puzzle 7 days in a row", 150, "title-puzzle-sage", 7, |s| s.chess_puzzle_streak),
     ach!("chess_lightning", "Lightning Mate", "Checkmate Zero-Bot in under 20 of your moves", 120, "title-lightning-mate", 1, |s| s.chess_fast_mates),
     ach!("sonar_first_win", "First Splash", "Sink Zero-Bot's whole fleet in Sonar", 30, "title-sea-legs", 1, |s| s.sonar_wins),
     ach!("sonar_master", "Fleet Admiral", "Beat Zero-Bot on Master in Sonar", 300, "title-fleet-admiral", 1, |s| s.sonar_master_wins),
-    ach!("sonar_eagle_eye", "Eagle Eye", "Finish a Sonar Daily Hunt in 30 moves or fewer", 120, "title-eagle-eye", 1,
-        |s| i64::from(s.sonar_best_daily > 0 && s.sonar_best_daily <= 30)),
     ach!("sonar_untouchable", "Untouchable", "Beat Zero-Bot on Medium or harder in Sonar without losing a ship", 150, "title-untouchable", 1, |s| s.sonar_flawless),
     ach!("sonar_tactician", "Tactician", "Beat Zero-Bot in a Sonar Tactics game", 60, "title-tactician", 1, |s| s.sonar_tactics_wins),
     ach!("sonar_shipwright", "Shipwright", "Upgrade a Sonar ship power to Mk III in the Workshop", 120, "title-shipwright", 1,
@@ -225,12 +210,10 @@ pub static ACHIEVEMENTS: [Achievement; 80] = [
     ach!("checkers_first_win", "First Crown", "Beat Zero-Bot at checkers", 30, "title-first-crown", 1, |s| s.checkers_wins),
     ach!("checkers_master", "Grandmaster of Draughts", "Beat Zero-Bot on Master at checkers", 300, "title-draughts-master", 1, |s| s.checkers_master_wins),
     ach!("checkers_iron_wall", "Iron Wall", "Beat Zero-Bot on Medium or harder at checkers with 10 or more pieces left", 150, "title-iron-wall", 1, |s| s.checkers_iron_wins),
-    ach!("checkers_puzzle_streak", "Jump Master", "Solve the Daily checkers puzzle 7 days in a row", 150, "title-jump-master", 7, |s| s.checkers_puzzle_streak),
     ach!("sudoku_first_solve", "Grid Filler", "Solve a Sudoku puzzle", 30, "title-grid-filler", 1, |s| s.sudoku_solves),
     ach!("sudoku_expert", "Number Sage", "Solve an Expert Sudoku", 300, "title-number-sage", 1, |s| s.sudoku_expert_solves),
     ach!("sudoku_quick", "Quick Pencil", "Solve a Medium or harder Sudoku in under 5 minutes without hints", 150, "title-quick-pencil", 1,
         |s| s.sudoku_quick_solves),
-    ach!("sudoku_daily_streak", "Week of Nines", "Solve the Daily Sudoku 7 days in a row", 150, "title-week-of-nines", 7, |s| s.sudoku_daily_streak),
     ach!("memory_first_win", "Sharp Eye", "Win a Memory Match game online", 30, "title-sharp-eye", 1, |s| s.memory_wins),
     ach!("memory_total_recall", "Total Recall", "Find 5 pairs in one turn in Memory Match", 150, "title-total-recall", 5, |s| s.memory_best_run),
     ach!("memory_chaos_master", "Chaos Master", "Win 10 Memory Match Chaos games", 300, "title-chaos-master", 10, |s| s.memory_chaos_wins),
@@ -243,7 +226,6 @@ pub static ACHIEVEMENTS: [Achievement; 80] = [
     ach!("flap_clear_signal", "Clear Signal", "Pass 50 gaps in one Signal Flap run", 120, "title-signal-pilot", 50, |s| s.flap_best_gaps),
     ach!("flap_long_range", "Long Range", "Pass 100 gaps in one Signal Flap run", 300, "title-long-range", 100, |s| s.flap_best_gaps),
     ach!("flap_bar_hoarder", "Bar Hoarder", "Pick up 1,000 signal bars in Signal Flap", 200, "title-bar-hoarder", 1_000, |s| s.flap_bars),
-    ach!("flap_daily_flyer", "Daily Flyer", "Play 7 Signal Flap Dailies", 150, "title-daily-flyer", 7, |s| s.flap_dailies),
     ach!("rally_master", "Rally Master", "Beat Master Zero-Bot in Echo Rally", 300, "title-rally-master", 1, |s| s.rally_master_wins),
     ach!("rally_endless_echo", "Endless Echo", "Keep a 30-return rally going against Zero-Bot in Echo Rally", 150, "title-endless-echo", 30,
         |s| s.rally_longest),
@@ -313,11 +295,10 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     .fetch_one(pool)
     .await?;
 
-    let mf: (i64, i64, Option<i32>, i64) = sqlx::query_as(
+    let mf: (i64, i64, Option<i32>) = sqlx::query_as(
         r#"SELECT COUNT(*),
                   COUNT(*) FILTER (WHERE difficulty = 'expert'),
-                  MIN(time_ms) FILTER (WHERE difficulty = 'beginner'),
-                  COUNT(*) FILTER (WHERE difficulty = 'daily')
+                  MIN(time_ms) FILTER (WHERE difficulty = 'beginner')
            FROM mf_games WHERE user_id = $1 AND status = 'won'"#,
     )
     .bind(user_id)
@@ -350,12 +331,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     .bind(user_id)
     .fetch_one(pool)
     .await?;
-    let sonar_best_daily = count(
-        pool,
-        "SELECT MIN(shots)::BIGINT FROM sonar_daily_runs WHERE user_id = $1 AND status = 'done'",
-        user_id,
-    )
-    .await?;
     let sonar_tactics_wins = count(
         pool,
         "SELECT COUNT(*) FROM sonar_games WHERE user_id = $1 AND status = 'won' AND mode <> 'classic'",
@@ -379,8 +354,8 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     .bind(user_id)
     .fetch_one(pool)
     .await?;
-    let flap: (Option<i32>, Option<i64>, i64) = sqlx::query_as(
-        r#"SELECT MAX(gaps), SUM(bars)::BIGINT, COUNT(*) FILTER (WHERE mode = 'daily')
+    let flap: (Option<i32>, Option<i64>) = sqlx::query_as(
+        r#"SELECT MAX(gaps), SUM(bars)::BIGINT
            FROM flap_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
     )
     .bind(user_id)
@@ -404,7 +379,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     .bind(user_id)
     .fetch_one(pool)
     .await?;
-    // Days in a row: solved days minus their row number are equal within a run.
     let checkers: (i64, i64, i64) = sqlx::query_as(
         r#"SELECT COUNT(*),
                   COUNT(*) FILTER (WHERE level = 'master'),
@@ -414,17 +388,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     .bind(user_id)
     .fetch_one(pool)
     .await?;
-    let checkers_puzzle_streak = count(
-        pool,
-        r#"SELECT MAX(n) FROM (
-               SELECT COUNT(*) AS n FROM (
-                   SELECT day - (ROW_NUMBER() OVER (ORDER BY day))::INT AS run
-                   FROM checkers_puzzle_runs WHERE user_id = $1 AND status = 'solved'
-               ) d GROUP BY run
-           ) r"#,
-        user_id,
-    )
-    .await?;
     let sudoku: (i64, i64, i64) = sqlx::query_as(
         r#"SELECT COUNT(*),
                   COUNT(*) FILTER (WHERE level = 'expert'),
@@ -433,17 +396,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     )
     .bind(user_id)
     .fetch_one(pool)
-    .await?;
-    let sudoku_daily_streak = count(
-        pool,
-        r#"SELECT MAX(n) FROM (
-               SELECT COUNT(*) AS n FROM (
-                   SELECT day - (ROW_NUMBER() OVER (ORDER BY day))::INT AS run
-                   FROM sudoku_games WHERE user_id = $1 AND level = 'daily' AND status = 'won'
-               ) d GROUP BY run
-           ) r"#,
-        user_id,
-    )
     .await?;
     let memory: (i64, i64, i64) = sqlx::query_as(
         r#"SELECT COUNT(*) FILTER (WHERE result = 'win'),
@@ -456,18 +408,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
     .await?;
     let memory_free = crate::memory::items::items().powers.iter().filter(|p| p.free()).count() as i64;
     let memory_bought = count(pool, "SELECT COUNT(*) FROM memory_items WHERE user_id = $1", user_id).await?;
-    let chess_puzzle_streak = count(
-        pool,
-        r#"SELECT MAX(n) FROM (
-               SELECT COUNT(*) AS n FROM (
-                   SELECT day - (ROW_NUMBER() OVER (ORDER BY day))::INT AS run
-                   FROM chess_puzzle_runs WHERE user_id = $1 AND status = 'solved'
-               ) d GROUP BY run
-           ) r"#,
-        user_id,
-    )
-    .await?;
-
     let free_skins = SKINS.iter().filter(|s| s.free).count() as i64;
     let paid_skins = count(
         pool,
@@ -538,22 +478,18 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         mf_wins: mf.0,
         mf_expert_wins: mf.1,
         mf_best_beginner_ms: mf.2.unwrap_or(0) as i64,
-        mf_daily_wins: mf.3,
         g2048_games: g2048.0,
         g2048_best_tile: g2048.1.unwrap_or(0) as i64,
         g2048_pure: g2048.2.unwrap_or(false),
         chess_mates: chess.0,
         chess_master_wins: chess.1,
         chess_fast_mates: chess.2,
-        chess_puzzle_streak,
         checkers_wins: checkers.0,
         checkers_master_wins: checkers.1,
         checkers_iron_wins: checkers.2,
-        checkers_puzzle_streak,
         sudoku_solves: sudoku.0,
         sudoku_expert_solves: sudoku.1,
         sudoku_quick_solves: sudoku.2,
-        sudoku_daily_streak,
         memory_wins: memory.0,
         memory_best_run: memory.1,
         memory_chaos_wins: memory.2,
@@ -561,7 +497,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         sonar_wins: sonar.0,
         sonar_master_wins: sonar.1,
         sonar_flawless: sonar.2,
-        sonar_best_daily,
         sonar_tactics_wins,
         sonar_best_mk,
         sonar_missions_won: sonar_campaign.0,
@@ -576,7 +511,6 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         brick_best_chain: brick_runs.1.unwrap_or(0).into(),
         flap_best_gaps: flap.0.unwrap_or(0).into(),
         flap_bars: flap.1.unwrap_or(0),
-        flap_dailies: flap.2,
         rally_master_wins: rally.0,
         rally_longest: rally.1.unwrap_or(0).into(),
         rally_shutouts: rally.2,
@@ -755,12 +689,9 @@ mod tests {
 
     #[test]
     fn signal_flap_achievements_follow_their_stats() {
-        let s = Stats { flap_best_gaps: 64, flap_bars: 1_250, flap_dailies: 3, ..Stats::default() };
+        let s = Stats { flap_best_gaps: 64, flap_bars: 1_250, ..Stats::default() };
         let p = |id: &str| find(id).unwrap().progress(&s);
-        assert_eq!(
-            (p("flap_clear_signal"), p("flap_long_range"), p("flap_bar_hoarder"), p("flap_daily_flyer")),
-            (50, 64, 1_000, 3)
-        );
+        assert_eq!((p("flap_clear_signal"), p("flap_long_range"), p("flap_bar_hoarder")), (50, 64, 1_000));
         let v = build_view(&s, &[]);
         let ready: Vec<_> = v.achievements.iter().filter(|a| a.unlocked).map(|a| a.id).collect();
         assert_eq!(ready, vec!["flap_clear_signal", "flap_bar_hoarder"]);
@@ -780,11 +711,11 @@ mod tests {
     }
 
     #[test]
-    fn there_are_80_unique_achievements() {
+    fn there_are_74_unique_achievements() {
         let mut ids: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.id).collect();
         ids.sort();
         ids.dedup();
-        assert_eq!(ids.len(), 80);
+        assert_eq!(ids.len(), 74);
         assert!(ACHIEVEMENTS.iter().all(|a| a.coins > 0 && a.target > 0 && a.id.len() <= 32));
     }
 
@@ -799,9 +730,9 @@ mod tests {
         let mut titles: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.title).collect();
         titles.sort();
         titles.dedup();
-        assert_eq!(titles.len(), 80);
+        assert_eq!(titles.len(), 74);
         let achievement_items = c.items.iter().filter(|i| i.unlock == Unlock::Achievement).count();
-        assert_eq!(achievement_items, 80, "orphan achievement-only items in catalog");
+        assert_eq!(achievement_items, 74, "orphan achievement-only items in catalog");
     }
 
     #[test]

@@ -35,12 +35,6 @@ impl Rng {
     }
 }
 
-/// Everyone gets the same Daily seed on the same WIB day.
-pub fn daily_seed(year: i32, month: u32, day: u32) -> u32 {
-    let mut r = Rng::new((year as u32).wrapping_mul(10_000).wrapping_add(month * 100 + day) ^ 0x2048);
-    r.next_u32() ^ 0x2048_D41C
-}
-
 // ---------------------------------------------------------------------------
 // Modes
 // ---------------------------------------------------------------------------
@@ -51,18 +45,16 @@ pub enum Mode {
     Classic,
     Big,
     Tiny,
-    Daily,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 4] = [Mode::Classic, Mode::Big, Mode::Tiny, Mode::Daily];
+    pub const ALL: [Mode; 3] = [Mode::Classic, Mode::Big, Mode::Tiny];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Mode::Classic => "classic",
             Mode::Big => "big",
             Mode::Tiny => "tiny",
-            Mode::Daily => "daily",
         }
     }
 
@@ -76,14 +68,13 @@ impl Mode {
             Mode::Classic => 1,
             Mode::Big => 2,
             Mode::Tiny => 3,
-            Mode::Daily => 4,
         }
     }
 
     /// Board width and height.
     pub fn size(self) -> usize {
         match self {
-            Mode::Classic | Mode::Daily => 4,
+            Mode::Classic => 4,
             Mode::Big => 5,
             Mode::Tiny => 3,
         }
@@ -92,7 +83,7 @@ impl Mode {
     /// Score multiplier in tenths (Big ×0.8, Tiny ×2).
     pub fn tenths(self) -> i64 {
         match self {
-            Mode::Classic | Mode::Daily => 10,
+            Mode::Classic => 10,
             Mode::Big => 8,
             Mode::Tiny => 20,
         }
@@ -100,10 +91,7 @@ impl Mode {
 
     /// Undos allowed per game.
     pub fn undos(self) -> u32 {
-        match self {
-            Mode::Daily => 0,
-            _ => MAX_UNDOS,
-        }
+        MAX_UNDOS
     }
 }
 
@@ -382,13 +370,11 @@ mod tests {
         assert_eq!(fingerprint(42, Mode::Classic), SHARED_REPLAYS[0]);
         assert_eq!(fingerprint(5, Mode::Big), SHARED_REPLAYS[1]);
         assert_eq!(fingerprint(9, Mode::Tiny), SHARED_REPLAYS[2]);
-        assert_eq!(fingerprint(daily_seed(2026, 11, 13), Mode::Daily), SHARED_REPLAYS[3]);
     }
 
     const SHARED_START_42: [u8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 0];
     const SHARED_START_7_TINY: [u8; 9] = [0, 0, 0, 0, 0, 0, 2, 2, 0];
-    const SHARED_REPLAYS: [[i64; 5]; 4] =
-        [[1620, 1620, 128, 162, 1], [3776, 3020, 256, 336, 1], [268, 536, 32, 44, 1], [660, 660, 64, 87, 1]];
+    const SHARED_REPLAYS: [[i64; 5]; 3] = [[1620, 1620, 128, 162, 1], [3776, 3020, 256, 336, 1], [268, 536, 32, 44, 1]];
 
     /// `slide` on one row: pad it to a 4×4 board and read the first row back.
     fn row(vals: [u8; 4], dir: Dir) -> (Vec<u8>, i64) {
@@ -477,9 +463,6 @@ mod tests {
         assert_eq!(g.step(UNDO), Err(ReplayError::NoUndoLeft));
         let mut fresh = Game::new(11, Mode::Classic);
         assert_eq!(fresh.step(UNDO), Err(ReplayError::NothingToUndo));
-        let daily_moves = greedy(11, Mode::Daily, 5);
-        let mut d = replay(11, Mode::Daily, &daily_moves).unwrap();
-        assert_eq!(d.step(UNDO), Err(ReplayError::NoUndoLeft));
     }
 
     #[test]
@@ -498,12 +481,6 @@ mod tests {
         assert_eq!(replay(1, Mode::Classic, "LQ").err(), Some(ReplayError::BadMove));
         let long = "L".repeat(MAX_MOVES + 1);
         assert_eq!(replay(1, Mode::Classic, &long).err(), Some(ReplayError::TooManyMoves));
-    }
-
-    #[test]
-    fn daily_seed_is_stable_per_day() {
-        assert_eq!(daily_seed(2026, 11, 13), daily_seed(2026, 11, 13));
-        assert_ne!(daily_seed(2026, 11, 13), daily_seed(2026, 11, 14));
     }
 
     #[test]

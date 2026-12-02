@@ -2,7 +2,7 @@
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 use rand::Rng as _;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -10,7 +10,6 @@ use uuid::Uuid;
 use super::engine::{self, Mode, Size, Summary, Turn};
 use super::items::{self, Kind as ItemKind};
 use crate::auth::jwt::AuthUser;
-use crate::daily;
 use crate::economy::{self, Granted};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -74,44 +73,20 @@ pub async fn start(
     let arena = pick(ItemKind::Arena, req.arena)?;
     let trail = pick(ItemKind::Trail, req.trail)?;
 
-    // The Daily is the same medium board for everyone, one try per WIB day.
-    let (seed, size, day) = if mode == Mode::Daily {
-        let d = daily::wib_date(Utc::now());
-        let played: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM snake_runs WHERE user_id = $1 AND mode = 'daily' AND day = $2)",
-        )
-        .bind(user.user_id)
-        .bind(d)
-        .fetch_one(&state.pool)
-        .await?;
-        if played {
-            return Err(AppError::Conflict("you already played today's Daily. Come back tomorrow!".into()));
-        }
-        (engine::daily_seed(d.year(), d.month(), d.day()), Size::Medium, Some(d))
-    } else {
-        (rand::thread_rng().gen::<u32>(), size, None)
-    };
-
+    let seed = rand::thread_rng().gen::<u32>();
     let run_id: Uuid = sqlx::query_scalar(
-        r#"INSERT INTO snake_runs (user_id, mode, size, seed, day, skin, arena, trail)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id"#,
+        r#"INSERT INTO snake_runs (user_id, mode, size, seed, skin, arena, trail)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id"#,
     )
     .bind(user.user_id)
     .bind(mode.as_str())
     .bind(size.as_str())
     .bind(i64::from(seed))
-    .bind(day)
     .bind(&skin)
     .bind(&arena)
     .bind(&trail)
     .fetch_one(&state.pool)
-    .await
-    .map_err(|e| match &e {
-        sqlx::Error::Database(d) if d.is_unique_violation() => {
-            AppError::Conflict("you already played today's Daily. Come back tomorrow!".into())
-        }
-        _ => AppError::from(e),
-    })?;
+    .await?;
 
     Ok(Json(StartResponse { run_id, seed, mode, size }))
 }
@@ -131,7 +106,7 @@ pub struct FinishResponse {
     pub mode: Mode,
     pub size: Size,
     pub summary: Summary,
-    /// Best score in this mode before the run (today only for Daily).
+    /// Best score in this mode before the run.
     pub previous_best: i32,
     pub new_best: bool,
     pub rewards: Granted,
@@ -246,25 +221,19 @@ pub async fn finish(
     Ok(Json(FinishResponse { mode, size, summary, previous_best, new_best: score > previous_best, rewards, drop }))
 }
 
-/// Best score on a mode's leaderboard (Daily: today only).
+/// Best score on a mode's leaderboard.
 async fn mode_best(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user_id: Uuid,
     mode: Mode,
 ) -> AppResult<i32> {
-    let since = if mode == Mode::Daily {
-        daily::today_start(Utc::now())
-    } else {
-        chrono::DateTime::<Utc>::UNIX_EPOCH
-    };
     Ok(sqlx::query_scalar(
         r#"SELECT COALESCE(MAX(score), 0) FROM scores
-           WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4"#,
+           WHERE user_id = $1 AND game_id = $2 AND level = $3"#,
     )
     .bind(user_id)
     .bind(GAME_ID)
     .bind(mode.board_id())
-    .bind(since)
     .fetch_one(&mut **tx)
     .await?)
 }

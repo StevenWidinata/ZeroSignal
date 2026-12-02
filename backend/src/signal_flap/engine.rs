@@ -80,11 +80,6 @@ pub fn rules() -> &'static Rules {
     R.get_or_init(|| serde_json::from_str(RULES_JSON).expect("shared/flap_rules.json is valid"))
 }
 
-/// Everyone gets the same Daily seed on the same WIB day.
-pub fn daily_seed(year: i32, month: u32, day: u32) -> u32 {
-    crate::rng::daily_seed(year, month, day, 0x464C_4150)
-}
-
 // ---------------------------------------------------------------------------
 // Course
 // ---------------------------------------------------------------------------
@@ -648,12 +643,6 @@ pub mod tests {
             let stop = (s.ended_by == Some(End::Quit)).then_some(s.ticks);
             assert_eq!(replay(seed, &flaps, stop).unwrap(), s);
         }
-    }
-
-    #[test]
-    fn daily_seed_is_its_own() {
-        assert_ne!(daily_seed(2026, 11, 26), crate::snake_signal::engine::daily_seed(2026, 11, 26));
-        assert_eq!(daily_seed(2026, 11, 26), daily_seed(2026, 11, 26));
     }
 
     /// Every course can be flown for 500 gaps: no gap is impossible,

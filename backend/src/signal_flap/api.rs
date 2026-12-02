@@ -1,12 +1,12 @@
 //! Signal Flap runs: `start` hands out a seed, `finish` replays the flap ticks
 //! and pays out. Also the shop.
 //!
-//! Boards (`scores.level`): Endless (best score) and the Daily. `detail` is
-//! the number of gaps passed.
+//! Board (`scores.level`): Endless (best score). `detail` is the number of
+//! gaps passed.
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 use rand::Rng as _;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -14,7 +14,6 @@ use uuid::Uuid;
 use super::engine::{self, Summary};
 use super::items::{self, Kind as ItemKind};
 use crate::auth::jwt::AuthUser;
-use crate::daily;
 use crate::economy::{self, Granted};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -35,20 +34,17 @@ pub const REWARD_SCALE: i32 = 100;
 
 /// `scores.level` of each board.
 pub const BOARD_ENDLESS: i32 = 1;
-pub const BOARD_DAILY: i32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
     Endless,
-    Daily,
 }
 
 impl Mode {
     pub fn parse(s: &str) -> Option<Mode> {
         match s {
             "endless" => Some(Mode::Endless),
-            "daily" => Some(Mode::Daily),
             _ => None,
         }
     }
@@ -56,14 +52,12 @@ impl Mode {
     pub fn as_str(self) -> &'static str {
         match self {
             Mode::Endless => "endless",
-            Mode::Daily => "daily",
         }
     }
 
     pub fn board(self) -> i32 {
         match self {
             Mode::Endless => BOARD_ENDLESS,
-            Mode::Daily => BOARD_DAILY,
         }
     }
 }
@@ -97,8 +91,6 @@ pub struct StartResponse {
     pub mode: Mode,
 }
 
-const DAILY_DONE: &str = "you already played today's Daily. Come back tomorrow!";
-
 pub async fn start(
     State(state): State<AppState>,
     user: AuthUser,
@@ -120,41 +112,19 @@ pub async fn start(
     let trail = pick(ItemKind::Trail, req.trail)?;
     let sky = pick(ItemKind::Sky, req.sky)?;
 
-    // The Daily is the same course for everyone, one try per WIB day.
-    let (seed, day) = if mode == Mode::Daily {
-        let d = daily::wib_date(Utc::now());
-        let played: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM flap_runs WHERE user_id = $1 AND mode = 'daily' AND day = $2)",
-        )
-        .bind(user.user_id)
-        .bind(d)
-        .fetch_one(&state.pool)
-        .await?;
-        if played {
-            return Err(AppError::Conflict(DAILY_DONE.into()));
-        }
-        (engine::daily_seed(d.year(), d.month(), d.day()), Some(d))
-    } else {
-        (rand::thread_rng().gen::<u32>(), None)
-    };
-
+    let seed = rand::thread_rng().gen::<u32>();
     let run_id: Uuid = sqlx::query_scalar(
-        r#"INSERT INTO flap_runs (user_id, mode, seed, day, drone, trail, sky)
-           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id"#,
+        r#"INSERT INTO flap_runs (user_id, mode, seed, drone, trail, sky)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id"#,
     )
     .bind(user.user_id)
     .bind(mode.as_str())
     .bind(i64::from(seed))
-    .bind(day)
     .bind(&drone)
     .bind(&trail)
     .bind(&sky)
     .fetch_one(&state.pool)
-    .await
-    .map_err(|e| match &e {
-        sqlx::Error::Database(d) if d.is_unique_violation() => AppError::Conflict(DAILY_DONE.into()),
-        _ => AppError::from(e),
-    })?;
+    .await?;
 
     Ok(Json(StartResponse { run_id, seed, mode }))
 }
@@ -173,7 +143,7 @@ pub struct FinishRequest {
 pub struct FinishResponse {
     pub mode: Mode,
     pub summary: Summary,
-    /// Endless: best score before the run. Daily: 0 (one try).
+    /// Best score before the run.
     pub previous_best: i32,
     pub new_best: bool,
     pub rewards: Granted,
@@ -279,17 +249,15 @@ pub async fn finish(
     Ok(Json(FinishResponse { mode, summary, previous_best, new_best, rewards, drop }))
 }
 
-/// Best score on the Endless board, or today's on the Daily board.
+/// Best score on the Endless board.
 async fn board_best(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, user_id: Uuid, mode: Mode) -> AppResult<i32> {
-    let since = if mode == Mode::Daily { daily::today_start(Utc::now()) } else { chrono::DateTime::<Utc>::UNIX_EPOCH };
     Ok(sqlx::query_scalar(
         r#"SELECT COALESCE(MAX(score), 0) FROM scores
-           WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4"#,
+           WHERE user_id = $1 AND game_id = $2 AND level = $3"#,
     )
     .bind(user_id)
     .bind(GAME_ID)
     .bind(mode.board())
-    .bind(since)
     .fetch_one(&mut **tx)
     .await?)
 }
@@ -385,11 +353,9 @@ mod tests {
 
     #[test]
     fn modes_round_trip_and_use_their_own_boards() {
-        for m in [Mode::Endless, Mode::Daily] {
-            assert_eq!(Mode::parse(m.as_str()), Some(m));
-        }
-        assert_eq!(Mode::parse("campaign"), None);
-        assert_eq!((Mode::Endless.board(), Mode::Daily.board()), (1, 2));
+        assert_eq!(Mode::parse(Mode::Endless.as_str()), Some(Mode::Endless));
+        assert_eq!(Mode::parse("daily"), None);
+        assert_eq!(Mode::Endless.board(), 1);
     }
 
     #[test]

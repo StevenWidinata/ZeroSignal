@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-use super::rules::{rc, Game, Move, Side, SQUARES};
+use super::rules::{rc, Game, Move, SQUARES};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -220,69 +220,10 @@ pub fn best_move(g: &Game, level: Level, budget: Duration, rng: &mut impl Rng) -
     Some(scored[0].0.clone())
 }
 
-// ---------------------------------------------------------------------------
-// Puzzles: "win in N"
-// ---------------------------------------------------------------------------
-
-/// Every first move that wins (the opponent is left with no move) within
-/// `moves` of your own moves, whatever they reply.
-pub fn winning_moves(g: &Game, moves: u8) -> Vec<Move> {
-    g.legal_moves()
-        .into_iter()
-        .filter(|m| {
-            let mut c = g.clone();
-            c.apply(m);
-            forces_win(&c, moves)
-        })
-        .collect()
-}
-
-/// The attacker just moved: has the defender lost already, or will they
-/// within `moves` attacker moves in total (counting the one just played)?
-pub fn forces_win(g: &Game, moves: u8) -> bool {
-    let replies = g.legal_moves();
-    if replies.is_empty() {
-        return true;
-    }
-    if moves <= 1 {
-        return false;
-    }
-    replies.into_iter().all(|r| {
-        let mut c = g.clone();
-        c.apply(&r);
-        c.legal_moves().into_iter().any(|m| {
-            let mut d = c.clone();
-            d.apply(&m);
-            forces_win(&d, moves - 1)
-        })
-    })
-}
-
-/// The defender's reply that holds out longest (puzzle opponent): prefers
-/// replies after which the attacker needs the most moves to win.
-pub fn best_defence(g: &Game, moves: u8) -> Option<Move> {
-    let replies = g.legal_moves();
-    let mut best: Option<(Move, u8)> = None;
-    for r in replies {
-        let mut c = g.clone();
-        c.apply(&r);
-        let need = (1..=moves).find(|&n| !winning_moves(&c, n).is_empty()).unwrap_or(moves + 1);
-        if best.as_ref().map_or(true, |(_, b)| need > *b) {
-            best = Some((r, need));
-        }
-    }
-    best.map(|(m, _)| m)
-}
-
-/// Which side Zero-Bot plays when you pick `you`.
-pub fn bot_side(you: Side) -> Side {
-    you.other()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checkers::rules::{decode, Outcome};
+    use crate::checkers::rules::{decode, Outcome, Side};
     use rand::SeedableRng;
     use rand_chacha::ChaCha8Rng;
 
@@ -342,15 +283,6 @@ mod tests {
             }
         }
         assert!(medium >= 4, "Medium won {medium} of 6");
-    }
-
-    #[test]
-    fn finds_a_two_move_win() {
-        // Dark king and man vs a light man: the puzzle helpers agree with
-        // the search.
-        let (cells, turn) = decode("..............b..w.............. l").unwrap();
-        let g = Game::from_position(cells, turn);
-        assert!(!winning_moves(&g, 1).is_empty());
     }
 
     /// cargo test --release checkers_level_ladder -- --ignored --nocapture

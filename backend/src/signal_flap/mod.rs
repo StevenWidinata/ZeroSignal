@@ -1,4 +1,4 @@
-//! Signal Flap: a one-button drone flyer with Endless runs and a Daily. The
+//! Signal Flap: a one-button drone flyer with Endless runs. The
 //! server replays every run from the flap ticks (see `engine.rs`).
 
 pub mod api;

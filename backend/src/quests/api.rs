@@ -63,13 +63,40 @@ async fn lock_today(
             .await?;
         }
     }
-    Ok(sqlx::query_as(
+    let day: DayRow = sqlx::query_as(
         "SELECT rerolled, bonus_claimed FROM daily_quest_days WHERE user_id = $1 AND day = $2 FOR UPDATE",
     )
     .bind(user_id)
     .bind(today)
     .fetch_one(&mut **tx)
-    .await?)
+    .await?;
+    replace_retired(tx, user_id, today).await?;
+    Ok(day)
+}
+
+/// A quest that was taken out of the pool (e.g. the Daily quests, retired
+/// 2026-12) is swapped for a new random one if it isn't claimed yet.
+async fn replace_retired(tx: &mut Transaction<'_, Postgres>, user_id: Uuid, today: NaiveDate) -> AppResult<()> {
+    let rows = slots(tx, user_id, today).await?;
+    let mut current: Vec<&str> = rows.iter().map(|s| s.quest_id.as_str()).collect();
+    for s in &rows {
+        if find(&s.quest_id).is_some() || s.claimed_at.is_some() {
+            continue;
+        }
+        let Some(&new) = pick(1, &current, &mut rand::thread_rng()).first() else { continue };
+        sqlx::query(
+            "UPDATE daily_quests SET quest_id = $4, progress = 0, target = $5 WHERE user_id = $1 AND day = $2 AND slot = $3",
+        )
+        .bind(user_id)
+        .bind(today)
+        .bind(s.slot)
+        .bind(new.id)
+        .bind(new.target)
+        .execute(&mut **tx)
+        .await?;
+        current.push(new.id);
+    }
+    Ok(())
 }
 
 async fn slots(

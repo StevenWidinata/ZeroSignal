@@ -3,11 +3,11 @@
 //!
 //! Boards (`scores.level`): Endless (best score), Campaign (total stars, ties
 //! broken by the best clearing scores added up, stored as one number, see
-//! [`campaign_points`]) and the Daily.
+//! [`campaign_points`]).
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 use rand::Rng as _;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -16,7 +16,6 @@ use super::engine::{self, Input, Summary};
 use super::items::{self, Kind as ItemKind};
 use super::levels::{self, LEVEL_COUNT};
 use crate::auth::jwt::AuthUser;
-use crate::daily;
 use crate::economy::{self, Granted, Reward};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -38,7 +37,6 @@ pub const STAR_COINS: i64 = 10;
 /// `scores.level` of each board.
 pub const BOARD_ENDLESS: i32 = 1;
 pub const BOARD_CAMPAIGN: i32 = 2;
-pub const BOARD_DAILY: i32 = 3;
 
 /// The Campaign board ranks by stars, then by the summed best scores. Both
 /// fit one INTEGER: `stars × 10,000,000 + score` (72 stars → 720,000,000;
@@ -55,7 +53,6 @@ pub fn campaign_points(stars: i64, score: i64) -> i32 {
 pub enum Mode {
     Campaign,
     Endless,
-    Daily,
 }
 
 impl Mode {
@@ -63,7 +60,6 @@ impl Mode {
         match s {
             "campaign" => Some(Mode::Campaign),
             "endless" => Some(Mode::Endless),
-            "daily" => Some(Mode::Daily),
             _ => None,
         }
     }
@@ -72,7 +68,6 @@ impl Mode {
         match self {
             Mode::Campaign => "campaign",
             Mode::Endless => "endless",
-            Mode::Daily => "daily",
         }
     }
 }
@@ -114,8 +109,6 @@ pub struct StartResponse {
     pub level: Option<i32>,
 }
 
-const DAILY_DONE: &str = "you already played today's Daily. Come back tomorrow!";
-
 pub async fn start(
     State(state): State<AppState>,
     user: AuthUser,
@@ -153,43 +146,21 @@ pub async fn start(
     let theme = pick(ItemKind::Theme, req.theme)?;
     let backdrop = pick(ItemKind::Backdrop, req.backdrop)?;
 
-    // The Daily is the same waves and drops for everyone, one try per WIB day.
-    let (seed, day) = if mode == Mode::Daily {
-        let d = daily::wib_date(Utc::now());
-        let played: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM brick_runs WHERE user_id = $1 AND mode = 'daily' AND day = $2)",
-        )
-        .bind(user.user_id)
-        .bind(d)
-        .fetch_one(&state.pool)
-        .await?;
-        if played {
-            return Err(AppError::Conflict(DAILY_DONE.into()));
-        }
-        (engine::daily_seed(d.year(), d.month(), d.day()), Some(d))
-    } else {
-        (rand::thread_rng().gen::<u32>(), None)
-    };
-
+    let seed = rand::thread_rng().gen::<u32>();
     let run_id: Uuid = sqlx::query_scalar(
-        r#"INSERT INTO brick_runs (user_id, mode, level, seed, day, paddle, ball, theme, backdrop)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id"#,
+        r#"INSERT INTO brick_runs (user_id, mode, level, seed, paddle, ball, theme, backdrop)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id"#,
     )
     .bind(user.user_id)
     .bind(mode.as_str())
     .bind(level.map(|l| l as i16))
     .bind(i64::from(seed))
-    .bind(day)
     .bind(&paddle)
     .bind(&ball)
     .bind(&theme)
     .bind(&backdrop)
     .fetch_one(&state.pool)
-    .await
-    .map_err(|e| match &e {
-        sqlx::Error::Database(d) if d.is_unique_violation() => AppError::Conflict(DAILY_DONE.into()),
-        _ => AppError::from(e),
-    })?;
+    .await?;
 
     Ok(Json(StartResponse { run_id, seed, mode, level }))
 }
@@ -225,7 +196,7 @@ pub struct FinishResponse {
     pub mode: Mode,
     pub level: Option<i32>,
     pub summary: Summary,
-    /// Endless: best score before the run. Daily: 0 (one try). Campaign: your
+    /// Endless: best score before the run. Campaign: your
     /// best clearing score on this level before the run.
     pub previous_best: i32,
     pub new_best: bool,
@@ -310,15 +281,14 @@ pub async fn finish(
             (before, Some(result))
         }
         None => {
-            let board = if mode == Mode::Daily { BOARD_DAILY } else { BOARD_ENDLESS };
-            let before = board_best(&mut tx, user.user_id, mode).await?;
+            let before = board_best(&mut tx, user.user_id).await?;
             sqlx::query(
                 "INSERT INTO scores (user_id, game_id, score, level, gained, detail) VALUES ($1, $2, $3, $4, $3, $5)",
             )
             .bind(user.user_id)
             .bind(GAME_ID)
             .bind(score)
-            .bind(board)
+            .bind(BOARD_ENDLESS)
             .bind(summary.wave.to_string())
             .execute(&mut *tx)
             .await?;
@@ -339,7 +309,7 @@ pub async fn finish(
         let reward = score_round_reward(score, &mut rand::thread_rng());
         rewards = economy::grant(&mut tx, user.user_id, reward, "brick_breaker_run", true).await?;
 
-        // Lucky drop: a 3-star clear or a big Endless / Daily run may give a
+        // Lucky drop: a 3-star clear or a big Endless run may give a
         // paddle, ball, brick theme or backdrop you don't own.
         let lucky = if mode == Mode::Campaign { summary.stars >= 3 } else { i64::from(score) >= items::DROP_MIN_SCORE };
         let roll: f64 = rand::thread_rng().gen();
@@ -465,21 +435,15 @@ async fn cleared_levels(ex: impl sqlx::PgExecutor<'_>, user_id: Uuid) -> AppResu
     Ok(campaign_totals(ex, user_id).await?.2)
 }
 
-/// Best score on the Endless board, or today's on the Daily board.
-async fn board_best(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, user_id: Uuid, mode: Mode) -> AppResult<i32> {
-    let (board, since) = if mode == Mode::Daily {
-        (BOARD_DAILY, daily::today_start(Utc::now()))
-    } else {
-        (BOARD_ENDLESS, chrono::DateTime::<Utc>::UNIX_EPOCH)
-    };
+/// Best score on the Endless board.
+async fn board_best(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, user_id: Uuid) -> AppResult<i32> {
     Ok(sqlx::query_scalar(
         r#"SELECT COALESCE(MAX(score), 0) FROM scores
-           WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4"#,
+           WHERE user_id = $1 AND game_id = $2 AND level = $3"#,
     )
     .bind(user_id)
     .bind(GAME_ID)
-    .bind(board)
-    .bind(since)
+    .bind(BOARD_ENDLESS)
     .fetch_one(&mut **tx)
     .await?)
 }
@@ -660,9 +624,10 @@ mod tests {
 
     #[test]
     fn modes_round_trip() {
-        for m in [Mode::Campaign, Mode::Endless, Mode::Daily] {
+        for m in [Mode::Campaign, Mode::Endless] {
             assert_eq!(Mode::parse(m.as_str()), Some(m));
         }
         assert_eq!(Mode::parse("classic"), None);
+        assert_eq!(Mode::parse("daily"), None);
     }
 }

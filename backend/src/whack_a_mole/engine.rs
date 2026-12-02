@@ -34,12 +34,6 @@ impl Rng {
     }
 }
 
-/// Everyone gets the same Daily Challenge seed on the same WIB day.
-pub fn daily_seed(year: i32, month: u32, day: u32) -> u32 {
-    let mut r = Rng::new((year as u32).wrapping_mul(10_000) + month * 100 + day);
-    r.next_u32() ^ 0x5EED_DA11
-}
-
 // ---------------------------------------------------------------------------
 // Modes and moles
 // ---------------------------------------------------------------------------
@@ -52,11 +46,10 @@ pub enum Mode {
     Classic,
     Frenzy,
     Survival,
-    Daily,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 5] = [Mode::Normal, Mode::Classic, Mode::Frenzy, Mode::Survival, Mode::Daily];
+    pub const ALL: [Mode; 4] = [Mode::Normal, Mode::Classic, Mode::Frenzy, Mode::Survival];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -64,7 +57,6 @@ impl Mode {
             Mode::Classic => "classic",
             Mode::Frenzy => "frenzy",
             Mode::Survival => "survival",
-            Mode::Daily => "daily",
         }
     }
 
@@ -78,7 +70,6 @@ impl Mode {
             Mode::Classic => 1,
             Mode::Frenzy => 2,
             Mode::Survival => 3,
-            Mode::Daily => 4,
             Mode::Normal => 5,
         }
     }
@@ -94,7 +85,7 @@ impl Mode {
                 double_max: 15,
                 boss_every: 25_000,
             },
-            Mode::Classic | Mode::Daily => Config {
+            Mode::Classic => Config {
                 duration: Some(60_000),
                 ramp: 60_000,
                 gap: (900, 480),
@@ -895,12 +886,6 @@ mod tests {
         assert_eq!(replay(1, Mode::Frenzy, 3, &[t(46_000, 0)]), Err(ReplayError::AfterEnd));
         let many = vec![t(1, 0); MAX_TAPS + 1];
         assert_eq!(replay(1, Mode::Classic, 3, &many), Err(ReplayError::TooManyTaps));
-    }
-
-    #[test]
-    fn daily_seed_is_stable_per_day() {
-        assert_eq!(daily_seed(2026, 11, 11), daily_seed(2026, 11, 11));
-        assert_ne!(daily_seed(2026, 11, 11), daily_seed(2026, 11, 12));
     }
 
     #[test]

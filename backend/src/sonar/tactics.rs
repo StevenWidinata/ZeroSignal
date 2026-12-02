@@ -209,8 +209,7 @@ pub fn hide_crates(fleet: &Fleet, seed: u32, n: u8) -> Vec<(usize, Item)> {
     hide_crates_from(fleet, seed, n, &Item::ALL)
 }
 
-/// `hide_crates` with each crate holding one of `items` (the Daily Hunt has
-/// no fleet of its own, so its crates skip Shield and Repair).
+/// `hide_crates` with each crate holding one of `items`.
 pub fn hide_crates_from(fleet: &Fleet, seed: u32, n: u8, items: &[Item]) -> Vec<(usize, Item)> {
     let occ = fleet.occupancy();
     let mut spots: Vec<usize> =

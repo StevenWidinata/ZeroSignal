@@ -26,12 +26,6 @@ impl Rng {
     }
 }
 
-/// The same seed for everyone on one WIB day; `salt` keeps games apart.
-pub fn daily_seed(year: i32, month: u32, day: u32, salt: u32) -> u32 {
-    let mut r = Rng::new((year as u32).wrapping_mul(10_000) + month * 100 + day);
-    r.next_u32() ^ salt
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -42,6 +36,5 @@ mod tests {
         let mut r = Rng::new(12345);
         let got: Vec<u32> = (0..4).map(|_| r.next_u32()).collect();
         assert_eq!(got, vec![4207900869, 1317490944, 2079646450, 3513001552]);
-        assert_eq!(daily_seed(2026, 11, 16, 0x5A4E_5161), daily_seed(2026, 11, 16, 0x5A4E_5161));
     }
 }

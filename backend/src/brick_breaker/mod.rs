@@ -1,4 +1,4 @@
-//! Brick Breaker: a 24-level Campaign, Endless waves and a Daily. The server
+//! Brick Breaker: a 24-level Campaign and Endless waves. The server
 //! replays every run from the paddle inputs (see `engine.rs`).
 
 pub mod api;

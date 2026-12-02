@@ -101,11 +101,6 @@ pub fn rules() -> &'static Rules {
     R.get_or_init(|| serde_json::from_str(RULES_JSON).expect("shared/brick_rules.json is valid"))
 }
 
-/// Everyone gets the same Daily seed on the same WIB day.
-pub fn daily_seed(year: i32, month: u32, day: u32) -> u32 {
-    crate::rng::daily_seed(year, month, day, 0x4252_4B31)
-}
-
 // ---------------------------------------------------------------------------
 // Bricks, drops and layouts
 // ---------------------------------------------------------------------------
@@ -222,7 +217,7 @@ fn pick_drop(rng: &mut Rng) -> Drop {
     DROPS[0]
 }
 
-/// The wall for Endless / Daily wave `wave` (1-based). Harder every wave:
+/// The wall for Endless wave `wave` (1-based). Harder every wave:
 /// more rows, more tough bricks, then steel, then moving rows.
 pub fn wave_layout(rng: &mut Rng, wave: u32) -> Vec<BrickSpec> {
     let r = rules();
@@ -356,7 +351,7 @@ pub struct Summary {
     /// Campaign: lives left when cleared (1..=3), else 0.
     pub stars: u32,
     pub lives: u32,
-    /// Endless / Daily: the wave you reached (1-based). Campaign: 1.
+    /// Endless: the wave you reached (1-based). Campaign: 1.
     pub wave: u32,
     pub best_combo: u32,
     /// Most bricks broken by one explosion chain.
@@ -372,7 +367,7 @@ pub struct Summary {
 #[derive(Clone)]
 pub struct Game {
     pub rng: Rng,
-    /// Endless / Daily (waves) rather than a Campaign level.
+    /// Endless (waves) rather than a Campaign level.
     pub waves: bool,
     pub tick: u32,
     pub bricks: Vec<Brick>,
@@ -402,7 +397,7 @@ fn overlap(ax: i32, ay: i32, aw: i32, ah: i32, bx: i32, by: i32, bw: i32, bh: i3
 }
 
 impl Game {
-    /// A Campaign level, or Endless / Daily waves when `level` is `None`.
+    /// A Campaign level, or Endless waves when `level` is `None`.
     pub fn new(seed: u32, level: Option<&Level>) -> Game {
         let r = rules();
         let mut rng = Rng::new(seed);

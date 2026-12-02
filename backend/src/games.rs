@@ -70,7 +70,7 @@ pub const GAMES: &[GameInfo] = &[
         title: "Whack-a-Mole",
         status: GameStatus::Live,
         ranking: Ranking::Best,
-        // Classic, Frenzy, Survival (not the Daily board).
+        // Classic, Frenzy, Survival.
         prize_boards: &[1, 2, 3, 5],
     },
     GameInfo {
@@ -78,7 +78,7 @@ pub const GAMES: &[GameInfo] = &[
         title: "Minefield",
         status: GameStatus::Live,
         ranking: Ranking::Best,
-        // Beginner, Intermediate, Expert (not the Daily board).
+        // Beginner, Intermediate, Expert.
         prize_boards: &[1, 2, 3],
     },
     GameInfo {
@@ -86,7 +86,7 @@ pub const GAMES: &[GameInfo] = &[
         title: "2048",
         status: GameStatus::Live,
         ranking: Ranking::Best,
-        // Classic, Big, Tiny (not the Daily board).
+        // Classic, Big, Tiny.
         prize_boards: &[1, 2, 3],
     },
     GameInfo {
@@ -108,7 +108,7 @@ pub const GAMES: &[GameInfo] = &[
         title: "Brick Breaker",
         status: GameStatus::Live,
         ranking: Ranking::Best,
-        // Endless and Campaign (not the Daily board).
+        // Endless and Campaign.
         prize_boards: &[1, 2],
     },
     GameInfo {
@@ -116,7 +116,6 @@ pub const GAMES: &[GameInfo] = &[
         title: "Signal Flap",
         status: GameStatus::Live,
         ranking: Ranking::Best,
-        // Endless only (not the Daily board).
         prize_boards: &[1],
     },
     GameInfo {
@@ -155,7 +154,7 @@ pub const GAMES: &[GameInfo] = &[
         title: "Sudoku",
         status: GameStatus::Live,
         ranking: Ranking::Best,
-        // Easy, Medium, Hard, Expert (not the Daily board).
+        // Easy, Medium, Hard, Expert.
         prize_boards: &[1, 2, 3, 4],
     },
     GameInfo {

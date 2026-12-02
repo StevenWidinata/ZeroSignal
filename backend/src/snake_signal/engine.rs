@@ -76,11 +76,6 @@ pub fn rules() -> &'static Rules {
     R.get_or_init(|| serde_json::from_str(RULES_JSON).expect("shared/snake_rules.json is valid"))
 }
 
-/// Everyone gets the same Daily seed on the same WIB day.
-pub fn daily_seed(year: i32, month: u32, day: u32) -> u32 {
-    crate::rng::daily_seed(year, month, day, 0x5A4E_5161)
-}
-
 // ---------------------------------------------------------------------------
 // Modes, sizes, pieces
 // ---------------------------------------------------------------------------
@@ -90,17 +85,15 @@ pub fn daily_seed(year: i32, month: u32, day: u32) -> u32 {
 pub enum Mode {
     Classic,
     Wrap,
-    Daily,
 }
 
 impl Mode {
-    pub const ALL: [Mode; 3] = [Mode::Classic, Mode::Wrap, Mode::Daily];
+    pub const ALL: [Mode; 2] = [Mode::Classic, Mode::Wrap];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Mode::Classic => "classic",
             Mode::Wrap => "wrap",
-            Mode::Daily => "daily",
         }
     }
 
@@ -113,7 +106,6 @@ impl Mode {
         match self {
             Mode::Classic => 1,
             Mode::Wrap => 2,
-            Mode::Daily => 4,
         }
     }
 
@@ -925,7 +917,6 @@ pub mod tests {
             (11u32, Mode::Classic, Size::Medium, usize::MAX),
             (22, Mode::Wrap, Size::Small, usize::MAX),
             (33, Mode::Classic, Size::Large, 40),
-            (44, Mode::Daily, Size::Medium, usize::MAX),
         ] {
             let (turns, s) = bot_run(seed, mode, size, cut);
             out.push(serde_json::json!({

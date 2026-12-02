@@ -14,7 +14,6 @@ pub enum Difficulty {
     Beginner,
     Intermediate,
     Expert,
-    Daily,
 }
 
 /// Size and scoring of one difficulty.
@@ -31,15 +30,13 @@ pub struct Spec {
 }
 
 impl Difficulty {
-    pub const ALL: [Difficulty; 4] =
-        [Difficulty::Beginner, Difficulty::Intermediate, Difficulty::Expert, Difficulty::Daily];
+    pub const ALL: [Difficulty; 3] = [Difficulty::Beginner, Difficulty::Intermediate, Difficulty::Expert];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Difficulty::Beginner => "beginner",
             Difficulty::Intermediate => "intermediate",
             Difficulty::Expert => "expert",
-            Difficulty::Daily => "daily",
         }
     }
 
@@ -53,16 +50,13 @@ impl Difficulty {
             Difficulty::Beginner => 1,
             Difficulty::Intermediate => 2,
             Difficulty::Expert => 3,
-            Difficulty::Daily => 4,
         }
     }
 
     pub fn spec(self) -> Spec {
         match self {
             Difficulty::Beginner => Spec { rows: 9, cols: 9, mines: 10, base: 1_000, per_second: 20, par_s: 60 },
-            Difficulty::Intermediate | Difficulty::Daily => {
-                Spec { rows: 16, cols: 16, mines: 40, base: 3_000, per_second: 15, par_s: 240 }
-            }
+            Difficulty::Intermediate => Spec { rows: 16, cols: 16, mines: 40, base: 3_000, per_second: 15, par_s: 240 },
             Difficulty::Expert => Spec { rows: 16, cols: 30, mines: 99, base: 8_000, per_second: 12, par_s: 600 },
         }
     }
@@ -284,15 +278,11 @@ pub fn no_guess_board(seed: u64, d: Difficulty, start: usize) -> (Board, bool) {
     (last, false)
 }
 
-/// The cell the Daily board opens on (middle of the board).
-pub fn daily_start(d: Difficulty) -> usize {
+/// The middle cell of a board (tests open boards there).
+#[cfg(test)]
+fn middle(d: Difficulty) -> usize {
     let s = d.spec();
     (s.rows / 2) * s.cols + s.cols / 2
-}
-
-/// Same Daily seed for everyone on a WIB date.
-pub fn daily_seed(year: i32, month: u32, day: u32) -> u64 {
-    (year as u64) * 10_000 + u64::from(month) * 100 + u64::from(day) ^ 0x4D49_4E45_4649_454C
 }
 
 #[cfg(test)]
@@ -363,7 +353,7 @@ mod tests {
     fn no_guess_boards_are_solvable_for_every_size() {
         for (seed, d) in [(1, Difficulty::Beginner), (2, Difficulty::Intermediate), (3, Difficulty::Expert)] {
             let s = d.spec();
-            let start = daily_start(d);
+            let start = middle(d);
             let (b, proven) = no_guess_board(seed, d, start);
             assert!(proven, "{d:?} found no guess-free board");
             assert!(solvable(&b, start));
@@ -372,11 +362,9 @@ mod tests {
     }
 
     #[test]
-    fn daily_board_is_the_same_for_everyone() {
-        let seed = daily_seed(2026, 11, 11);
-        let d = Difficulty::Daily;
-        assert_eq!(no_guess_board(seed, d, daily_start(d)).0, no_guess_board(seed, d, daily_start(d)).0);
-        assert_ne!(seed, daily_seed(2026, 11, 12));
+    fn the_same_seed_makes_the_same_board() {
+        let d = Difficulty::Intermediate;
+        assert_eq!(no_guess_board(7, d, middle(d)).0, no_guess_board(7, d, middle(d)).0);
     }
 
     #[test]
@@ -384,7 +372,6 @@ mod tests {
         assert_eq!(score(Difficulty::Beginner, 30_000), 1_000 + 30 * 20);
         assert_eq!(score(Difficulty::Beginner, 90_000), 1_000);
         assert_eq!(score(Difficulty::Expert, 100_999), 8_000 + 500 * 12);
-        assert_eq!(score(Difficulty::Daily, 240_000), score(Difficulty::Intermediate, 240_000));
     }
 
     #[test]
@@ -406,7 +393,7 @@ mod bench {
             let t = std::time::Instant::now();
             let mut proven = 0;
             for seed in 0..20 {
-                proven += i32::from(no_guess_board(seed, d, daily_start(d)).1);
+                proven += i32::from(no_guess_board(seed, d, middle(d)).1);
             }
             println!("{d:?}: 20 boards in {:?}, proven {proven}/20", t.elapsed());
         }

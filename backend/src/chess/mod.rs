@@ -7,8 +7,6 @@
 pub mod ai;
 pub mod api;
 pub mod items;
-pub mod puzzle_api;
-pub mod puzzles;
 
 use cozy_chess::util::{display_san_move, display_uci_move, parse_uci_move};
 use cozy_chess::{Board, Color, GameStatus, Move, Piece};
@@ -31,9 +29,6 @@ impl Outcome {
     pub fn is_over(self) -> bool {
         self != Outcome::Ongoing
     }
-    pub fn is_draw(self) -> bool {
-        self.is_over() && !matches!(self, Outcome::Checkmate(_))
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -48,12 +43,6 @@ impl Side {
         match c {
             Color::White => Side::White,
             Color::Black => Side::Black,
-        }
-    }
-    pub fn other(self) -> Side {
-        match self {
-            Side::White => Side::Black,
-            Side::Black => Side::White,
         }
     }
 }
@@ -113,10 +102,6 @@ impl Game {
 
     pub fn board(&self) -> &Board {
         &self.board
-    }
-
-    pub fn start_fen(&self) -> &str {
-        &self.start_fen
     }
 
     pub fn fen(&self) -> String {
@@ -316,6 +301,5 @@ mod tests {
         assert!(!insufficient_material(Game::from_fen("8/8/8/4k3/8/8/8/4KR2 w - - 0 1").unwrap().board()));
         let fifty = Game::from_fen("8/8/8/4k3/8/8/8/R3K3 w - - 100 80").unwrap();
         assert_eq!(fifty.outcome(), Outcome::FiftyMoves);
-        assert!(Outcome::Stalemate.is_draw() && !Outcome::Checkmate(Side::White).is_draw());
     }
 }

@@ -103,9 +103,7 @@ mod tests {
         use std::sync::Mutex;
         use std::time::Instant;
         const PER_LEVEL: usize = 250;
-        const DAILY: usize = 366;
-        let want = |name: &str| if name == "daily" { DAILY } else { PER_LEVEL };
-        let bank: Mutex<BTreeMap<&'static str, Vec<String>>> = Mutex::new(["easy", "medium", "hard", "expert", "daily"].into_iter().map(|k| (k, Vec::new())).collect());
+        let bank: Mutex<BTreeMap<&'static str, Vec<String>>> = Mutex::new(["easy", "medium", "hard", "expert"].into_iter().map(|k| (k, Vec::new())).collect());
         let seen: Mutex<HashSet<String>> = Mutex::new(HashSet::new());
         let t = Instant::now();
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
@@ -116,16 +114,16 @@ mod tests {
                     let mut rng = ChaCha8Rng::seed_from_u64(20261122 + th as u64);
                     let mut tries = 0u64;
                     loop {
-                        let need = |k: &str| bank.lock().unwrap()[k].len() < want(k);
-                        let (easy, medium, daily, hard_side) = (need("easy"), need("medium"), need("daily"), need("hard") || need("expert"));
-                        if !(easy || medium || daily || hard_side) {
+                        let need = |k: &str| bank.lock().unwrap()[k].len() < PER_LEVEL;
+                        let (easy, medium, hard_side) = (need("easy"), need("medium"), need("hard") || need("expert"));
+                        if !(easy || medium || hard_side) {
                             break;
                         }
                         tries += 1;
                         // Hard/Expert are rare, so most tries dig all the way.
                         let side = match tries % 6 {
                             0 if easy => Some(Level::Easy),
-                            1 if medium || daily => Some(Level::Medium),
+                            1 if medium => Some(Level::Medium),
                             _ if hard_side => None,
                             _ if easy => Some(Level::Easy),
                             _ => Some(Level::Medium),
@@ -137,13 +135,8 @@ mod tests {
                             continue;
                         }
                         let mut b = bank.lock().unwrap();
-                        // Medium puzzles fill the Medium list, then the Daily list.
-                        let key = match level.as_str() {
-                            "medium" if b["medium"].len() >= PER_LEVEL => "daily",
-                            k => k,
-                        };
-                        let key: &'static str = ["easy", "medium", "hard", "expert", "daily"].into_iter().find(|&k| k == key).unwrap();
-                        if b[key].len() < want(key) {
+                        let key: &'static str = ["easy", "medium", "hard", "expert"].into_iter().find(|&k| k == level.as_str()).unwrap();
+                        if b[key].len() < PER_LEVEL {
                             b.get_mut(key).unwrap().push(c);
                             let sizes: Vec<String> = b.iter().map(|(k, v)| format!("{k} {}", v.len())).collect();
                             if b.values().map(Vec::len).sum::<usize>() % 50 == 0 {
@@ -156,7 +149,7 @@ mod tests {
         });
         let b = bank.into_inner().unwrap();
         let mut out = String::from("{\n  \"about\": \"Sudoku puzzles (81 characters, . = empty), made by generator.rs sudoku_make_bank. Each has exactly one solution and is graded by the logic it needs. Server only: never sent to the browser.\"");
-        for k in ["easy", "medium", "hard", "expert", "daily"] {
+        for k in ["easy", "medium", "hard", "expert"] {
             out.push_str(&format!(",\n  \"{k}\": [\n"));
             out.push_str(&b[k].iter().map(|p| format!("    \"{p}\"")).collect::<Vec<_>>().join(",\n"));
             out.push_str("\n  ]");

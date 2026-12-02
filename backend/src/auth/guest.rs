@@ -166,19 +166,10 @@ pub async fn merge_into(
     }
     let mut sum = MergeSummary::default();
 
-    // 1. One unfinished game of each kind, and one Daily per day: the account's wins.
+    // 1. One unfinished game of each kind: the account's wins.
     for (table, cond) in ACTIVE {
         sqlx::query(&format!(
             "DELETE FROM {table} WHERE user_id = $1 AND {cond} AND EXISTS (SELECT 1 FROM {table} a WHERE a.user_id = $2 AND {cond})"
-        ))
-        .bind(guest)
-        .bind(account)
-        .execute(&mut **tx)
-        .await?;
-    }
-    for (table, cond) in [("mf_games", "difficulty = 'daily'"), ("g2048_runs", "mode = 'daily'")] {
-        sqlx::query(&format!(
-            "DELETE FROM {table} WHERE user_id = $1 AND {cond} AND day IN (SELECT day FROM {table} WHERE user_id = $2 AND {cond})"
         ))
         .bind(guest)
         .bind(account)

@@ -13,7 +13,7 @@ use crate::character::catalog::Rarity;
 
 const JSON: &str = include_str!("../../../shared/brick_items.json");
 
-/// An Endless or Daily run needs at least this score for a chance at a lucky
+/// An Endless run needs at least this score for a chance at a lucky
 /// drop (a 3-star Campaign clear always gets the chance)...
 pub const DROP_MIN_SCORE: i64 = 10_000;
 /// ...and then drops an item this often.

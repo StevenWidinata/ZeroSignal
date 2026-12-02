@@ -47,6 +47,7 @@ impl Side {
         }
     }
 
+    #[cfg(test)]
     pub fn as_str(self) -> &'static str {
         match self {
             Side::Dark => "dark",
@@ -258,18 +259,6 @@ impl Game {
         Ok(g)
     }
 
-    /// Replays moves from a given position (puzzles start mid-game).
-    pub fn replay_from(cells: Cells, turn: Side, moves: &str) -> Result<Game, &'static str> {
-        let mut g = Game::from_position(cells, turn);
-        for m in moves.split_whitespace() {
-            if g.outcome() != Outcome::Ongoing {
-                return Err("move after the game ended");
-            }
-            g.play_str(m)?;
-        }
-        Ok(g)
-    }
-
     /// Pieces left: (men, kings) of a side.
     pub fn count(&self, side: Side) -> (u32, u32) {
         let s = side.sign();
@@ -333,6 +322,7 @@ fn jump_from(board: &Cells, sq: usize, piece: i8, path: &mut Vec<u8>, caps: &mut
 }
 
 /// Counts leaf positions `depth` plies ahead (for testing the rules).
+#[cfg(test)]
 pub fn perft(g: &Game, depth: u32) -> u64 {
     if depth == 0 {
         return 1;
@@ -352,7 +342,8 @@ pub fn perft(g: &Game, depth: u32) -> u64 {
 }
 
 /// A position as text: 32 chars (b B dark man/king, w W light, . empty) +
-/// " d" or " l" for the side to move. Used by tests and puzzles.
+/// " d" or " l" for the side to move. Used by tests.
+#[cfg(test)]
 pub fn encode(cells: &Cells, turn: Side) -> String {
     let mut s: String = cells
         .iter()
@@ -369,6 +360,7 @@ pub fn encode(cells: &Cells, turn: Side) -> String {
     s
 }
 
+#[cfg(test)]
 pub fn decode(s: &str) -> Option<(Cells, Side)> {
     let (board, side) = s.split_once(' ')?;
     let chars: Vec<char> = board.chars().collect();

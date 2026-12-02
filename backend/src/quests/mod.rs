@@ -29,28 +29,24 @@ pub enum Event {
     /// `cleared`: every pig in the level destroyed.
     AngryBirdRound { score: i64, cleared: bool },
     WhackRound { score: i64, golden_hits: i64 },
-    /// `level`: 1 Beginner, 2 Intermediate/Daily, 3 Expert.
+    /// `level`: 1 Beginner, 2 Intermediate, 3 Expert.
     MinefieldWin { level: i64, hints: i64 },
     /// A finished 2048 game (20+ moves): leaderboard points, biggest tile.
     Game2048 { points: i64, max_tile: i64 },
     MysteryBox,
     /// A finished chess game vs Zero-Bot (`level` 1 Easy … 4 Master) or online (0).
     ChessGame { level: i64, result: GameResult },
-    ChessPuzzleSolved,
     /// A finished checkers game vs Zero-Bot (`level` 1 Easy … 4 Master) or online (0).
     CheckersGame { level: i64, result: GameResult },
-    CheckersPuzzleSolved,
     /// A finished Sonar game vs Zero-Bot (`level` 1 Easy … 4 Master).
     SonarGame { level: i64, result: GameResult },
-    /// Today's Daily Hunt finished in `shots` moves.
-    SonarDaily { shots: i64 },
     /// A finished Sonar Tactics game vs Zero-Bot (sent with `SonarGame`):
     /// ship powers (and Overdrive) used and supply crates opened.
     SonarTactics { result: GameResult, powers: i64, crates: i64 },
     /// A finished Snake Signal run (100+ ticks): score and best combo (1/2/3/5).
     SnakeRun { score: i64, best_combo: i64 },
-    /// A solved Sudoku (`level` 1 Easy … 4 Expert; the Daily counts as 2).
-    SudokuWin { level: i64, daily: bool, hints: i64 },
+    /// A solved Sudoku (`level` 1 Easy … 4 Expert).
+    SudokuWin { level: i64, hints: i64 },
     /// A finished online Memory Match game and the power-ups you used in it.
     MemoryGame { result: GameResult, powers: i64 },
     /// A finished Brick Breaker run (10+ seconds, or a Campaign clear):
@@ -83,13 +79,10 @@ enum Goal {
     Games2048,
     ChessGames,
     ChessWins { min_level: i64 },
-    ChessPuzzle,
     CheckersGames,
     CheckersWins { min_level: i64 },
-    CheckersPuzzle,
     SonarGames,
     SonarWins { min_level: i64 },
-    SonarDaily,
     SonarTacticsWins,
     SonarPowers,
     SonarCrates,
@@ -99,7 +92,6 @@ enum Goal {
     SnakeScore(i64),
     SnakeCombo(i64),
     SudokuWins { min_level: i64 },
-    SudokuDaily,
     MemoryGames,
     MemoryWins,
     MemoryPowers,
@@ -162,15 +154,12 @@ impl QuestDef {
             (Goal::Games2048, Game2048 { .. }) => 1,
             (Goal::ChessGames, ChessGame { .. }) => 1,
             (Goal::ChessWins { min_level }, ChessGame { level, result }) => hit(level >= min_level && result == GameResult::Win),
-            (Goal::ChessPuzzle, ChessPuzzleSolved) => 1,
             (Goal::CheckersGames, CheckersGame { .. }) => 1,
             (Goal::CheckersWins { min_level }, CheckersGame { level, result }) => {
                 hit(level >= min_level && result == GameResult::Win)
             }
-            (Goal::CheckersPuzzle, CheckersPuzzleSolved) => 1,
             (Goal::SonarGames, SonarGame { .. }) => 1,
             (Goal::SonarWins { min_level }, SonarGame { level, result }) => hit(level >= min_level && result == GameResult::Win),
-            (Goal::SonarDaily, SonarDaily { .. }) => 1,
             (Goal::SonarTacticsWins, SonarTactics { result, .. }) => hit(result == GameResult::Win),
             (Goal::SonarPowers, SonarTactics { powers, .. }) => powers.clamp(0, i32::MAX as i64) as i32,
             (Goal::SonarCrates, SonarTactics { crates, .. }) => crates.clamp(0, i32::MAX as i64) as i32,
@@ -180,7 +169,6 @@ impl QuestDef {
             (Goal::SnakeScore(min), SnakeRun { score, .. }) => hit(score >= min),
             (Goal::SnakeCombo(min), SnakeRun { best_combo, .. }) => hit(best_combo >= min),
             (Goal::SudokuWins { min_level }, SudokuWin { level, .. }) => hit(level >= min_level),
-            (Goal::SudokuDaily, SudokuWin { daily, .. }) => hit(daily),
             (Goal::MemoryGames, MemoryGame { .. }) => 1,
             (Goal::MemoryWins, MemoryGame { result, .. }) => hit(result == GameResult::Win),
             (Goal::MemoryPowers, MemoryGame { powers, .. }) => powers.clamp(0, i32::MAX as i64) as i32,
@@ -204,7 +192,7 @@ const fn q(id: &'static str, title: &'static str, goal: Goal, target: i32, coins
 
 use Game::{ConnectFour as CF, TicTacToe as TTT};
 
-pub const POOL: [QuestDef; 52] = [
+pub const POOL: [QuestDef; 48] = [
     q("cf_play_3", "Play 3 Connect Four games vs the AI", Goal::PlayAi(CF), 3, 20, 30),
     q("cf_win_2_medium", "Win 2 Connect Four games vs Medium or harder",
         Goal::WinAi { game: Some(CF), min_level: 2 }, 2, 40, 60),
@@ -234,13 +222,10 @@ pub const POOL: [QuestDef; 52] = [
     q("g2048_play_3", "Play 3 games of 2048", Goal::Games2048, 3, 20, 30),
     q("chess_play_3", "Finish 3 chess games", Goal::ChessGames, 3, 20, 30),
     q("chess_win_medium", "Beat Zero-Bot at chess on Medium or harder", Goal::ChessWins { min_level: 2 }, 1, 40, 60),
-    q("chess_puzzle", "Solve today's chess puzzle", Goal::ChessPuzzle, 1, 30, 40),
     q("checkers_play_3", "Finish 3 checkers games", Goal::CheckersGames, 3, 20, 30),
     q("checkers_win_medium", "Beat Zero-Bot at checkers on Medium or harder", Goal::CheckersWins { min_level: 2 }, 1, 40, 60),
-    q("checkers_puzzle", "Solve today's checkers puzzle", Goal::CheckersPuzzle, 1, 30, 40),
     q("sonar_play_3", "Finish 3 Sonar games vs Zero-Bot", Goal::SonarGames, 3, 20, 30),
     q("sonar_win_medium", "Beat Zero-Bot at Sonar on Medium or harder", Goal::SonarWins { min_level: 2 }, 1, 40, 60),
-    q("sonar_daily", "Finish today's Sonar Daily Hunt", Goal::SonarDaily, 1, 30, 40),
     q("sonar_tactics_win", "Win a Sonar Tactics game vs Zero-Bot", Goal::SonarTacticsWins, 1, 40, 60),
     q("sonar_powers_6", "Use 6 ship powers in Sonar Tactics", Goal::SonarPowers, 6, 30, 40),
     q("sonar_crates_2", "Open 2 supply crates in Sonar Tactics", Goal::SonarCrates, 2, 30, 40),
@@ -251,7 +236,6 @@ pub const POOL: [QuestDef; 52] = [
     q("snake_combo_5", "Reach a ×5 combo in Snake Signal", Goal::SnakeCombo(5), 1, 30, 40),
     q("sudoku_solve_2", "Solve 2 Sudoku puzzles", Goal::SudokuWins { min_level: 1 }, 2, 20, 30),
     q("sudoku_solve_hard", "Solve a Hard or Expert Sudoku", Goal::SudokuWins { min_level: 3 }, 1, 40, 60),
-    q("sudoku_daily", "Solve today's Sudoku Daily", Goal::SudokuDaily, 1, 30, 40),
     q("memory_play_2", "Finish 2 Memory Match games online", Goal::MemoryGames, 2, 20, 30),
     q("memory_win", "Win a Memory Match game online", Goal::MemoryWins, 1, 40, 60),
     q("memory_powers_3", "Use 3 power-ups in Memory Match Chaos", Goal::MemoryPowers, 3, 30, 40),
@@ -386,14 +370,12 @@ mod tests {
 
     #[test]
     fn sudoku_quests() {
-        let win = |level, daily| Event::SudokuWin { level, daily, hints: 0 };
-        assert_eq!(quest("sudoku_solve_2").progress(&win(1, false)), 1);
-        assert_eq!(quest("sudoku_solve_2").progress(&win(2, true)), 1);
-        assert_eq!(quest("sudoku_solve_hard").progress(&win(2, false)), 0);
-        assert_eq!(quest("sudoku_solve_hard").progress(&win(4, false)), 1);
-        assert_eq!(quest("sudoku_daily").progress(&win(4, false)), 0);
-        assert_eq!(quest("sudoku_daily").progress(&win(2, true)), 1);
-        assert_eq!(quest("mf_clear_2").progress(&win(4, false)), 0);
+        let win = |level| Event::SudokuWin { level, hints: 0 };
+        assert_eq!(quest("sudoku_solve_2").progress(&win(1)), 1);
+        assert_eq!(quest("sudoku_solve_2").progress(&win(2)), 1);
+        assert_eq!(quest("sudoku_solve_hard").progress(&win(2)), 0);
+        assert_eq!(quest("sudoku_solve_hard").progress(&win(4)), 1);
+        assert_eq!(quest("mf_clear_2").progress(&win(4)), 0);
     }
 
     #[test]
@@ -403,8 +385,6 @@ mod tests {
         assert_eq!(quest("chess_win_medium").progress(&game(1, GameResult::Win)), 0);
         assert_eq!(quest("chess_win_medium").progress(&game(3, GameResult::Win)), 1);
         assert_eq!(quest("chess_win_medium").progress(&game(4, GameResult::Draw)), 0);
-        assert_eq!(quest("chess_puzzle").progress(&Event::ChessPuzzleSolved), 1);
-        assert_eq!(quest("chess_puzzle").progress(&game(4, GameResult::Win)), 0);
     }
 
     #[test]
@@ -413,7 +393,6 @@ mod tests {
         assert_eq!(quest("sonar_play_3").progress(&game(1, GameResult::Loss)), 1);
         assert_eq!(quest("sonar_win_medium").progress(&game(2, GameResult::Win)), 1);
         assert_eq!(quest("sonar_win_medium").progress(&game(1, GameResult::Win)), 0);
-        assert_eq!(quest("sonar_daily").progress(&Event::SonarDaily { shots: 40 }), 1);
         let tactics = |result, powers, crates| Event::SonarTactics { result, powers, crates };
         assert_eq!(quest("sonar_tactics_win").progress(&tactics(GameResult::Win, 0, 0)), 1);
         assert_eq!(quest("sonar_tactics_win").progress(&tactics(GameResult::Loss, 9, 3)), 0);
@@ -421,7 +400,6 @@ mod tests {
         assert_eq!(quest("sonar_crates_2").progress(&tactics(GameResult::Win, 2, 1)), 1);
         // Tactics games still count as Sonar games.
         assert_eq!(quest("sonar_play_3").progress(&tactics(GameResult::Win, 2, 1)), 0);
-        assert_eq!(quest("sonar_daily").progress(&game(4, GameResult::Win)), 0);
     }
 
     #[test]
@@ -466,8 +444,6 @@ mod tests {
         assert_eq!(quest("checkers_win_medium").progress(&game(1, GameResult::Win)), 0);
         assert_eq!(quest("checkers_win_medium").progress(&game(2, GameResult::Win)), 1);
         assert_eq!(quest("checkers_win_medium").progress(&game(3, GameResult::Draw)), 0);
-        assert_eq!(quest("checkers_puzzle").progress(&Event::CheckersPuzzleSolved), 1);
-        assert_eq!(quest("checkers_puzzle").progress(&Event::ChessPuzzleSolved), 0);
     }
 
     #[test]

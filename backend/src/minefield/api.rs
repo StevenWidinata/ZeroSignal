@@ -3,7 +3,7 @@
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::{DateTime, Datelike, Utc};
+use chrono::{DateTime, Utc};
 use rand::seq::SliceRandom;
 use rand::Rng as _;
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,6 @@ use uuid::Uuid;
 
 use super::board::{self, Board, Difficulty};
 use crate::auth::jwt::AuthUser;
-use crate::daily;
 use crate::economy::{self, Granted, Reward};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -40,16 +39,15 @@ pub fn reward(d: Difficulty, won: bool, rng: &mut impl rand::Rng) -> Reward {
         Difficulty::Beginner => (5, 1, 0.02),
         Difficulty::Intermediate => (20, 2, 0.08),
         Difficulty::Expert => (60, 4, 0.25),
-        Difficulty::Daily => (25, 2, 0.10),
     };
     Reward { coins, tokens: economy::roll_token(chance, rng), xp: 20 * mult }
 }
 
-/// Quest level: 1 Beginner, 2 Intermediate/Daily, 3 Expert.
+/// Quest level: 1 Beginner, 2 Intermediate, 3 Expert.
 fn quest_level(d: Difficulty) -> i64 {
     match d {
         Difficulty::Beginner => 1,
-        Difficulty::Intermediate | Difficulty::Daily => 2,
+        Difficulty::Intermediate => 2,
         Difficulty::Expert => 3,
     }
 }
@@ -213,41 +211,6 @@ pub async fn create(
     let d = Difficulty::parse(&req.difficulty).ok_or_else(|| AppError::Validation("unknown difficulty".into()))?;
     let s = d.spec();
     let mut tx = state.pool.begin().await?;
-
-    if d == Difficulty::Daily {
-        let today = daily::wib_date(Utc::now());
-        let existing: Option<Row> = sqlx::query_as(&format!(
-            "SELECT {COLUMNS} FROM mf_games WHERE user_id = $1 AND difficulty = 'daily' AND day = $2 FOR UPDATE"
-        ))
-        .bind(user.user_id)
-        .bind(today)
-        .fetch_optional(&mut *tx)
-        .await?;
-        if let Some(row) = existing {
-            if row.finished() {
-                return Err(AppError::Conflict("you already played today's Daily board".into()));
-            }
-            return Ok(Json(view(&row, None)?));
-        }
-        // Same board and same opening for everyone; the clock starts now.
-        let start = board::daily_start(d);
-        let b = make_board(board::daily_seed(today.year(), today.month(), today.day()), d, start).await?;
-        let mut open = vec![false; b.len()];
-        b.flood(start, &mut open);
-        let row: Row = sqlx::query_as(&format!(
-            r#"INSERT INTO mf_games (user_id, difficulty, status, day, mines, opened, three_bv, started_at)
-               VALUES ($1, 'daily', 'playing', $2, $3, $4, $5, now()) RETURNING {COLUMNS}"#
-        ))
-        .bind(user.user_id)
-        .bind(today)
-        .bind(to_bytes(&b.mines))
-        .bind(to_bytes(&open))
-        .bind(b.three_bv() as i32)
-        .fetch_one(&mut *tx)
-        .await?;
-        tx.commit().await?;
-        return Ok(Json(view(&row, None)?));
-    }
 
     let row: Row = sqlx::query_as(&format!(
         "INSERT INTO mf_games (user_id, difficulty, opened) VALUES ($1, $2, $3) RETURNING {COLUMNS}"
@@ -508,16 +471,12 @@ async fn commit(tx: Transaction<'_, Postgres>, res: AppResult<Json<GameView>>) -
     Ok(v)
 }
 
-/// Best score on this difficulty's board (Daily: today only).
+/// Best score on this difficulty's board.
 async fn best_score(tx: &mut Transaction<'_, Postgres>, user_id: Uuid, d: Difficulty) -> AppResult<i32> {
-    let since = if d == Difficulty::Daily { daily::today_start(Utc::now()) } else { DateTime::<Utc>::UNIX_EPOCH };
-    Ok(sqlx::query_scalar(
-        "SELECT COALESCE(MAX(score), 0) FROM scores WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4",
-    )
+    Ok(sqlx::query_scalar("SELECT COALESCE(MAX(score), 0) FROM scores WHERE user_id = $1 AND game_id = $2 AND level = $3")
     .bind(user_id)
     .bind(GAME_ID)
     .bind(d.board_id())
-    .bind(since)
     .fetch_one(&mut **tx)
     .await?)
 }
@@ -536,7 +495,6 @@ mod tests {
         let e = reward(Difficulty::Expert, true, &mut r);
         assert_eq!((b.coins, b.xp), (5, 20));
         assert_eq!((e.coins, e.xp), (60, 80));
-        assert_eq!(reward(Difficulty::Daily, true, &mut r).coins, 25);
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 use axum::extract::{Path, State};
 use axum::Json;
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 use rand::Rng as _;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -10,7 +10,6 @@ use uuid::Uuid;
 use super::engine::{self, Mode, ReplayError, Summary, Tap};
 use super::items::{self, Kind as ItemKind};
 use crate::auth::jwt::AuthUser;
-use crate::daily;
 use crate::economy::{self, Granted};
 use crate::error::{AppError, AppResult};
 use crate::quests;
@@ -57,23 +56,7 @@ pub async fn start(
     if req.grid != 3 && req.grid != 4 {
         return Err(AppError::Validation("grid must be 3 or 4".into()));
     }
-    // The Daily Challenge is the same 3x3 board for everyone, one try a day.
-    let (seed, grid, day) = if mode == Mode::Daily {
-        let d = daily::wib_date(Utc::now());
-        let played: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM wam_runs WHERE user_id = $1 AND mode = 'daily' AND day = $2)",
-        )
-        .bind(user.user_id)
-        .bind(d)
-        .fetch_one(&state.pool)
-        .await?;
-        if played {
-            return Err(AppError::Conflict("you already played today's Daily. Come back tomorrow!".into()));
-        }
-        (engine::daily_seed(d.year(), d.month(), d.day()), 3, Some(d))
-    } else {
-        (rand::thread_rng().gen::<u32>(), req.grid, None)
-    };
+    let (seed, grid) = (rand::thread_rng().gen::<u32>(), req.grid);
 
     let cat = items::items();
     let owned = owned_keys(&state.pool, user.user_id).await?;
@@ -87,7 +70,7 @@ pub async fn start(
     }
 
     let run_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO wam_runs (user_id, mode, grid, seed, hammer, theme, day) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+        "INSERT INTO wam_runs (user_id, mode, grid, seed, hammer, theme) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
     )
     .bind(user.user_id)
     .bind(mode.as_str())
@@ -95,15 +78,8 @@ pub async fn start(
     .bind(i64::from(seed))
     .bind(&hammer)
     .bind(&theme)
-    .bind(day)
     .fetch_one(&state.pool)
-    .await
-    .map_err(|e| match &e {
-        sqlx::Error::Database(d) if d.is_unique_violation() => {
-            AppError::Conflict("you already played today's Daily. Come back tomorrow!".into())
-        }
-        _ => AppError::from(e),
-    })?;
+    .await?;
 
     Ok(Json(StartResponse { run_id, seed, mode, grid }))
 }
@@ -118,7 +94,7 @@ pub struct FinishRequest {
 pub struct FinishResponse {
     pub mode: Mode,
     pub summary: Summary,
-    /// Best score in this mode before the run (today only for Daily).
+    /// Best score in this mode before the run.
     pub previous_best: i32,
     pub new_best: bool,
     pub rewards: Granted,
@@ -230,25 +206,19 @@ pub async fn finish(
     Ok(Json(FinishResponse { mode, summary, previous_best, new_best: score > previous_best, rewards, drop }))
 }
 
-/// Best score in a mode's leaderboard (Daily: today only).
+/// Best score in a mode's leaderboard.
 async fn mode_best(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user_id: Uuid,
     mode: Mode,
 ) -> AppResult<i32> {
-    let since = if mode == Mode::Daily {
-        daily::today_start(Utc::now())
-    } else {
-        chrono::DateTime::<Utc>::UNIX_EPOCH
-    };
     Ok(sqlx::query_scalar(
         r#"SELECT COALESCE(MAX(score), 0) FROM scores
-           WHERE user_id = $1 AND game_id = $2 AND level = $3 AND created_at >= $4"#,
+           WHERE user_id = $1 AND game_id = $2 AND level = $3"#,
     )
     .bind(user_id)
     .bind(GAME_ID)
     .bind(mode.board_id())
-    .bind(since)
     .fetch_one(&mut **tx)
     .await?)
 }

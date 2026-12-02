@@ -4,7 +4,7 @@ import { Game, replay, type Dir, type Mode, type Size, type Turn } from "./engin
 
 describe("snake signal engine", () => {
   it("replays the shared vectors exactly like the server", () => {
-    expect(vectors.runs.length).toBeGreaterThanOrEqual(6);
+    expect(vectors.runs.length).toBeGreaterThanOrEqual(5);
     for (const run of vectors.runs) {
       const turns = run.turns.map(([t, d]) => [t, d as Dir] as Turn);
       expect(replay(run.seed, run.mode as Mode, run.size as Size, turns)).toEqual(run.summary);
