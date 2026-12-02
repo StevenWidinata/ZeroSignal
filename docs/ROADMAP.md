@@ -296,9 +296,9 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
 - **F. Game Kit** (`feat/game-kit`, done): `docs/GAME_KIT.md` rules so every game
   feels the same; shared ModeSelect / ResultsPanel / GameHeader used by all
   games; "Coming soon" cards and a /roadmap page.
-- **Planned games:** Pixel Picross, Block Drop, Pong Online, Reversi,
-  Dots & Boxes (Sonar, Snake Signal, Checkers, Sudoku, Memory Match, Brick
-  Breaker and Signal Flap are live). All follow the Game Kit.
+- **Planned games:** Pixel Picross, Block Drop, Reversi, Dots & Boxes
+  (Sonar, Snake Signal, Checkers, Sudoku, Memory Match, Brick Breaker,
+  Signal Flap and Echo Rally are live). All follow the Game Kit.
 - **Ideas (build when the owner picks):** Live Arcade Lobby, Community Boss
   Raid, Ghost races, Pet that grows, Glitch Hour, Free seasons, Crews, Share
   cards, Chiptune Jukebox, Weekend tournaments.
@@ -528,6 +528,27 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
   achievements (72 -> 76: Clear Signal / Signal Pilot, Long Range, Bar
   Hoarder, Daily Flyer), Stats card, share card, Today's Dailies entry,
   rebindable keys.
+
+### Echo Rally (`feat/echo-rally`; agreed 2026-11-28, done 2026-12-02)
+- **Replaces Pong Online (owner picked):** against Zero-Bot (4 levels) or a
+  friend online; no shared keyboard and no Daily. First to 5, 7 or 11; online
+  rooms are also best of 1, 3 or 5.
+- **Rules:** the hit spot sets the angle (classic, no spin), the ball speeds up
+  every return and resets each point. Classic, or Chaos with a kit of 3 of 10
+  powers, each fired once per match (5 free, 5 bought: Curve, Freeze,
+  Multi-ball, Ghost, Fog). Zero-Bot uses powers more on higher levels.
+- **Fair play:** fixed 60 ticks/s, integer-only engine and bot copied line for
+  line in Rust and TS with shared vectors; the server replays every bot match
+  from its seed and the player's inputs. Leaving a match pays nothing.
+- **Online:** direct WebRTC link (STUN only), signalling over the rooms
+  long-poll, the host's browser runs the match and both players report the
+  score; a dropped player has 30 s to come back before a forfeit.
+- **Board:** one running-total vs Zero-Bot board, (level x target) points per
+  win, with weekly prizes. Rewards like Checkers plus a 20% lucky drop on Hard
+  and Master wins. 24 cosmetics (8 paddles, balls, courts; half free).
+- **Extras:** 3 quests (49 -> 52: Rally Starter, Long Rally, Power Play), 4
+  achievements (76 -> 80: Rally Master, Endless Echo, Shutout, Chaos
+  Conductor), Stats card, rebindable keys and phone buttons.
 
 ### Sonar powers everywhere (`feat/sonar-powers-everywhere`, `feat/sonar-daily-powers`; agreed and done 2026-11-22)
 - Owner found Sonar boring with only pings (the menu opened on Classic and the

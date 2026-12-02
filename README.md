@@ -43,7 +43,8 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 | Memory Match | Live        | Online only: take turns flipping pairs with a friend on 4×4, 4×6 or 6×6; Chaos mode adds 10 confusing power-ups (bring 3) |
 | Brick Breaker | Live       | A 24-level Campaign in 2 worlds (stars = lives left), Endless waves and a Daily; tough, steel, explosive and moving bricks; 6 drops; 32 cosmetics; the server replays every paddle move |
 | Signal Flap  | Live        | One button: fly a signal drone through the gaps in antenna towers, picking up signal bars; gaps narrow, speed up and slide the farther you go; Endless and a Daily; 24 cosmetics; the server replays every flap |
-| 3 more       | Coming soon | Pixel Picross, Block Drop, Pong Online (see `/roadmap`) |
+| Echo Rally   | Live        | Paddles and a ball against Zero-Bot (4 levels) or a friend online over a direct browser link; first to 5, 7 or 11; Classic or Chaos with a kit of 3 of 10 powers; 24 cosmetics; the server replays every match against the bot |
+| 2 more       | Coming soon | Pixel Picross, Block Drop (see `/roadmap`) |
 
 ## Features
 
@@ -57,10 +58,10 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 - The Hub shows **4 games per row** (2 on tablets, 1 on phones), and every page has the same big, labelled **← Back** button at the top left.
 - **Settings** open full-screen over whatever you're doing (a game keeps running underneath; Esc or ✕ closes). A sidebar lists the sections (Appearance · Sound · Gameplay · Controls · Privacy · Account), each setting is one row with a short explanation and its switch or picker on the right, a **search box** finds any setting (press /), each section has its own **Reset this section**, and Appearance shows a **live preview** of your theme, text size and contrast. On phones the section list comes first and you tap into a section. Registered players' settings (and theme) are **saved to the account** and follow them to every device (the account's copy wins on login); guests' stay in the browser.
   - **Display:** high contrast (plain black/white, bright borders), readable font (replaces the pixel font), fullscreen, FPS counter, light graphics, colorblind-friendly, reduced motion (also follows your device setting), screen shake, text size S/M/L/XL.
-  - **Controls:** shortcut keys on every page (**M** mute everything, **F** fullscreen, **Esc** close a window / pause Whack-a-Mole, Snake Signal, Brick Breaker or Signal Flap; a game that uses the same key keeps it), with a switch to turn them off, and **every game's keys can be changed**: click ✕ to remove a key or **+ Key** and press a new one (up to 4 per action), with a warning when two actions share a key and a **Reset keys** button per game. Changed keys are part of the synced settings. Connect Four (1–7 drop in a column) and Tic-Tac-Toe (numpad layout, 7 8 9 = top row) can be played by keyboard too.
+  - **Controls:** shortcut keys on every page (**M** mute everything, **F** fullscreen, **Esc** close a window / pause Whack-a-Mole, Snake Signal, Brick Breaker, Signal Flap or Echo Rally; a game that uses the same key keeps it), with a switch to turn them off, and **every game's keys can be changed**: click ✕ to remove a key or **+ Key** and press a new one (up to 4 per action), with a warning when two actions share a key and a **Reset keys** button per game. Changed keys are part of the synced settings. Connect Four (1–7 drop in a column) and Tic-Tac-Toe (numpad layout, 7 8 9 = top row) can be played by keyboard too.
   - **Sound and music:** on/off and volume for each, plus a separate **menu sounds** volume for button clicks.
   - **Privacy:** **hide me on leaderboards** (you still earn everything, but get no weekly prizes) and **private profile** (your page shows only your name). **Pop-ups:** switch off the daily-login pop-up (claim from the 🎁 button on the Hub instead), the level-up pop-up and the reward toasts separately.
-  - **Gameplay:** turn timer, **ask before leaving a round** (warns before closing the tab or opening another page mid-round in Whack-a-Mole, Snake Signal, Brick Breaker, Signal Flap, Sling Squad and Minefield), vibration on phones.
+  - **Gameplay:** turn timer, **ask before leaving a round** (warns before closing the tab or opening another page mid-round in Whack-a-Mole, Snake Signal, Brick Breaker, Signal Flap, Echo Rally, Sling Squad and Minefield), vibration on phones.
   - **Help:** reset tutorials so every "how to play" shows again.
   - **Account** (registered players): change username (free, once every 30 days), email and password (both need your current password), and **delete account**: you're signed out and hidden at once, and the account is deleted for good after 7 days unless you log in again before then.
 - **Stats page** (`/stats`): your level, coins earned and spent, tokens, login streak, quests and achievements, plus a card per game: AI series win rates per level, best and average scores per mode or size, Minefield and Sudoku best times, Whack-a-Mole best combo and FEVER rounds, 2048 biggest tile and games that reached 2048. Only server-verified results count.
@@ -179,6 +180,24 @@ More:
 - **Looks:** 8 drones, 8 trails and 8 skies, half free (paid: 350-1,200 coins).
 - **Extras:** a share card for the Daily, a Today's Dailies entry, a Stats card (runs, gaps, bars, most gaps in a run, Dailies played), 3 quests and 4 achievements with titles.
 
+## Echo Rally
+
+Paddles and a ball on a neon court, side to side, with Ping as the referee calling the points. Hit the ball with the middle of your paddle to send it straight, near the edge for a steep angle (up to 60°); every return makes it a little faster, and it slows down again after each point. Two ways to play:
+
+- **vs Zero-Bot:** 4 levels (Easy, Medium, Hard, Master). The bot reacts, misjudges fast balls and aims like a player; on higher levels it reads the court better and times its powers.
+- **A friend online:** make a room and share the link. The two browsers connect directly to each other (WebRTC; the server only passes the connection messages), the host's browser runs the match and both sides report the result. Best of 1, 3 or 5. If one player drops out the match pauses, and they have 30 s to come back before it counts as a forfeit.
+
+More:
+
+- **Target:** first to 5, 7 or 11.
+- **Classic or Chaos:** in Chaos each side brings a kit of 3 different powers and fires each one once per match. 10 powers: Grow, Shrink, Smash, Shield and Echo are free; Curve (300), Freeze (350), Multi-ball (400), Ghost (450) and Fog (500 coins) are bought in the shop. Zero-Bot brings powers too, more of them on higher levels.
+- **Controls:** move with the mouse, a finger on the court, or Up/Down (W/S); fire powers with 1, 2 and 3 or the buttons under the court; Esc/P pauses vs Zero-Bot (all rebindable). Phones get up/down buttons and ask you to turn sideways.
+- **Fair play:** the game runs at 60 ticks/s with integer math only, line for line the same in Rust and TypeScript (`shared/rally_rules.json`, checked by `shared/rally_vectors.json`). Against Zero-Bot the browser sends only your paddle moves and power presses; the server replays the whole match against the same bot from its seed. Leaving a match counts as a loss and pays nothing.
+- **Board:** one vs Zero-Bot board, a running total: a win adds (bot level x points to win) to it, from 1x on Easy to 4x on Master. It pays weekly prizes. Online wins go on the online rooms leaderboard.
+- **Rewards:** vs Zero-Bot like Checkers: 8 / 20 / 40 / 90 coins for a win by level, a chance at a token, XP for every match, and a 20% lucky drop of a cosmetic you don't own on Hard and Master wins. Online matches pay XP like the other rooms.
+- **Looks:** 8 paddles, 8 balls and 8 courts, half free (paid: 300-900 coins).
+- **Extras:** a Stats card (matches and wins vs Zero-Bot per level, longest rally, online series won), 3 quests and 4 achievements with titles.
+
 ## Sling Squad
 
 A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), **Boomer** (explode), **Eggbert** (egg drop), **Tank** (heavy) and **Trio** (splits in three), against purple one-eyed **gobbos** hiding in wood, stone and ice forts. (It was called "Angry Bird" before; migration 0019 renamed its id and birds in saved scores, and old links redirect.)
@@ -274,7 +293,7 @@ A pop-up offers the reward when you open the site. Claim once per day (days star
 
 ### Daily quests
 
-Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar results (vs Zero-Bot, the Daily puzzle and the Daily Hunt), Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, and mystery boxes. Local 2-player games don't count.
+Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar results (vs Zero-Bot, the Daily puzzle and the Daily Hunt), Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, and mystery boxes. Local 2-player games don't count.
 
 - Press **Claim** on a finished quest to get its coins + XP. Claiming all 3 pays a bonus **1 token**.
 - **Reroll:** once per day, swap one unfinished quest for a new random one.
@@ -324,10 +343,13 @@ Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on
 | Lift Off: play 3 Signal Flap runs | 20 | 30 |
 | Bar Collector: pick up 30 signal bars in Signal Flap | 30 | 40 |
 | Long Flight: pass 25 gaps in one Signal Flap run | 40 | 60 |
+| Rally Starter: play 3 Echo Rally matches | 20 | 30 |
+| Long Rally: reach a 15-return rally in Echo Rally | 40 | 60 |
+| Power Play: fire 5 powers in Echo Rally | 30 | 40 |
 
 ## Achievements
 
-The `/achievements` page lists 76 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
+The `/achievements` page lists 80 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
 
 | Achievement | Coins | Title |
 |-------------|-------|-------|
@@ -395,6 +417,10 @@ The `/achievements` page lists 76 one-time achievements with progress bars; lock
 | Pass 100 gaps in one Signal Flap run | 300 | Long Range |
 | Pick up 1,000 signal bars in Signal Flap | 200 | Bar Hoarder |
 | Play 7 Signal Flap Dailies | 150 | Daily Flyer |
+| Beat Master Zero-Bot in Echo Rally | 300 | Rally Master |
+| Keep a 30-return rally going against Zero-Bot in Echo Rally | 150 | Endless Echo |
+| Beat Zero-Bot to 7 or 11 in Echo Rally without losing a point | 200 | Shutout |
+| Win 10 Echo Rally Chaos matches against Zero-Bot | 200 | Chaos Conductor |
 
 ### Title looks
 
@@ -544,7 +570,7 @@ zero_signal/
 │       ├── daily.rs            # WIB (UTC+7) day boundary for everything daily
 │       ├── daily_login.rs      # 7-day login streak reward
 │       ├── quests/             # daily quest pool, progress hooks, claim/reroll API
-│       ├── achievements.rs     # 76 achievements, live progress, claim + titles
+│       ├── achievements.rs     # 80 achievements, live progress, claim + titles
 │       ├── chess/              # rules (cozy-chess), Zero-Bot AI, games API, items, daily puzzles
 │       ├── sonar/              # rules + Tactics, Zero-Bot (probability map, pings, powers), games API, Workshop, Campaign, Daily Hunt, items
 │       ├── character/          # item catalog, outfits, presets, shop, profiles
@@ -555,6 +581,7 @@ zero_signal/
 │       ├── memory/             # Memory Match rules (turns, 10 Chaos powers, per-player view), power locker, game records
 │       ├── brick_breaker/      # fixed-tick engine (= frontend engine.ts), 24 levels, wave generator, runs API, Campaign stars, items
 │       ├── signal_flap/        # fixed-tick engine (= frontend engine.ts), seeded tower course, runs API, items
+│       ├── echo_rally/         # fixed-tick engine + Zero-Bot (= frontend engine.ts, bot.ts), match replay API, items
 │       ├── game_2048/          # board, seeded tile drops, undo, move replay scorer, runs API
 │       ├── connect_four/       # rules (bitboard), AI, skins/spins, match API
 │       └── physics/            # rapier2d authoritative simulation
@@ -589,7 +616,7 @@ zero_signal/
 | GET  | `/api/me/quests` | today's 3 quests, progress, reroll and bonus status (auth) |
 | POST | `/api/me/quests/:slot/claim` | claim a finished quest; the 3rd claim adds the bonus token (auth) |
 | POST | `/api/me/quests/:slot/reroll` | swap one unfinished quest, once per day (auth) |
-| GET  | `/api/me/achievements` | all 76 achievements with live progress (auth) |
+| GET  | `/api/me/achievements` | all 80 achievements with live progress (auth) |
 | POST | `/api/me/achievements/:id/claim` | claim an unlocked achievement: coins + XP + title (auth) |
 | GET  | `/api/me/character` | outfit, owned items, presets, wallet (auth) |
 | PUT  | `/api/me/character/loadout` | wear an outfit (server checks ownership) (auth) |
@@ -638,6 +665,10 @@ zero_signal/
 | POST | `/api/games/signal-flap/runs/:id/finish` | `{flaps: [tick, ...], quit_at?}` the server replays the run and pays out (auth) |
 | GET  | `/api/games/signal-flap/collection` | drones, trails and skies with prices and what you own (auth) |
 | POST | `/api/games/signal-flap/buy` | `{kind, id}` buy a cosmetic with coins (auth) |
+| POST | `/api/games/echo-rally/matches` | `{target, level, mode, kit?, paddle?, ball?, court?}` start a match vs Zero-Bot; returns `match_id`, `seed`, your kit and the bot's (auth) |
+| POST | `/api/games/echo-rally/matches/:id/finish` | `{inputs: [[tick, value], ...], quit_at?}` the server replays the match against the bot and pays out (auth) |
+| GET  | `/api/games/echo-rally/collection` | powers, paddles, balls and courts with prices and what you own (auth) |
+| POST | `/api/games/echo-rally/buy` | `{kind, id}` buy a power or a cosmetic with coins (auth) |
 | POST | `/api/games/2048/runs` | `{mode}` start a game; returns `run_id`, `seed`, `size`, `undos` (Daily: continues today's if open) (auth) |
 | GET  | `/api/games/2048/runs/active` | your unfinished game with its saved moves, or null (auth) |
 | POST | `/api/games/2048/runs/:id/save` | `{moves}` save progress; must extend the saved moves (auth) |

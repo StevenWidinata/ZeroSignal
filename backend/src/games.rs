@@ -119,6 +119,14 @@ pub const GAMES: &[GameInfo] = &[
         // Endless only (not the Daily board).
         prize_boards: &[1],
     },
+    GameInfo {
+        id: "echo-rally",
+        title: "Echo Rally",
+        status: GameStatus::Live,
+        ranking: Ranking::Total,
+        // The one vs Zero-Bot board (running total of points).
+        prize_boards: &[1],
+    },
     // Planned (docs/ROADMAP.md, docs/GAME_KIT.md): shown as "Coming soon".
     GameInfo {
         id: "memory-match",
@@ -149,13 +157,6 @@ pub const GAMES: &[GameInfo] = &[
         ranking: Ranking::Best,
         // Easy, Medium, Hard, Expert (not the Daily board).
         prize_boards: &[1, 2, 3, 4],
-    },
-    GameInfo {
-        id: "echo-rally",
-        title: "Echo Rally",
-        status: GameStatus::ComingSoon,
-        ranking: Ranking::Total,
-        prize_boards: &[],
     },
     GameInfo {
         id: "sonar",
@@ -216,6 +217,7 @@ mod tests {
         assert!(require("memory-match").is_ok());
         assert!(require("brick-breaker").is_ok());
         assert!(require("signal-flap").is_ok());
+        assert!(require("echo-rally").is_ok());
         assert!(require("../etc").is_err());
         assert!(require("").is_err());
     }
