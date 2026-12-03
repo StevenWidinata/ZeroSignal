@@ -62,7 +62,6 @@ pub enum Event {
     /// A solved Pixel Picross puzzle (campaign or random) and its mistakes.
     PicrossSolve { mistakes: i64 },
     /// A finished online Pixel Picross race.
-    #[allow(dead_code)] // sent by the race (step 4)
     PicrossRace { won: bool },
 }
 

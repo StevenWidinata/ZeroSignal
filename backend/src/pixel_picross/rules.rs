@@ -39,7 +39,6 @@ impl Grid {
         self.cells.iter().map(|&c| if c { '1' } else { '0' }).collect()
     }
 
-    #[allow(dead_code)] // the race (step 4)
     pub fn parse(n: usize, code: &str) -> Option<Self> {
         if code.len() != n * n {
             return None;
@@ -102,7 +101,7 @@ pub fn clues(g: &Grid) -> Clues {
 /// A line is done when its painted cells match its clue exactly. Painted
 /// cells are always correct (wrong fills turn into an X), so a match means
 /// every cell of the line is painted.
-#[allow(dead_code)] // the race (step 4)
+#[allow(dead_code)] // only the browser's copy runs it; the vectors keep the two in step
 pub fn line_done(painted: &[bool], clue: &[u8]) -> bool {
     runs(painted) == clue
 }

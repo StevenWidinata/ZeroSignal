@@ -19,6 +19,7 @@ use super::items::{self, items, Kind};
 use super::pictures::book;
 use super::rules::{self, clues, parse_log, replay, Clues, Grid, ReplayError, MISTAKE_PENALTY_MS};
 use crate::auth::jwt::AuthUser;
+use crate::online::picross as race;
 use crate::character::catalog::Rarity;
 use crate::economy::{self, Granted, Reward};
 use crate::error::{AppError, AppResult};
@@ -627,6 +628,20 @@ pub struct Collection {
     pub boards: Vec<ItemView>,
     pub fills: Vec<ItemView>,
     pub marks: Vec<ItemView>,
+    /// Race powers (Chaos rooms).
+    pub powers: Vec<ItemView>,
+}
+
+/// Every power in a race kit is free or bought by `user_id`.
+pub async fn check_owned_powers(ex: impl sqlx::PgExecutor<'_>, user_id: Uuid, kit: &[race::Power]) -> AppResult<()> {
+    let owned = owned_keys(ex, user_id).await?;
+    for p in kit {
+        if !race::powers().owns(p.id(), &owned) {
+            let name = race::powers().find(p.id()).map_or(p.id(), |i| i.name.as_str());
+            return Err(AppError::Validation(format!("you don't own {name} yet")));
+        }
+    }
+    Ok(())
 }
 
 async fn collection_of(state: &AppState, user_id: Uuid) -> AppResult<Collection> {
@@ -638,7 +653,12 @@ async fn collection_of(state: &AppState, user_id: Uuid) -> AppResult<Collection>
             .map(|i| ItemView { id: i.id.clone(), name: i.name.clone(), rarity: i.rarity, price: i.price, owned: cat.owns(k, &i.id, &owned) })
             .collect()
     };
-    Ok(Collection { boards: list(Kind::Board), fills: list(Kind::Fill), marks: list(Kind::Mark) })
+    let powers = race::powers()
+        .powers
+        .iter()
+        .map(|p| ItemView { id: p.id.clone(), name: p.name.clone(), rarity: p.rarity, price: p.price, owned: race::powers().owns(&p.id, &owned) })
+        .collect();
+    Ok(Collection { boards: list(Kind::Board), fills: list(Kind::Fill), marks: list(Kind::Mark), powers })
 }
 
 /// `GET /api/games/pixel-picross/collection`
@@ -649,17 +669,22 @@ pub async fn collection(State(state): State<AppState>, user: AuthUser) -> AppRes
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BuyRequest {
-    /// board, fill or mark.
+    /// board, fill, mark or power.
     pub kind: String,
     pub id: String,
 }
 
 /// `POST /api/games/pixel-picross/buy`
 pub async fn buy(State(state): State<AppState>, user: AuthUser, Json(req): Json<BuyRequest>) -> AppResult<Json<Collection>> {
-    let kind = Kind::parse(&req.kind).ok_or_else(|| AppError::Validation("kind must be board, fill or mark".into()))?;
-    let it = items().find(kind, &req.id).ok_or_else(|| AppError::Validation(format!("unknown {}: {}", kind.prefix(), req.id)))?;
-    let price = it.price.ok_or_else(|| AppError::Validation(format!("{} is already free", it.name)))?;
-    let key = items::key(kind, &it.id);
+    let (name, price, key) = if req.kind == "power" {
+        let p = race::powers().find(&req.id).ok_or_else(|| AppError::Validation(format!("unknown power: {}", req.id)))?;
+        (p.name.clone(), p.price, race::power_key(&p.id))
+    } else {
+        let kind = Kind::parse(&req.kind).ok_or_else(|| AppError::Validation("kind must be board, fill, mark or power".into()))?;
+        let it = items().find(kind, &req.id).ok_or_else(|| AppError::Validation(format!("unknown {}: {}", kind.prefix(), req.id)))?;
+        (it.name.clone(), it.price, items::key(kind, &it.id))
+    };
+    let price = price.ok_or_else(|| AppError::Validation(format!("{name} is already free")))?;
     let mut tx = state.pool.begin().await?;
     let inserted = sqlx::query("INSERT INTO picross_items (user_id, item_key, source) VALUES ($1, $2, 'shop') ON CONFLICT DO NOTHING")
         .bind(user.user_id)
@@ -668,7 +693,7 @@ pub async fn buy(State(state): State<AppState>, user: AuthUser, Json(req): Json<
         .await?
         .rows_affected();
     if inserted == 0 {
-        return Err(AppError::Conflict(format!("you already own {}", it.name)));
+        return Err(AppError::Conflict(format!("you already own {name}")));
     }
     economy::spend(&mut tx, user.user_id, price, 0, &format!("picross_shop:{key}")).await?;
     tx.commit().await?;

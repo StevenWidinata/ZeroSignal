@@ -1,0 +1,17 @@
+{
+  "_doc": "Pixel Picross race powers (Chaos rooms), read by backend/src/online/picross.rs and the frontend. price null = free for everyone. Each player brings 3 different ones into a Chaos race and can use each once. ms = how long the effect lasts (0 = instant). at: self = helps you, rival = sent at your rival (a Shield blocks it). The rules live in backend/src/online/picross.rs.",
+  "countdown_ms": 3000,
+  "mistake_freeze_ms": 5000,
+  "powers": [
+    { "id": "reveal", "name": "Reveal", "rarity": "common", "price": null, "at": "self", "ms": 0, "text": "3 squares of the picture you haven't painted yet light up on your board." },
+    { "id": "solve-line", "name": "Solve Line", "rarity": "common", "price": null, "at": "self", "ms": 0, "text": "Your unfinished row with the fewest squares left paints itself." },
+    { "id": "freeze", "name": "Freeze", "rarity": "common", "price": null, "at": "rival", "ms": 4000, "text": "Your rival can't paint for 4 seconds." },
+    { "id": "ink-blot", "name": "Ink Blot", "rarity": "common", "price": null, "at": "rival", "ms": 8000, "text": "Ink covers one corner of your rival's clues for 8 seconds." },
+    { "id": "shield", "name": "Shield", "rarity": "common", "price": null, "at": "self", "ms": 0, "text": "Blocks the next power your rival sends at you." },
+    { "id": "fog", "name": "Fog", "rarity": "rare", "price": 300, "at": "rival", "ms": 6000, "text": "For 6 seconds your rival only sees a 5x5 window around their cursor." },
+    { "id": "mirror", "name": "Mirror", "rarity": "rare", "price": 350, "at": "rival", "ms": 8000, "text": "Your rival's board shows flipped left to right for 8 seconds." },
+    { "id": "eraser", "name": "Eraser", "rarity": "epic", "price": 400, "at": "rival", "ms": 0, "text": "Wipes your rival's last 6 painted squares." },
+    { "id": "shuffle-clues", "name": "Shuffle Clues", "rarity": "epic", "price": 450, "at": "rival", "ms": 8000, "text": "Your rival's row clues swap places on screen for 8 seconds." },
+    { "id": "blackout", "name": "Blackout", "rarity": "legendary", "price": 500, "at": "rival", "ms": 3000, "text": "Your rival's board goes dark for 3 seconds." }
+  ]
+}

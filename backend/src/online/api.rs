@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+use super::picross::{self as pr, Race};
 use super::rally::{self, Settle};
 use super::{
     clean_code, new_code, play, play_checkers, play_sonar, play_uci, replay, seat_of, series_xp, sonar_setup, sonar_shot, sonar_state, Game, GameState, Seat, Series,
@@ -89,6 +90,12 @@ struct Room {
     guest_report: Option<String>,
     /// Echo Rally: times this game was played again after reports disagreed.
     rally_restarts: i16,
+    /// Pixel Picross: "classic" or "chaos", and the board size (5/10/15/20).
+    picross_mode: String,
+    picross_size: i16,
+    /// Pixel Picross: this game's race as JSON (holds the solution: never
+    /// sent as is). None until the race starts.
+    picross_race: Option<String>,
 }
 
 impl Room {
@@ -104,6 +111,7 @@ impl Room {
             }
             Game::Memory => self.memory_state(viewer),
             Game::EchoRally => Ok(self.rally_state(viewer)),
+            Game::Picross => self.picross_state(viewer),
             g => replay(g, &self.moves),
         }
     }
@@ -130,6 +138,62 @@ impl Room {
             highlight: serde_json::Value::Null,
             next: crate::connect_four::board::Player::P1,
         }
+    }
+
+    fn picross_mode(&self) -> pr::Mode {
+        pr::Mode::parse(&self.picross_mode).unwrap_or(pr::Mode::Classic)
+    }
+
+    /// Pixel Picross: both kits as [host, guest] (empty in Classic); None
+    /// while a Chaos kit is missing.
+    fn picross_kits(&self) -> Option<[Vec<pr::Power>; 2]> {
+        match self.picross_mode() {
+            pr::Mode::Classic => Some([vec![], vec![]]),
+            pr::Mode::Chaos => Some([pr::parse_kit(self.host_kit.as_deref()?).ok()?, pr::parse_kit(self.guest_kit.as_deref()?).ok()?]),
+        }
+    }
+
+    /// Pixel Picross: this game's race, once it has started.
+    fn picross_race(&self) -> Result<Option<Race>, &'static str> {
+        self.picross_race.as_deref().map(|t| serde_json::from_str(t).map_err(|_| "a stored race doesn't read back")).transpose()
+    }
+
+    /// Pixel Picross: the race to store. A game that is ready (Classic, or
+    /// both Chaos kits in) gets its race here, so the countdown starts the
+    /// moment the second player is in or the second kit arrives.
+    fn picross_race_to_store(&self, now: i64) -> Option<String> {
+        if self.game() != Game::Picross || self.picross_race.is_some() || self.status != "playing" || self.game_over {
+            return self.picross_race.clone();
+        }
+        let kits = self.picross_kits()?;
+        let race = Race::new(self.picross_size as u8, self.picross_mode(), self.sonar_seed as u32, kits, now);
+        Some(serde_json::to_string(&race).expect("a race serializes"))
+    }
+
+    /// Pixel Picross board for `viewer`: the race in `cells`, or the kit
+    /// picking phase before it starts.
+    fn picross_state(&self, viewer: Seat) -> Result<GameState, &'static str> {
+        let now = Utc::now().timestamp_millis();
+        let p1 = crate::connect_four::board::Player::P1;
+        let Some(race) = self.picross_race()? else {
+            return Ok(GameState {
+                cells: serde_json::json!({
+                    "phase": "kits", "ready": false, "mode": self.picross_mode(), "size": self.picross_size,
+                    "kits_in": [self.host_kit.is_some(), self.guest_kit.is_some()], "now": now,
+                }),
+                outcome: Outcome::Ongoing,
+                highlight: serde_json::Value::Null,
+                next: p1,
+            });
+        };
+        let outcome = match race.winner {
+            None => Outcome::Ongoing,
+            Some(s) if i16::from(s) == self.first_seat => Outcome::Win(p1),
+            Some(_) => Outcome::Win(crate::connect_four::board::Player::P2),
+        };
+        let mut cells = race.view(viewer, now);
+        cells["kits_in"] = serde_json::json!([self.host_kit.is_some(), self.guest_kit.is_some()]);
+        Ok(GameState { cells, outcome, highlight: serde_json::Value::Null, next: p1 })
     }
 
     /// How long a seat may go unseen while playing before it forfeits.
@@ -221,6 +285,7 @@ impl Room {
             Game::Sonar => self.host_fleet.is_some() && self.guest_fleet.is_some(),
             Game::Memory => self.memory_setup().is_some(),
             Game::EchoRally => self.rally_view().ready(),
+            Game::Picross => self.picross_kits().is_some(),
             _ => true,
         }
     }
@@ -236,6 +301,7 @@ impl Room {
         self.host_report = None;
         self.guest_report = None;
         self.rally_restarts = 0;
+        self.picross_race = None;
         self.new_sonar_seed();
         self.game_over = false;
     }
@@ -363,8 +429,8 @@ async fn view_with(pool: &sqlx::PgPool, r: &Room, you: Seat, reveal: bool) -> Ap
         players,
         game_no: r.game_no,
         first_seat: r.first_seat,
-        // Echo Rally has no turns: both play at once.
-        your_turn: r.game() != Game::EchoRally && r.status == "playing" && !r.game_over && r.ready() && to_move == you,
+        // Echo Rally and Picross races have no turns: both play at once.
+        your_turn: !matches!(r.game(), Game::EchoRally | Game::Picross) && r.status == "playing" && !r.game_over && r.ready() && to_move == you,
         board,
         moves: r.moves.clone(),
         game_over: r.game_over,
@@ -394,6 +460,7 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
                guest_emote = $17, guest_emote_at = $18, host_seen = $19, guest_seen = $20,
                draw_offer = $21, host_fleet = $22, guest_fleet = $23, sonar_seed = $24, host_kit = $25, guest_kit = $26,
                host_signal = $27, guest_signal = $28, host_report = $29, guest_report = $30, rally_restarts = $31,
+               picross_race = $32,
                version = version + 1, updated_at = now()
            WHERE id = $1"#,
     )
@@ -428,6 +495,7 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
     .bind(&r.host_report)
     .bind(&r.guest_report)
     .bind(r.rally_restarts)
+    .bind(r.picross_race_to_store(Utc::now().timestamp_millis()))
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -518,6 +586,12 @@ pub struct CreateRequest {
     /// Echo Rally only: points to win, 5 (default), 7 or 11.
     #[serde(default)]
     pub rally_target: Option<u32>,
+    /// Pixel Picross only: "classic" (default) or "chaos".
+    #[serde(default)]
+    pub picross_mode: Option<String>,
+    /// Pixel Picross only: board size 5, 10 (default), 15 or 20.
+    #[serde(default)]
+    pub picross_size: Option<u8>,
 }
 
 fn default_best_of() -> i16 {
@@ -540,7 +614,7 @@ fn memory_options(game: Game, mode: Option<&str>, size: Option<&str>) -> Result<
 /// `POST /api/rooms`: open a room and wait for a friend.
 pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Json<CreateRequest>) -> AppResult<Json<RoomView>> {
     let game = Game::parse(&req.game)
-        .ok_or_else(|| AppError::Validation("game must be connect-four, tic-tac-toe, chess, sonar, checkers, memory-match or echo-rally".into()))?;
+        .ok_or_else(|| AppError::Validation("game must be connect-four, tic-tac-toe, chess, sonar, checkers, memory-match, echo-rally or pixel-picross".into()))?;
     if ![1, 3, 5].contains(&req.best_of) {
         return Err(AppError::Validation("best_of must be 1, 3 or 5".into()));
     }
@@ -557,13 +631,16 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Js
         .map_err(|e| AppError::Validation(e.into()))?;
     let (rally_mode, rally_target) = rally::options(game == Game::EchoRally, req.rally_mode.as_deref(), req.rally_target)
         .map_err(|e| AppError::Validation(e.into()))?;
+    let (picross_mode, picross_size) = pr::options(game == Game::Picross, req.picross_mode.as_deref(), req.picross_size)
+        .map_err(|e| AppError::Validation(e.into()))?;
     let seed = i64::from(rand::Rng::gen::<u32>(&mut rand::thread_rng()));
     // A fresh code; retry on the rare clash.
     for _ in 0..5 {
         let code = new_code(&mut rand::thread_rng());
         let r: Option<Room> = sqlx::query_as(
-            r#"INSERT INTO online_rooms (code, game, best_of, host_id, sonar_mode, sonar_seed, memory_mode, memory_size, rally_mode, rally_target)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+            r#"INSERT INTO online_rooms (code, game, best_of, host_id, sonar_mode, sonar_seed, memory_mode, memory_size, rally_mode, rally_target,
+                                        picross_mode, picross_size)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
                ON CONFLICT (code) DO NOTHING RETURNING *"#,
         )
         .bind(&code)
@@ -576,6 +653,8 @@ pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Js
         .bind(memory_size.as_str())
         .bind(rally_mode.as_str())
         .bind(rally_target as i16)
+        .bind(picross_mode.as_str())
+        .bind(i16::from(picross_size))
         .fetch_optional(&state.pool)
         .await?;
         if let Some(r) = r {
@@ -702,8 +781,11 @@ pub async fn make_move(
         return Err(AppError::Conflict("there's no game in progress".into()));
     }
     if !r.ready() {
-        let wait = if r.game() == Game::Memory { "wait until both players pick their powers" } else { "wait until both fleets are hidden" };
+        let wait = if matches!(r.game(), Game::Memory | Game::Picross) { "wait until both players pick their powers" } else { "wait until both fleets are hidden" };
         return Err(AppError::Conflict(wait.into()));
+    }
+    if r.game() == Game::Picross {
+        return picross_move(&state, tx, r, seat, req.uci.as_deref()).await;
     }
     let board = r.state(0).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
     if seat_of(board.next, r.first_seat as u8) != seat {
@@ -742,6 +824,66 @@ pub async fn make_move(
     Ok(Json(view_with(&state.pool, &r, seat, true).await?))
 }
 
+/// A Pixel Picross race move: a batch of fills ("f12 f13") or a power
+/// ("power:fog"). No turns: both seats send whenever they like, and the row
+/// lock puts their moves in order.
+async fn picross_move(
+    state: &AppState,
+    mut tx: Transaction<'_, Postgres>,
+    mut r: Room,
+    seat: Seat,
+    code: Option<&str>,
+) -> AppResult<Json<RoomView>> {
+    let action = pr::parse_action(code.ok_or_else(|| AppError::Validation("send fills as uci, e.g. f12 f13".into()))?)
+        .map_err(|e| AppError::Validation(e.into()))?;
+    let mut race = r
+        .picross_race()
+        .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?
+        .ok_or_else(|| AppError::Conflict("the race hasn't started yet".into()))?;
+    let now = Utc::now().timestamp_millis();
+    match action {
+        pr::Action::Fill(cells) => race.fill(seat, &cells, now).map(|_| ()),
+        pr::Action::Power(p) => race.power(seat, p, now, &mut rand::thread_rng()),
+    }
+    .map_err(|e| AppError::Conflict(e.into()))?;
+    r.picross_race = Some(serde_json::to_string(&race).map_err(|e| AppError::Internal(e.into()))?);
+    let after = r.state(0).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
+    if after.outcome != Outcome::Ongoing {
+        record_picross(&mut tx, &r, &race).await?;
+        end_game(&mut tx, &mut r, after.outcome).await?;
+    }
+    save(&mut tx, &r).await?;
+    tx.commit().await?;
+    let r = reload(&state.pool, r.id).await?;
+    Ok(Json(view(&state.pool, &r, seat).await?))
+}
+
+/// Save a finished race for both players (stats, quests).
+async fn record_picross(tx: &mut Transaction<'_, Postgres>, r: &Room, race: &Race) -> AppResult<()> {
+    for (seat, user) in [(1u8, Some(r.host_id)), (2u8, r.guest_id)] {
+        let Some(user) = user else { continue };
+        let side = &race.sides[usize::from(seat) - 1];
+        let won = race.winner == Some(seat);
+        let time_ms = side.done_at.map(|t| (t - race.start).clamp(0, i64::from(i32::MAX)) as i32);
+        sqlx::query(
+            r#"INSERT INTO picross_races (user_id, room_id, mode, size, won, time_ms, mistakes, powers)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)"#,
+        )
+        .bind(user)
+        .bind(r.id)
+        .bind(race.mode.as_str())
+        .bind(i16::from(race.n))
+        .bind(won)
+        .bind(time_ms)
+        .bind(side.mistakes.min(i16::MAX as u16) as i16)
+        .bind(side.used.len() as i16)
+        .execute(&mut **tx)
+        .await?;
+        crate::quests::api::record(tx, user, &[crate::quests::Event::PicrossRace { won }]).await?;
+    }
+    Ok(())
+}
+
 /// A Memory Match move: flip `cell`, or a code in `uci` ("12", "swap:3,7").
 fn play_memory(r: &Room, cell: Option<u8>, code: Option<&str>) -> Result<String, &'static str> {
     let mut g = r.memory_game()?.ok_or("wait until both players pick their powers")?;
@@ -775,7 +917,7 @@ pub struct KitRequest {
 }
 
 /// `POST /api/rooms/:code/kit`: bring 3 powers into this Chaos game
-/// (Memory Match or Echo Rally).
+/// (Memory Match, Echo Rally or a Pixel Picross race).
 pub async fn kit(
     State(state): State<AppState>,
     user: AuthUser,
@@ -795,6 +937,10 @@ pub async fn kit(
         let kit = rally::parse_kit(&req.kit).map_err(|e| AppError::Validation(e.into()))?;
         crate::echo_rally::api::check_owned(&state.pool, user.user_id, &kit).await?;
         rally::kit_code(&kit)
+    } else if game == Game::Picross {
+        let kit = pr::parse_kit(&req.kit).map_err(|e| AppError::Validation(e.into()))?;
+        crate::pixel_picross::api::check_owned_powers(&state.pool, user.user_id, &kit).await?;
+        pr::kit_code(&kit)
     } else {
         let kit = mm::parse_kit(&req.kit).map_err(|e| AppError::Validation(e.into()))?;
         crate::memory::api::check_owned(&state.pool, user.user_id, &kit).await?;
@@ -806,6 +952,7 @@ pub async fn kit(
     let chaos = match r.game() {
         Game::Memory => r.memory_mode() == mm::Mode::Chaos,
         Game::EchoRally => r.rally_mode == "chaos",
+        Game::Picross => r.picross_mode() == pr::Mode::Chaos,
         _ => false,
     };
     if !chaos || r.status != "playing" || r.game_over {
@@ -1202,6 +1349,9 @@ mod tests {
             host_report: None,
             guest_report: None,
             rally_restarts: 0,
+            picross_mode: "classic".into(),
+            picross_size: 10,
+            picross_race: None,
         }
     }
 
@@ -1272,6 +1422,49 @@ mod tests {
         assert!(r.state(1).unwrap().highlight["reveal"].is_null());
         r.reset_game();
         assert!(!r.ready() && r.moves.is_empty());
+    }
+
+    #[test]
+    fn picross_races_start_once_ready_and_hide_the_solution() {
+        let mut r = room();
+        r.game = "pixel-picross".into();
+        r.picross_mode = "chaos".into();
+        r.picross_size = 5;
+        r.sonar_seed = 9;
+        r.first_seat = 2;
+        let now = Utc::now().timestamp_millis();
+        // Chaos: no race until both kits are in.
+        assert!(!r.ready());
+        assert_eq!(r.picross_race_to_store(now), None);
+        assert_eq!(r.state(1).unwrap().cells["phase"], "kits");
+        r.host_kit = Some("reveal,freeze,shield".into());
+        r.guest_kit = Some("fog,mirror,eraser".into());
+        assert!(r.ready());
+        r.picross_race = r.picross_race_to_store(now);
+        let race = r.picross_race().unwrap().unwrap();
+        assert_eq!((race.n, race.start), (5, now + pr::COUNTDOWN_MS));
+        assert_eq!(race.sides[1].kit, pr::parse_kit("fog,mirror,eraser").unwrap());
+        // Stored once: saving again keeps the same race.
+        assert_eq!(r.picross_race_to_store(now + 50_000), r.picross_race);
+        let s = r.state(2).unwrap();
+        assert_eq!(s.outcome, Outcome::Ongoing);
+        assert_eq!(s.cells["phase"], "race");
+        assert!(!s.cells.to_string().contains(&race.solution));
+        // The guest moved first, so a guest win is P1's.
+        let mut won = race.clone();
+        let on: Vec<u16> = (0..25).filter(|&c| race.solution.as_bytes()[c as usize] == b'1').collect();
+        won.fill(2, &on, race.start).unwrap();
+        r.picross_race = Some(serde_json::to_string(&won).unwrap());
+        assert_eq!(r.state(1).unwrap().outcome, Outcome::Win(crate::connect_four::board::Player::P1));
+        // The next game starts with no race and no kits.
+        r.reset_game();
+        assert!(r.picross_race.is_none() && !r.ready());
+        // A Classic room is ready at once; a waiting room never starts one.
+        let mut c = room();
+        c.game = "pixel-picross".into();
+        assert!(c.picross_race_to_store(now).is_some());
+        c.status = "waiting".into();
+        assert_eq!(c.picross_race_to_store(now), None);
     }
 
     #[test]
