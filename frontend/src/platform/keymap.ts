@@ -123,6 +123,23 @@ export const KEYMAPS: GameKeymap[] = [
     note: "Tap a square, then a number. Notes mode writes small pencil numbers instead.",
   },
   {
+    gameId: "pixel-picross",
+    groups: [
+      {
+        actions: [
+          { id: "up", label: "Move up", keys: ["ArrowUp"] },
+          { id: "down", label: "Move down", keys: ["ArrowDown"] },
+          { id: "left", label: "Move left", keys: ["ArrowLeft"] },
+          { id: "right", label: "Move right", keys: ["ArrowRight"] },
+          { id: "fill", label: "Fill", keys: ["Space", "Enter"] },
+          { id: "cross", label: "Put or clear an X", keys: ["KeyX"] },
+          { id: "tool", label: "Switch Fill / X tool", keys: ["KeyT"] },
+        ],
+      },
+    ],
+    note: "Drag to paint a line. Right-click puts an X.",
+  },
+  {
     gameId: "memory-match",
     groups: [
       {
