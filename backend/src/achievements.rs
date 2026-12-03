@@ -1,4 +1,4 @@
-//! Achievements: 80 one-time goals. Progress is computed live from data the
+//! Achievements: 78 one-time goals. Progress is computed live from data the
 //! server already verified (matches, scores, ledger, inventory), so older
 //! progress counts too. Claiming pays coins + the same XP once, plus a title.
 
@@ -114,6 +114,13 @@ pub struct Stats {
     pub rally_longest: i64,
     pub rally_shutouts: i64,
     pub rally_chaos_wins: i64,
+    /// Pixel Picross: campaign pictures solved and those with 3 stars, random
+    /// 20x20 boards solved in under 10 minutes (mistake time included), and
+    /// Chaos race games won.
+    pub picross_pictures: i64,
+    pub picross_three_stars: i64,
+    pub picross_fast_20: i64,
+    pub picross_chaos_wins: i64,
 }
 
 pub struct Achievement {
@@ -147,7 +154,7 @@ macro_rules! ach {
     };
 }
 
-pub static ACHIEVEMENTS: [Achievement; 74] = [
+pub static ACHIEVEMENTS: [Achievement; 78] = [
     ach!("cf_first_win", "First Drop", "Win your first Connect Four series", 30, "title-chip-dropper", 1, |s| s.cf_wins),
     ach!("cf_medium", "Thinking Ahead", "Win a Connect Four series vs Medium or harder", 40, "title-four-thinker", 1, |s| s.cf_wins_medium),
     ach!("cf_hard", "Hard Hitter", "Win a Connect Four series vs Hard or harder", 80, "title-grid-breaker", 1, |s| s.cf_wins_hard),
@@ -233,6 +240,14 @@ pub static ACHIEVEMENTS: [Achievement; 74] = [
         |s| s.rally_shutouts),
     ach!("rally_chaos_conductor", "Chaos Conductor", "Win 10 Echo Rally Chaos matches against Zero-Bot", 200, "title-chaos-conductor", 10,
         |s| s.rally_chaos_wins),
+    ach!("picross_gallery", "Gallery Complete", "Solve all 40 Pixel Picross pictures", 300, "title-gallery-complete", 40,
+        |s| s.picross_pictures),
+    ach!("picross_palette", "Perfect Palette", "Earn 3 stars on 30 Pixel Picross pictures", 200, "title-perfect-palette", 30,
+        |s| s.picross_three_stars),
+    ach!("picross_speed", "Speed Painter", "Solve a random 20x20 Pixel Picross board in under 10 minutes", 200, "title-speed-painter", 1,
+        |s| s.picross_fast_20),
+    ach!("picross_chaos", "Chaos Artist", "Win 10 Pixel Picross Chaos races", 200, "title-chaos-artist", 10,
+        |s| s.picross_chaos_wins),
     ach!("quest_days_7","Quest Master", "Finish all 3 daily quests in one day, 7 times", 200, "title-quest-master", 7, |s| s.quest_full_days),
 ];
 
@@ -368,6 +383,17 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
                   COUNT(*) FILTER (WHERE won AND target IN (7, 11) AND score_bot = 0),
                   COUNT(*) FILTER (WHERE won AND mode = 'chaos')
            FROM rally_matches WHERE user_id = $1 AND ended_by IN ('win', 'time', 'quit')"#,
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    // Picture rows exist once solved; the time counts the 30 s per mistake.
+    let picross: (i64, i64, i64, i64) = sqlx::query_as(
+        r#"SELECT (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1),
+                  (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1 AND stars = 3),
+                  (SELECT COUNT(*) FROM picross_games
+                    WHERE user_id = $1 AND mode = 'random' AND size = 20 AND status = 'won' AND time_ms < 600000),
+                  (SELECT COUNT(*) FROM picross_races WHERE user_id = $1 AND won AND mode = 'chaos')"#,
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -515,6 +541,10 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         rally_longest: rally.1.unwrap_or(0).into(),
         rally_shutouts: rally.2,
         rally_chaos_wins: rally.3,
+        picross_pictures: picross.0,
+        picross_three_stars: picross.1,
+        picross_fast_20: picross.2,
+        picross_chaos_wins: picross.3,
     })
 }
 
@@ -711,11 +741,24 @@ mod tests {
     }
 
     #[test]
-    fn there_are_74_unique_achievements() {
+    fn pixel_picross_achievements_follow_their_stats() {
+        let s = Stats { picross_pictures: 40, picross_three_stars: 12, picross_fast_20: 0, picross_chaos_wins: 11, ..Stats::default() };
+        let p = |id: &str| find(id).unwrap().progress(&s);
+        assert_eq!(
+            (p("picross_gallery"), p("picross_palette"), p("picross_speed"), p("picross_chaos")),
+            (40, 12, 0, 10)
+        );
+        let v = build_view(&s, &[]);
+        let ready: Vec<_> = v.achievements.iter().filter(|a| a.unlocked).map(|a| a.id).collect();
+        assert_eq!(ready, vec!["picross_gallery", "picross_chaos"]);
+    }
+
+    #[test]
+    fn there_are_78_unique_achievements() {
         let mut ids: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.id).collect();
         ids.sort();
         ids.dedup();
-        assert_eq!(ids.len(), 74);
+        assert_eq!(ids.len(), 78);
         assert!(ACHIEVEMENTS.iter().all(|a| a.coins > 0 && a.target > 0 && a.id.len() <= 32));
     }
 
@@ -730,9 +773,9 @@ mod tests {
         let mut titles: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.title).collect();
         titles.sort();
         titles.dedup();
-        assert_eq!(titles.len(), 74);
+        assert_eq!(titles.len(), 78);
         let achievement_items = c.items.iter().filter(|i| i.unlock == Unlock::Achievement).count();
-        assert_eq!(achievement_items, 74, "orphan achievement-only items in catalog");
+        assert_eq!(achievement_items, 78, "orphan achievement-only items in catalog");
     }
 
     #[test]

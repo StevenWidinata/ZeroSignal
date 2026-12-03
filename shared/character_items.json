@@ -298,6 +298,10 @@
     { "id": "title-rally-master", "slot": "title", "name": "Rally Master", "rarity": "legendary", "unlock": { "kind": "achievement" }, "art": { "text": "Rally Master", "tier": "mythic", "color": "#4f7cff", "icon": "🏓", "effect": "shimmer" } },
     { "id": "title-endless-echo", "slot": "title", "name": "Endless Echo", "rarity": "rare", "unlock": { "kind": "achievement" }, "art": { "text": "Endless Echo", "tier": "silver", "color": "#2ee8b6", "icon": "🔁" } },
     { "id": "title-shutout", "slot": "title", "name": "Shutout", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Shutout", "tier": "gold", "color": "#e5484d", "icon": "🛡️", "effect": "glow" } },
-    { "id": "title-chaos-conductor", "slot": "title", "name": "Chaos Conductor", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chaos Conductor", "tier": "gold", "color": "#f2c94c", "icon": "⚡", "effect": "glow" } }
+    { "id": "title-chaos-conductor", "slot": "title", "name": "Chaos Conductor", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chaos Conductor", "tier": "gold", "color": "#f2c94c", "icon": "⚡", "effect": "glow" } },
+    { "id": "title-gallery-complete", "slot": "title", "name": "Gallery Complete", "rarity": "legendary", "unlock": { "kind": "achievement" }, "art": { "text": "Gallery Complete", "tier": "mythic", "color": "#f2c94c", "icon": "🖼️", "effect": "shimmer" } },
+    { "id": "title-perfect-palette", "slot": "title", "name": "Perfect Palette", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Perfect Palette", "tier": "gold", "color": "#2ee8b6", "icon": "⭐", "effect": "glow" } },
+    { "id": "title-speed-painter", "slot": "title", "name": "Speed Painter", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Speed Painter", "tier": "gold", "color": "#4f7cff", "icon": "⏱️", "effect": "glow" } },
+    { "id": "title-chaos-artist", "slot": "title", "name": "Chaos Artist", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chaos Artist", "tier": "gold", "color": "#e5484d", "icon": "🖌️", "effect": "glow" } }
   ]
 }

@@ -1075,6 +1075,16 @@ export interface StatsView {
     online_won: number;
     levels: StatsLevelRow[];
   };
+  /** Pixel Picross: campaign progress, online race games, and solo games per board size. */
+  picross: {
+    pictures: number;
+    stars: number | null;
+    random_solved: number;
+    races: number;
+    races_won: number;
+    chaos_won: number;
+    sizes: { size: number; played: number; won: number; clean: number; best_time_ms: number | null }[];
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ import type { StatsLevelRow, StatsSeries, StatsView } from "../api/types";
 import { formatTime } from "../games/minefield/logic";
 import { formatTime as formatClock } from "../games/sudoku/logic";
 import { findGame } from "../platform/registry";
-import { DIFFICULTY_NAME, MF_LEVEL, MM_SIZE, SD_LEVEL, boardLabel, sumBoards, winRate } from "./statsLogic";
+import { DIFFICULTY_NAME, MF_LEVEL, MM_SIZE, PP_BOARD, SD_LEVEL, boardLabel, sumBoards, winRate } from "./statsLogic";
 import BackButton from "../components/BackButton";
 
 const fmt = (n: number) => n.toLocaleString();
@@ -25,7 +25,8 @@ function RateBar({ won, played, label }: { won: number; played: number; label: s
 
 function GameCard({ id, children, played }: { id: string; children: React.ReactNode; played: boolean }) {
   const game = findGame(id);
-  if (!game) return null;
+  // Coming-soon games get their card at launch.
+  if (!game || game.meta.status !== "live") return null;
   return (
     <section className="panel stats-card">
       <div className="stats-card-head">
@@ -165,6 +166,7 @@ export default function Stats() {
   // The Campaign board (2) packs stars and score into one number: shown above instead.
   const brickBoards = s.boards.filter((b) => b.game_id === "brick-breaker" && b.level !== 2);
   const flapBoards = s.boards.filter((b) => b.game_id === "signal-flap");
+  const ppBoards = s.boards.filter((b) => b.game_id === "pixel-picross");
   const totalGames =
     s.series.reduce((n, r) => n + r.played, 0) +
     ab.rounds +
@@ -177,6 +179,8 @@ export default function Stats() {
     s.brick.runs +
     s.flap.runs +
     s.rally.matches +
+    s.picross.sizes.reduce((n, r) => n + r.played, 0) +
+    s.picross.races +
     s.chess.levels.reduce((n, r) => n + r.played, 0) +
     s.checkers.levels.reduce((n, r) => n + r.played, 0) +
     s.sonar.levels.reduce((n, r) => n + r.played, 0);
@@ -567,6 +571,66 @@ export default function Stats() {
             </div>
           </dl>
           <LevelTable rows={s.rally.levels} withDraws={false} />
+        </GameCard>
+
+        <GameCard id="pixel-picross" played={s.picross.sizes.length > 0 || s.picross.races > 0}>
+          <dl className="wam-stats">
+            <div>
+              <dt>Pictures solved</dt>
+              <dd>{s.picross.pictures} of 40</dd>
+            </div>
+            <div>
+              <dt>Stars</dt>
+              <dd>{s.picross.stars ?? 0} of 120</dd>
+            </div>
+            <div>
+              <dt>Random boards solved</dt>
+              <dd>{fmt(s.picross.random_solved)}</dd>
+            </div>
+            <div>
+              <dt>Race games won</dt>
+              <dd>
+                {s.picross.races_won} / {s.picross.races}
+              </dd>
+            </div>
+            <div>
+              <dt>Chaos races won</dt>
+              <dd>{fmt(s.picross.chaos_won)}</dd>
+            </div>
+          </dl>
+          {s.picross.sizes.length > 0 && (
+            <div className="board-table-wrap">
+              <table className="board-table stats-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Size</th>
+                    <th scope="col">Puzzles</th>
+                    <th scope="col">Solved</th>
+                    <th scope="col">No mistakes</th>
+                    <th scope="col">Best time</th>
+                    <th scope="col">Best pts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.picross.sizes.map((r) => {
+                    const best = ppBoards.find((b) => b.level === PP_BOARD[r.size])?.best;
+                    return (
+                      <tr key={r.size}>
+                        <th scope="row">
+                          {r.size}×{r.size}
+                        </th>
+                        <td className="num">{r.played}</td>
+                        <td className="num">{r.won}</td>
+                        <td className="num">{r.clean}</td>
+                        <td className="num">{r.best_time_ms != null ? formatClock(r.best_time_ms) : "–"}</td>
+                        <td className="num">{best ? fmt(best) : "–"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </GameCard>
 
         <GameCard id="minefield" played={s.minefield.length > 0}>

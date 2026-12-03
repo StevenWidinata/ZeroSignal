@@ -29,6 +29,9 @@ export const MM_SIZE: Record<string, string> = { small: "4×4", medium: "4×6", 
 
 export const SD_LEVEL: Record<string, number> = { easy: 1, medium: 2, hard: 3, expert: 4 };
 
+/** Pixel Picross random board size -> its leaderboard board (scores.level). 5x5 is campaign only. */
+export const PP_BOARD: Record<number, number> = { 10: 1, 15: 2, 20: 3 };
+
 export const DIFFICULTY_NAME: Record<string, string> = {
   easy: "Easy",
   medium: "Medium",

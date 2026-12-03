@@ -158,6 +158,38 @@ pub struct RallyStats {
     pub levels: Vec<LevelRow>,
 }
 
+/// Pixel Picross solo games (campaign and random) per board size.
+#[derive(Serialize, sqlx::FromRow)]
+pub struct PicrossSizeRow {
+    pub size: i16,
+    /// Finished games (solved or given up).
+    pub played: i64,
+    pub won: i64,
+    /// Solved without a mistake.
+    pub clean: i64,
+    /// Fastest solve, mistake time included.
+    pub best_time_ms: Option<i32>,
+}
+
+#[derive(Serialize, sqlx::FromRow, Default)]
+pub struct PicrossTotals {
+    /// Campaign pictures solved and stars (best per picture).
+    pub pictures: i64,
+    pub stars: Option<i64>,
+    pub random_solved: i64,
+    /// Online race games (one per game of a series).
+    pub races: i64,
+    pub races_won: i64,
+    pub chaos_won: i64,
+}
+
+#[derive(Serialize, Default)]
+pub struct PicrossStats {
+    #[serde(flatten)]
+    pub totals: PicrossTotals,
+    pub sizes: Vec<PicrossSizeRow>,
+}
+
 #[derive(Serialize)]
 pub struct StatsView {
     pub joined: DateTime<Utc>,
@@ -179,6 +211,7 @@ pub struct StatsView {
     pub brick: BrickRow,
     pub flap: FlapRow,
     pub rally: RallyStats,
+    pub picross: PicrossStats,
     pub chess: ChessStats,
     pub checkers: ChessStats,
     pub sonar: SonarStats,
@@ -354,6 +387,28 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
     .fetch_all(pool)
     .await?;
 
+    let picross_totals: PicrossTotals = sqlx::query_as(
+        r#"SELECT (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1) AS pictures,
+                  (SELECT SUM(stars)::BIGINT FROM picross_pictures WHERE user_id = $1) AS stars,
+                  (SELECT COUNT(*) FROM picross_games WHERE user_id = $1 AND mode = 'random' AND status = 'won') AS random_solved,
+                  COUNT(*) AS races, COUNT(*) FILTER (WHERE won) AS races_won,
+                  COUNT(*) FILTER (WHERE won AND mode = 'chaos') AS chaos_won
+           FROM picross_races WHERE user_id = $1"#,
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await?;
+    let picross_sizes: Vec<PicrossSizeRow> = sqlx::query_as(
+        r#"SELECT size, COUNT(*) AS played, COUNT(*) FILTER (WHERE status = 'won') AS won,
+                  COUNT(*) FILTER (WHERE status = 'won' AND mistakes = 0) AS clean,
+                  MIN(time_ms) FILTER (WHERE status = 'won') AS best_time_ms
+           FROM picross_games WHERE user_id = $1 AND status <> 'playing'
+           GROUP BY size ORDER BY size"#,
+    )
+    .bind(id)
+    .fetch_all(pool)
+    .await?;
+
     const LEVEL_ORDER: &str = "CASE level WHEN 'easy' THEN 1 WHEN 'medium' THEN 2 WHEN 'hard' THEN 3 ELSE 4 END";
     let chess_levels: Vec<LevelRow> = sqlx::query_as(&format!(
         r#"SELECT level::TEXT AS level, COUNT(*) AS played,
@@ -412,6 +467,7 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
         brick,
         flap,
         rally: RallyStats { totals: rally_totals, levels: rally_levels },
+        picross: PicrossStats { totals: picross_totals, sizes: picross_sizes },
         chess: ChessStats { levels: chess_levels },
         checkers: ChessStats { levels: checkers_levels },
         sonar: SonarStats { levels: sonar_levels, flawless },
