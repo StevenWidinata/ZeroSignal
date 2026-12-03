@@ -1,8 +1,27 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { lineCells, strokeAction, type Action, type ControlStyle, type Tool } from "./strokes";
 import { findBoard, findFill, findMark, looksVars, type Looks } from "./items";
 import MarkGlyph from "./MarkGlyph";
+import { inFogWindow, inkCover, mirrorCell } from "./race";
 import { Mark, type Clues } from "./rules";
+
+/** What an online race adds to the board: unanswered fills, Reveal's
+ * squares, and the effects of the rival's powers. */
+export interface RaceLook {
+  /** Fills sent but not answered yet. */
+  pending: readonly boolean[];
+  lit: readonly number[];
+  /** Columns drawn flipped (Mirror). */
+  mirror: boolean;
+  /** Only a 5x5 window around the cursor shows (Fog). */
+  fog: boolean;
+  /** Ink Blot's corner, 0-3 clockwise from top-left. */
+  ink: number | null;
+  /** Shuffle Clues: the row clue drawn in each row. */
+  rowOrder: readonly number[] | null;
+  /** Drawn over the whole board (countdown, freeze, blackout). */
+  overlay?: ReactNode;
+}
 
 interface Props {
   n: number;
@@ -18,6 +37,7 @@ interface Props {
   ghost?: readonly boolean[] | null;
   onPaint: (cells: number[], action: Action) => void;
   onCursor: (cell: number) => void;
+  race?: RaceLook;
 }
 
 /** Biggest cell for each size, so small boards don't turn huge. */
@@ -25,11 +45,12 @@ const MAX_CELL: Record<number, number> = { 5: 56, 10: 40, 15: 32, 20: 28 };
 const MIN_CELL = 18;
 /** A clue number takes this much of a cell's width. */
 const CLUE_W = 0.62;
+const BOARD_EDGE = 44;
 
 const longest = (lines: number[][]) => Math.max(1, ...lines.map((l) => l.length));
 
 /** The clue panels and the grid. Strokes stay on the row or column they start on. */
-export default function Board({ n, clues, marks, looks, style, tool, cursor, disabled, ghost, onPaint, onCursor }: Props) {
+export default function Board({ n, clues, marks, looks, style, tool, cursor, disabled, ghost, onPaint, onCursor, race }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const kr = longest(clues.rows);
@@ -44,7 +65,8 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
     if (!el) return;
     const fit = () => {
       const w = el.clientWidth;
-      const c = Math.floor(w / (n + kr * CLUE_W + 0.4));
+      // The board's padding, border and clue padding take about BOARD_EDGE px.
+      const c = Math.floor((w - BOARD_EDGE) / (n + kr * CLUE_W));
       setCell(Math.max(MIN_CELL, Math.min(MAX_CELL[n] ?? 28, c)));
     };
     fit();
@@ -59,7 +81,7 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
     const c = Math.floor(((x - r.left) / r.width) * n);
     const row = Math.floor(((y - r.top) / r.height) * n);
     if (c < 0 || c >= n || row < 0 || row >= n) return null;
-    return row * n + c;
+    return race?.mirror ? mirrorCell(n, row * n + c) : row * n + c;
   };
 
   function down(e: React.PointerEvent) {
@@ -101,6 +123,12 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
   const focus = hover ?? cursor;
   const fr = Math.floor(focus / n);
   const fc = focus % n;
+  // Screen position <-> square: Mirror flips the columns.
+  const at = (d: number) => (race?.mirror ? mirrorCell(n, d) : d);
+  const colAt = (dc: number) => (race?.mirror ? n - 1 - dc : dc);
+  const ink = race?.ink != null ? inkCover(n, race.ink) : null;
+  const order = race?.rowOrder ?? null;
+  const lit = new Set(race?.lit ?? []);
   const fillStyle = findFill(looks.fill).art.style;
   const markStyle = findMark(looks.mark).art.style;
   const vars = {
@@ -120,22 +148,30 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
       <div className={`pp-board bstyle-${findBoard(looks.board).art.style}`} style={vars}>
         <div className="pp-corner" aria-hidden="true" />
         <div className="pp-colclues" aria-hidden="true">
-          {clues.cols.map((clue, c) => (
-            <div key={c} className={`pp-colclue${c === fc ? " hl" : ""}${(c + 1) % 5 === 0 && c < n - 1 ? " b5" : ""}`}>
-              {(clue.length ? clue : [0]).map((v, i) => (
-                <span key={i}>{v}</span>
-              ))}
-            </div>
-          ))}
+          {clues.cols.map((_, dc) => {
+            const c = colAt(dc);
+            const clue = clues.cols[c];
+            return (
+              <div key={dc} className={`pp-colclue${c === fc ? " hl" : ""}${ink?.cols[dc] ? " inked" : ""}`}>
+                {(clue.length ? clue : [0]).map((v, i) => (
+                  <span key={i}>{v}</span>
+                ))}
+              </div>
+            );
+          })}
         </div>
         <div className="pp-rowclues" aria-hidden="true">
-          {clues.rows.map((clue, r) => (
-            <div key={r} className={`pp-rowclue${r === fr ? " hl" : ""}${(r + 1) % 5 === 0 && r < n - 1 ? " b5" : ""}`}>
-              {(clue.length ? clue : [0]).map((v, i) => (
-                <span key={i}>{v}</span>
-              ))}
-            </div>
-          ))}
+          {clues.rows.map((_, r) => {
+            const real = clues.rows[order ? order[r] : r];
+            const shown = real.length ? (race?.mirror ? [...real].reverse() : real) : [0];
+            return (
+              <div key={r} className={`pp-rowclue${r === fr ? " hl" : ""}${ink?.rows[r] ? " inked" : ""}`}>
+                {shown.map((v, i) => (
+                  <span key={i}>{v}</span>
+                ))}
+              </div>
+            );
+          })}
         </div>
         <div
           ref={grid}
@@ -151,9 +187,11 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
           onPointerLeave={() => setHover(null)}
           onContextMenu={(e) => e.preventDefault()}
         >
-          {marks.map((m, i) => {
-            const r = Math.floor(i / n);
-            const c = i % n;
+          {marks.map((_, d) => {
+            const i = at(d);
+            const m = marks[i];
+            const r = Math.floor(d / n);
+            const c = d % n;
             let cls = "pp-cell";
             if (m === Mark.Filled) cls += " f";
             else if (m === Mark.Cross) cls += " x";
@@ -161,8 +199,11 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
             else if (ghost?.[i]) cls += " ghost";
             if ((c + 1) % 5 === 0 && c < n - 1) cls += " br";
             if ((r + 1) % 5 === 0 && r < n - 1) cls += " bb";
-            if (r === fr || c === fc) cls += " hl";
+            if (r === fr || colAt(c) === fc) cls += " hl";
             if (i === cursor) cls += " cur";
+            if (race?.pending[i]) cls += " pend";
+            if (lit.has(i) && m === Mark.Empty) cls += " lit";
+            if (race?.fog && !inFogWindow(n, focus, i)) cls += " fog";
             return (
               <div key={i} id={`pp-c${i}`} className={cls} role="gridcell" aria-label={`${name(i)}: ${state(m)}. ${clueOf(i)}`} aria-selected={i === cursor}>
                 {(m === Mark.Cross || m === Mark.Miss) && <MarkGlyph style={m === Mark.Miss ? "cross" : markStyle} />}
@@ -170,6 +211,7 @@ export default function Board({ n, clues, marks, looks, style, tool, cursor, dis
             );
           })}
         </div>
+        {race?.overlay}
       </div>
     </div>
   );

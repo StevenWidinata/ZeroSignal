@@ -19,6 +19,7 @@ const GAME_NAME: Record<OnlineGame, string> = {
   checkers: "Checkers",
   "memory-match": "Memory Match",
   "echo-rally": "Echo Rally",
+  "pixel-picross": "Pixel Picross",
 };
 /** Each seat's look: seat 1 (host) and seat 2 (friend). */
 const C4_SKIN = ["red", "blue"];
@@ -205,7 +206,7 @@ export default function OnlineMatch({
   })();
 
   return (
-    <div className={`c4-play online-play${game === "chess" ? " chess-play" : game === "sonar" ? " sonar-play" : game === "checkers" ? " ck-play" : game === "memory-match" ? " mm-play" : game === "echo-rally" ? " rally-online" : ""}`}>
+    <div className={`c4-play online-play${game === "chess" ? " chess-play" : game === "sonar" ? " sonar-play" : game === "checkers" ? " ck-play" : game === "memory-match" ? " mm-play" : game === "echo-rally" ? " rally-online" : game === "pixel-picross" ? " pp-online" : ""}`}>
       <div className="versus-bar">
         <div className="versus-side">
           <LiveAvatar loadout={mine?.avatar} pose={myPose} emote={myEmote} size={72} label="You" bubble={room.game_over || seriesDone} />

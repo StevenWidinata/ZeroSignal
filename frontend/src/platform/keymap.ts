@@ -136,6 +136,14 @@ export const KEYMAPS: GameKeymap[] = [
           { id: "tool", label: "Switch Fill / X tool", keys: ["KeyT"] },
         ],
       },
+      {
+        title: "Online race (Chaos)",
+        actions: [
+          { id: "power1", label: "Use power 1", keys: ["Digit1"] },
+          { id: "power2", label: "Use power 2", keys: ["Digit2"] },
+          { id: "power3", label: "Use power 3", keys: ["Digit3"] },
+        ],
+      },
     ],
     note: "Drag to paint a line. Right-click puts an X.",
   },

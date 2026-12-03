@@ -1,17 +1,26 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { picross } from "../../api/client";
-import type { PicrossCampaign, PicrossCollection, PicrossGame, PicrossItemKind } from "../../api/types";
+import type { PicrossCampaign, PicrossCollection, PicrossGame, PicrossItemKind, PicrossPowerId, PicrossRaceMode } from "../../api/types";
 import GameHeader from "../../components/GameHeader";
+import OnlineLobby from "../../online/OnlineLobby";
 import { playSfx } from "../../platform/sound";
 import { useWallet } from "../../store/wallet";
 import Game, { Stars } from "./Game";
 import { BOARDS, FILLS, KIND_NAME, MARKS, findBoard, findFill, findMark, owns, useControlStyle, useLooks, wearable, type Item } from "./items";
+import { PowerLocker } from "./KitPicker";
 import MarkGlyph from "./MarkGlyph";
+import OnlineRace from "./OnlineRace";
 import Picture from "./Picture";
 import { PACKS, colorsOf, inPack, picture } from "./pictures";
+import { POWERS, SIZES as RACE_SIZES, ownsPower } from "./race";
 import "./picross.css";
 
-type Tab = "campaign" | "random";
+type Tab = "campaign" | "random" | "race";
+const RACE_MODES: { id: PicrossRaceMode; name: string; text: string }[] = [
+  { id: "classic", name: "Classic", text: "Same puzzle, first to finish wins. A wrong fill freezes you for 5 s." },
+  { id: "chaos", name: "Chaos", text: "Each of you brings 3 powers: reveal squares, freeze, fog or mirror your rival." },
+];
 const SIZES: { size: 10 | 15 | 20; par: string; coins: number; blurb: string }[] = [
   { size: 10, par: "par 3 min", coins: 10, blurb: "A quick one" },
   { size: 15, par: "par 7 min", coins: 25, blurb: "Room to think" },
@@ -43,7 +52,12 @@ function Swatch({ kind, id }: { kind: PicrossItemKind; id: string }) {
 }
 
 export default function Play() {
-  const [tab, setTab] = useState<Tab>("campaign");
+  const [params, setParams] = useSearchParams();
+  const roomParam = params.get("room");
+  const [room, setRoom] = useState<string | null>(roomParam ? roomParam.toUpperCase() : null);
+  const [tab, setTab] = useState<Tab>(roomParam ? "race" : "campaign");
+  const [raceMode, setRaceMode] = useState<PicrossRaceMode>("classic");
+  const [raceSize, setRaceSize] = useState<number>(10);
   const [game, setGame] = useState<PicrossGame | null>(null);
   const [resume, setResume] = useState<PicrossGame | null>(null);
   const [camp, setCamp] = useState<PicrossCampaign | null>(null);
@@ -84,12 +98,12 @@ export default function Play() {
     }
   }
 
-  async function buy(kind: PicrossItemKind, id: string) {
+  async function buy(kind: PicrossItemKind | "power", id: string) {
     setBusy(true);
     setError(null);
     try {
       setCollection(await picross.buy(kind, id));
-      setLook(kind, id);
+      if (kind !== "power") setLook(kind, id);
       playSfx("reward");
       void refreshWallet();
     } catch (e) {
@@ -111,7 +125,38 @@ export default function Play() {
     return nextPic ? { label: "Next picture", go: () => void start({ mode: "campaign", picture: nextPic.id }) } : null;
   }
 
-  const header = <GameHeader gameId="pixel-picross" tag={game ? <span className="tag">{gameTag(game)}</span> : null} />;
+  const powerShop = { collection, coins, busy, onBuy: (id: PicrossPowerId) => void buy("power", id) };
+  const header = (
+    <GameHeader
+      gameId="pixel-picross"
+      tag={room ? <span className="tag">Online · {room}</span> : game ? <span className="tag">{gameTag(game)}</span> : null}
+    />
+  );
+
+  if (room) {
+    return (
+      <>
+        {header}
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
+        <OnlineRace
+          code={room}
+          shop={powerShop}
+          looks={worn}
+          style={style}
+          onStyle={setStyle}
+          onExit={() => {
+            setParams({}, { replace: true });
+            setRoom(null);
+            loadMenu();
+          }}
+        />
+      </>
+    );
+  }
 
   if (game) {
     return (
@@ -166,6 +211,11 @@ export default function Play() {
               <strong>Random boards</strong>
               <small>A new puzzle every time, timed</small>
               <small>Leaderboards for 10×10, 15×15 and 20×20</small>
+            </button>
+            <button type="button" className={`wam-mode${tab === "race" ? " selected" : ""}`} aria-pressed={tab === "race"} onClick={() => setTab("race")}>
+              <strong>Race a friend</strong>
+              <small>Online, on the same puzzle</small>
+              <small>First to finish wins, Classic or Chaos</small>
             </button>
           </fieldset>
           <p className="wam-hint">
@@ -254,6 +304,57 @@ export default function Play() {
             </fieldset>
             <p className="wam-hint">Faster solves score more on the size's leaderboard. Each mistake adds 30 s.</p>
           </div>
+        )}
+
+        {tab === "race" && (
+          <>
+            <div className="panel c4-panel">
+              <fieldset className="wam-modes pp-modes">
+                <legend>Race mode</legend>
+                {RACE_MODES.map((m) => (
+                  <button key={m.id} type="button" className={`wam-mode${raceMode === m.id ? " selected" : ""}`} aria-pressed={raceMode === m.id} onClick={() => setRaceMode(m.id)}>
+                    <strong>{m.name}</strong>
+                    <small>{m.text}</small>
+                  </button>
+                ))}
+              </fieldset>
+            </div>
+            <OnlineLobby
+              game="pixel-picross"
+              options={{ picross_mode: raceMode, picross_size: raceSize }}
+              onEnter={(c) => {
+                setParams({ room: c }, { replace: true });
+                setRoom(c);
+              }}
+              extra={
+                <>
+                  <div className="row-label">
+                    <span id="pp-race-size">Board</span>
+                    <div className="segmented" role="radiogroup" aria-labelledby="pp-race-size">
+                      {RACE_SIZES.map((sz) => (
+                        <button key={sz} role="radio" aria-checked={raceSize === sz} className={`btn-sm${raceSize === sz ? "" : " btn-ghost"}`} onClick={() => setRaceSize(sz)}>
+                          {sz}×{sz}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="wam-hint">
+                    {raceMode === "chaos" ? "Chaos" : "Classic"} · {raceSize}×{raceSize}. Your friend races on the room's mode and board.
+                  </p>
+                </>
+              }
+            />
+            <section className="panel pp-shop" aria-labelledby="pp-locker-h">
+              <h3 id="pp-locker-h">
+                Race powers{" "}
+                <small>
+                  · {POWERS.filter((p) => ownsPower(collection, p.id)).length} of {POWERS.length} owned · you have 🪙 {coins.toLocaleString()}
+                </small>
+              </h3>
+              <PowerLocker shop={powerShop} />
+              <p className="hint">Chaos races: bring 3 different powers, each works once. 5 are free; the other 5 are bought once with coins.</p>
+            </section>
+          </>
         )}
 
         <div className="panel pp-shop">

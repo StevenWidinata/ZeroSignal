@@ -835,7 +835,70 @@ export interface PicrossCollection {
   boards: WamItemView[];
   fills: WamItemView[];
   marks: WamItemView[];
+  /** Race powers (Chaos rooms). */
+  powers: WamItemView[];
 }
+
+export type PicrossRaceMode = "classic" | "chaos";
+export type PicrossPowerId =
+  | "reveal"
+  | "solve-line"
+  | "freeze"
+  | "ink-blot"
+  | "shield"
+  | "fog"
+  | "mirror"
+  | "eraser"
+  | "shuffle-clues"
+  | "blackout";
+
+/** A power's effect on a seat, until `until` (server ms). */
+export interface PicrossEffect {
+  power: PicrossPowerId;
+  until: number;
+  /** On your own effects only. Ink Blot: [corner 0-3, clockwise from top-left]; Shuffle Clues: the row order on screen. */
+  arg?: number[];
+}
+
+/** One seat's public side of a race. */
+export interface PicrossSidePublic {
+  progress: number;
+  mistakes: number;
+  frozen_until: number;
+  shield: boolean;
+  kit: PicrossPowerId[];
+  used: PicrossPowerId[];
+  effects: PicrossEffect[];
+  done_at: number | null;
+}
+
+/** Your own side: your squares in full. */
+export interface PicrossSideYou extends PicrossSidePublic {
+  painted: number[];
+  crossed: number[];
+  lit: number[];
+}
+
+/** A Pixel Picross race room's board (in `board.cells`). Times are server epoch ms. */
+export type PicrossRoomInfo =
+  | { phase: "kits"; ready: false; mode: PicrossRaceMode; size: number; kits_in: [boolean, boolean]; now: number }
+  | {
+      phase: "race";
+      ready: true;
+      mode: PicrossRaceMode;
+      size: number;
+      goal: number;
+      clues: { rows: number[][]; cols: number[][] };
+      start_at: number;
+      now: number;
+      log: { seat: 1 | 2; power: PicrossPowerId; at: number; blocked: boolean }[];
+      winner: 1 | 2 | null;
+      /** "0"/"1" per square, once the race is over. */
+      solution: string | null;
+      kits_in: [boolean, boolean];
+      you: PicrossSideYou;
+      rival: PicrossSidePublic;
+    };
 
 export type MemoryMode = "classic" | "chaos";
 export type MemorySize = "small" | "medium" | "large";
@@ -1080,7 +1143,7 @@ export interface WeeklyClaim {
 // Online rooms (two devices)
 // ---------------------------------------------------------------------------
 
-export type OnlineGame = "connect-four" | "tic-tac-toe" | "chess" | "sonar" | "checkers" | "memory-match" | "echo-rally";
+export type OnlineGame = "connect-four" | "tic-tac-toe" | "chess" | "sonar" | "checkers" | "memory-match" | "echo-rally" | "pixel-picross";
 
 export interface RoomPlayer {
   username: string;
@@ -1104,7 +1167,7 @@ export interface RoomView {
   first_seat: 1 | 2;
   board: {
     /** Connect Four: columns bottom-up; Tic-Tac-Toe: 9 cells; chess: the FEN. 1 = whoever moved first. */
-    cells: number[][] | number[] | string | SonarRoomCells | RallyRoomInfo;
+    cells: number[][] | number[] | string | SonarRoomCells | RallyRoomInfo | PicrossRoomInfo;
     outcome: CfOutcome;
     highlight: [number, number][] | [number, number, number] | ChessRoomInfo | MemoryRoomInfo | null;
     next: "p1" | "p2";

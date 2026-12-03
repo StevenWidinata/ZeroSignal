@@ -83,6 +83,7 @@ import type {
   PicrossCollection,
   PicrossGame,
   PicrossItemKind,
+  PicrossRaceMode,
   MemoryCollection,
   MemoryMode,
   MemorySize,
@@ -613,7 +614,8 @@ export const picross = {
   collection() {
     return request<PicrossCollection>(`${PICROSS}/collection`);
   },
-  buy(kind: PicrossItemKind, id: string) {
+  /** A cosmetic, or a race power (kind "power"). */
+  buy(kind: PicrossItemKind | "power", id: string) {
     return post<PicrossCollection>(`${PICROSS}/buy`, { kind, id });
   },
 };
@@ -732,7 +734,14 @@ export const rooms = {
   create(
     game: OnlineGame,
     bestOf: number,
-    options?: { memory_mode?: MemoryMode; memory_size?: MemorySize; rally_mode?: RallyMode; rally_target?: number },
+    options?: {
+      memory_mode?: MemoryMode;
+      memory_size?: MemorySize;
+      rally_mode?: RallyMode;
+      rally_target?: number;
+      picross_mode?: PicrossRaceMode;
+      picross_size?: number;
+    },
   ) {
     return post<RoomView>("/api/rooms", { game, best_of: bestOf, ...options });
   },

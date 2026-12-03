@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { rooms } from "../api/client";
-import type { MemoryMode, MemorySize, OnlineEntry, OnlineGame, RallyMode } from "../api/types";
+import type { MemoryMode, MemorySize, OnlineEntry, OnlineGame, PicrossRaceMode, RallyMode } from "../api/types";
 import Avatar from "../character/Avatar";
 import { playSfx } from "../platform/sound";
 
@@ -17,7 +17,14 @@ export default function OnlineLobby({
   game: OnlineGame;
   onEnter: (code: string) => void;
   extra?: ReactNode;
-  options?: { memory_mode?: MemoryMode; memory_size?: MemorySize; rally_mode?: RallyMode; rally_target?: number };
+  options?: {
+    memory_mode?: MemoryMode;
+    memory_size?: MemorySize;
+    rally_mode?: RallyMode;
+    rally_target?: number;
+    picross_mode?: PicrossRaceMode;
+    picross_size?: number;
+  };
 }) {
   // Chess and Sonar games are long, so one game is the default there.
   const [bestOf, setBestOf] = useState(game === "chess" || game === "sonar" || game === "checkers" ? 1 : 3);
