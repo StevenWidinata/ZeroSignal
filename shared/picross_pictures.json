@@ -1,0 +1,831 @@
+{
+ "unlock_after": 7,
+ "packs": [
+  {
+   "id": "signals",
+   "name": "Signals & icons",
+   "size": 5
+  },
+  {
+   "id": "animals",
+   "name": "Animals",
+   "size": 10
+  },
+  {
+   "id": "world",
+   "name": "Zero Signal world",
+   "size": 15
+  },
+  {
+   "id": "places",
+   "name": "Places & space",
+   "size": 20
+  }
+ ],
+ "palette": {
+  "B": "#1d5fd8",
+  "G": "#1f9d55",
+  "P": "#4d68a6",
+  "Q": "#34497e",
+  "S": "#5b6478",
+  "W": "#dfe6f2",
+  "Y": "#e0a800",
+  "b": "#3a86ff",
+  "c": "#6fd3f0",
+  "g": "#3bce7a",
+  "k": "#0a0d1c",
+  "l": "#a3e05f",
+  "n": "#8b5a2b",
+  "o": "#ff9f43",
+  "p": "#ff8fa3",
+  "q": "#93aeea",
+  "r": "#ff5a5f",
+  "s": "#9aa3b5",
+  "t": "#d9b27c",
+  "v": "#8e6bd8",
+  "w": "#ffffff",
+  "y": "#ffd23f"
+ },
+ "pictures": [
+  {
+   "id": "heart",
+   "pack": "signals",
+   "name": "Heart",
+   "rows": [
+    ".r.r.",
+    "rrrrr",
+    "rrrrr",
+    ".rrr.",
+    "..r.."
+   ]
+  },
+  {
+   "id": "star",
+   "pack": "signals",
+   "name": "Star",
+   "rows": [
+    "..y..",
+    ".yyy.",
+    "yyyyy",
+    ".yyy.",
+    ".y.y."
+   ]
+  },
+  {
+   "id": "arrow",
+   "pack": "signals",
+   "name": "Arrow",
+   "rows": [
+    "..g..",
+    "...g.",
+    "ggggg",
+    "...g.",
+    "..g.."
+   ]
+  },
+  {
+   "id": "signal",
+   "pack": "signals",
+   "name": "Signal bars",
+   "rows": [
+    "....g",
+    "....g",
+    "..g.g",
+    "..g.g",
+    "g.g.g"
+   ]
+  },
+  {
+   "id": "bell",
+   "pack": "signals",
+   "name": "Bell",
+   "rows": [
+    "..y..",
+    ".yyy.",
+    ".yyy.",
+    "yyyyy",
+    "..Y.."
+   ]
+  },
+  {
+   "id": "key",
+   "pack": "signals",
+   "name": "Key",
+   "rows": [
+    ".yyy.",
+    ".y.y.",
+    ".yyy.",
+    "..y..",
+    "..yy."
+   ]
+  },
+  {
+   "id": "note",
+   "pack": "signals",
+   "name": "Note",
+   "rows": [
+    "..kkk",
+    "..k.k",
+    "..k.k",
+    "kkk.k",
+    "kk.kk"
+   ]
+  },
+  {
+   "id": "check",
+   "pack": "signals",
+   "name": "Check",
+   "rows": [
+    "....g",
+    "...gg",
+    "g.gg.",
+    "gggg.",
+    ".gg.."
+   ]
+  },
+  {
+   "id": "house",
+   "pack": "signals",
+   "name": "House",
+   "rows": [
+    "..r..",
+    ".rrr.",
+    "rrrrr",
+    ".n.n.",
+    ".nnn."
+   ]
+  },
+  {
+   "id": "smile",
+   "pack": "signals",
+   "name": "Smile",
+   "rows": [
+    ".yyy.",
+    "ykyky",
+    "yyyyy",
+    "ykkky",
+    ".yyy."
+   ]
+  },
+  {
+   "id": "cat",
+   "pack": "animals",
+   "name": "Cat",
+   "rows": [
+    "s........s",
+    "ss......ss",
+    ".ssssssss.",
+    ".ssgssgss.",
+    ".ssssssss.",
+    ".ssssppss.",
+    "..ssssss..",
+    "...ssss...",
+    "..ssssss.s",
+    ".sssssssss"
+   ]
+  },
+  {
+   "id": "fish",
+   "pack": "animals",
+   "name": "Fish",
+   "rows": [
+    "..........",
+    "...bb.....",
+    "..bbbb...b",
+    ".bbbbbb.bb",
+    "bbkbbbbbbb",
+    "bbbbbbbbbb",
+    ".bbbbbb.bb",
+    "..bbbb...b",
+    "...bb.....",
+    ".........."
+   ]
+  },
+  {
+   "id": "owl",
+   "pack": "animals",
+   "name": "Owl",
+   "rows": [
+    ".n......n.",
+    ".nn....nn.",
+    ".nnnnnnnn.",
+    "nwwnnnnwwn",
+    "nwknnnnkwn",
+    "nwwnyynwwn",
+    ".nnnttnnn.",
+    ".nnttttnn.",
+    ".nnttttnn.",
+    "..yy..yy.."
+   ]
+  },
+  {
+   "id": "rabbit",
+   "pack": "animals",
+   "name": "Rabbit",
+   "rows": [
+    "..w....w..",
+    "..w....w..",
+    "..ww..ww..",
+    "..wwwwww..",
+    ".wwkwwkww.",
+    ".wwwppwww.",
+    "..wwwwww..",
+    ".wwwwwwww.",
+    ".wwwwwwww.",
+    "..ww..ww.."
+   ]
+  },
+  {
+   "id": "turtle",
+   "pack": "animals",
+   "name": "Turtle",
+   "rows": [
+    "..........",
+    "...GGGG...",
+    "..GgGGgG..",
+    ".GGGgGGGG.",
+    ".GgGGGGgGl",
+    ".GGGgGGGlk",
+    "lGGGGGGGGl",
+    "..l.l.l.l.",
+    "..l.l.l.l.",
+    ".........."
+   ]
+  },
+  {
+   "id": "bird",
+   "pack": "animals",
+   "name": "Bird",
+   "rows": [
+    "..........",
+    "....bbb...",
+    "...bbkbb..",
+    "...bbbbbyy",
+    ".b.bbbbb..",
+    "bbbbbbbb..",
+    ".bbbbbbb..",
+    "..bbbbb...",
+    "....y.y...",
+    "...yy.yy.."
+   ]
+  },
+  {
+   "id": "snail",
+   "pack": "animals",
+   "name": "Snail",
+   "rows": [
+    "..........",
+    "...nnnn...",
+    "..nnttnn..",
+    ".nntnntn..",
+    ".ntnntnn.k",
+    ".ntnnnnn.l",
+    ".nnttnn..l",
+    "llllllllll",
+    "llllllllll",
+    ".........."
+   ]
+  },
+  {
+   "id": "frog",
+   "pack": "animals",
+   "name": "Frog",
+   "rows": [
+    "..........",
+    ".gg....gg.",
+    "gkwg..gwkg",
+    "gggggggggg",
+    "gggggggggg",
+    "grrrrrrrrg",
+    ".gggggggg.",
+    "..gggggg..",
+    ".gg.gg.gg.",
+    "gg..gg..gg"
+   ]
+  },
+  {
+   "id": "fox",
+   "pack": "animals",
+   "name": "Fox",
+   "rows": [
+    "o........o",
+    "oo......oo",
+    "oooooooooo",
+    "ookoooooko",
+    "oooooooooo",
+    "wwwoooowww",
+    "..wwwwww..",
+    "...wkkw...",
+    "....ww....",
+    ".........."
+   ]
+  },
+  {
+   "id": "whale",
+   "pack": "animals",
+   "name": "Whale",
+   "rows": [
+    "...c.c....",
+    "....c.....",
+    "....c....B",
+    "..BBBBB.BB",
+    ".BBBBBBBBB",
+    "BBkBBBBBBB",
+    "BBBBBBBBB.",
+    "WWWWWWBBB.",
+    ".WWWWWBB..",
+    "..WWW....."
+   ]
+  },
+  {
+   "id": "ping",
+   "pack": "world",
+   "name": "Ping the bat",
+   "rows": [
+    "...............",
+    ".y...........y.",
+    ".yy..y...y..yy.",
+    ".yyy.yP.Py.yyy.",
+    ".QQQ.PPPPP.QQQ.",
+    "QQQQQPPPPPQQQQQ",
+    "QQQQPPwPwPPQQQQ",
+    "QQQ.PPkPkPP.QQQ",
+    "QQ..PqqqqqP..QQ",
+    "Q...PqqrqqP...Q",
+    "....PqqqqqP....",
+    ".....PPPPP.....",
+    "......P.P......",
+    ".....PP.PP.....",
+    "..............."
+   ]
+  },
+  {
+   "id": "knight",
+   "pack": "world",
+   "name": "Chess knight",
+   "rows": [
+    "...............",
+    "......kk.......",
+    ".....kkkk......",
+    "....kkwkkk.....",
+    "...kkkkkkkk....",
+    "..kkkkkkkkkk...",
+    "..kkk..kkkkk...",
+    "........kkkk...",
+    ".......kkkkk...",
+    "......kkkkkk...",
+    ".....kkkkkkk...",
+    ".....kkkkkkk...",
+    "....kkkkkkkkk..",
+    "...kkkkkkkkkkk.",
+    "...kkkkkkkkkkk."
+   ]
+  },
+  {
+   "id": "ship",
+   "pack": "world",
+   "name": "Sonar ship",
+   "rows": [
+    "...............",
+    ".......k.......",
+    ".......k.......",
+    "......kkk......",
+    "......sss......",
+    ".....sssss.....",
+    "....SSSSSSS....",
+    "...SSSSSSSSS...",
+    "SSSSSSSSSSSSSSS",
+    ".SSSwSSwSSwSSS.",
+    "..SSSSSSSSSSS..",
+    "...BBBBBBBBB...",
+    "bbb.........bbb",
+    ".bbbbb...bbbbb.",
+    "....bbbbbbb...."
+   ]
+  },
+  {
+   "id": "snake",
+   "pack": "world",
+   "name": "Snake",
+   "rows": [
+    "...............",
+    "...ggggg.......",
+    "..gGGGGGg......",
+    "..gGkGGGGg.....",
+    "..gGGGGGGr.r...",
+    "...ggggGGrr....",
+    ".......gGg.....",
+    "...gggggGg.....",
+    "..gGGGGGGg.....",
+    "..gGg..........",
+    "..gGggggggggg..",
+    "...gGGGGGGGGGg.",
+    "....ggggggggGg.",
+    "...........gGg.",
+    "............g.."
+   ]
+  },
+  {
+   "id": "bricks",
+   "pack": "world",
+   "name": "Brick and ball",
+   "rows": [
+    "rrrr.oooo.yyyy.",
+    "rrrr.oooo.yyyy.",
+    "...............",
+    "gggg.bbbb.vvvv.",
+    "gggg.bbbb.vvvv.",
+    "...............",
+    "...............",
+    "........ww.....",
+    ".......wwww....",
+    ".......wwww....",
+    "........ww.....",
+    "...............",
+    "...............",
+    "....ccccccc....",
+    "....ccccccc...."
+   ]
+  },
+  {
+   "id": "drone",
+   "pack": "world",
+   "name": "Flap drone",
+   "rows": [
+    "...............",
+    ".sssss...sssss.",
+    "...s.......s...",
+    "...s.......s...",
+    "...sSSSSSSSs...",
+    "....SSSSSSS....",
+    "...SSbbbbbSS...",
+    "...SbbcccbbS...",
+    "...SbbcccbbS...",
+    "...SSbbbbbSS...",
+    "....SSSSSSS....",
+    ".....S...S.....",
+    "....SS...SS....",
+    "...............",
+    "..............."
+   ]
+  },
+  {
+   "id": "coin",
+   "pack": "world",
+   "name": "Coin",
+   "rows": [
+    "...............",
+    ".....yyyyy.....",
+    "...yyYYYYYyy...",
+    "..yYYyyyyyYYy..",
+    "..yYyyyYyyyYy..",
+    ".yYyyyYYYyyyYy.",
+    ".yYyyYyYyyyyYy.",
+    ".yYyyyYYYyyyYy.",
+    ".yYyyyyYyYyyYy.",
+    ".yYyyyYYYyyyYy.",
+    "..yYyyyYyyyYy..",
+    "..yYYyyyyyYYy..",
+    "...yyYYYYYyy...",
+    ".....yyyyy.....",
+    "..............."
+   ]
+  },
+  {
+   "id": "tile",
+   "pack": "world",
+   "name": "2048 tile",
+   "rows": [
+    ".YYYYYYYYYYYYY.",
+    "YYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYY",
+    "...Y...Y.Y.Y...",
+    "YY.Y.Y.Y.Y.Y.Y.",
+    "...Y.Y.Y...Y...",
+    ".YYY.Y.YYY.Y.Y.",
+    "...Y...YYY.Y...",
+    "YYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYY",
+    "YYYYYYYYYYYYYYY",
+    ".YYYYYYYYYYYYY."
+   ]
+  },
+  {
+   "id": "flag",
+   "pack": "world",
+   "name": "Mine flag",
+   "rows": [
+    "...............",
+    "....k..........",
+    "....krr........",
+    "....krrrr......",
+    "....krrrrrr....",
+    "....krrrrrrrr..",
+    "....krrrrrr....",
+    "....krrrr......",
+    "....krr........",
+    "....k..........",
+    "....k..........",
+    "....k..........",
+    "...kkk.........",
+    ".kkkkkkk.......",
+    "kkkkkkkkk......"
+   ]
+  },
+  {
+   "id": "mole",
+   "pack": "world",
+   "name": "Mole",
+   "rows": [
+    "...............",
+    "...............",
+    ".....nnnnn.....",
+    "....nnnnnnn....",
+    "...nnknnnknn...",
+    "...nnnnnnnnn...",
+    "...nnnpppnnn...",
+    "...nnntttnnn...",
+    "..tnnnnnnnnnt..",
+    ".tttnnnnnnnttt.",
+    "...nnnnnnnnn...",
+    "GGGGGGGGGGGGGGG",
+    "GnGnGnGnGnGnGnG",
+    "nnnnnnnnnnnnnnn",
+    "..............."
+   ]
+  },
+  {
+   "id": "rocket",
+   "pack": "places",
+   "name": "Rocket",
+   "rows": [
+    ".........rr.........",
+    "........rrrr........",
+    ".......rrrrrr.......",
+    ".......wwwwww.......",
+    "......wwwwwwww......",
+    "......wwwccwww......",
+    "......wwcbbcww......",
+    "......wwcbbcww......",
+    "......wwwccwww......",
+    "......wwwwwwww......",
+    "......wwwwwwww......",
+    ".....rwwwwwwwwr.....",
+    "....rrwwwwwwwwrr....",
+    "...rrrwwwwwwwwrrr...",
+    "...rrr.wwwwww.rrr...",
+    "...rr...ssss...rr...",
+    "........oyyo........",
+    ".......oyyyyo.......",
+    "........oyyo........",
+    ".........oo........."
+   ]
+  },
+  {
+   "id": "planet",
+   "pack": "places",
+   "name": "Planet",
+   "rows": [
+    "....................",
+    "..................y.",
+    ".......vvvvvv.......",
+    ".....vvvvvvvvvv.....",
+    "....vvvppvvvvvvv....",
+    "...vvvvvvvvvvvvvv...",
+    "...vvvvvvvvvppvvv...",
+    "oooooooooooooooooooo",
+    ".ooooooooooooooooooo",
+    "..vvvvvvvvvvvvvvvv..",
+    "..vvvppvvvvvvvvvvv..",
+    "...vvvvvvvvvvvvvv...",
+    "...vvvvvvvvvvvvvv...",
+    "....vvvvvvvvvvvv....",
+    ".....vvvvvvvvvv.....",
+    ".......vvvvvv.......",
+    "...............y....",
+    "..............yyy...",
+    "...............y....",
+    "...................."
+   ]
+  },
+  {
+   "id": "lighthouse",
+   "pack": "places",
+   "name": "Lighthouse",
+   "rows": [
+    "........kkkk........",
+    ".......kkkkkk.......",
+    "yyyy..kyyyyyyk..yyyy",
+    "..yyyykyyyyyykyyyy..",
+    "......kkkkkkkk......",
+    ".......rrrrrr.......",
+    ".......rrrrrr.......",
+    ".......wwwwww.......",
+    ".......wwwwww.......",
+    "......rrrrrrrr......",
+    "......rrrrrrrr......",
+    "......wwwwwwww......",
+    "......wwwwwwww......",
+    ".....rrrrrrrrrr.....",
+    ".....rrrrrrrrrr.....",
+    ".....wwwwnnwwww.....",
+    ".....wwwwnnwwww.....",
+    "..ssssssssssssssss..",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "BBBBBBBBBBBBBBBBBBBB"
+   ]
+  },
+  {
+   "id": "castle",
+   "pack": "places",
+   "name": "Castle",
+   "rows": [
+    "..........srr.......",
+    "..........sr........",
+    "s.s.s.....s....s.s.s",
+    "sssss...s.s.s..sssss",
+    "sssss...sssss..sssss",
+    ".sss....sskss...sss.",
+    ".sss....sssss...sss.",
+    ".sss....sssss...sss.",
+    ".ssssssssssssssssss.",
+    ".ssssssssssssssssss.",
+    ".skssssssssssssssks.",
+    ".ssssssssssssssssss.",
+    ".ssssssssnnssssssss.",
+    ".sssssssnnnnsssssss.",
+    ".sssssssnnnnsssssss.",
+    ".sssssssnnnnsssssss.",
+    ".sssssssnnnnsssssss.",
+    "GGGGGGGGGGGGGGGGGGGG",
+    "GGGGGGGGGGGGGGGGGGGG",
+    "GGGGGGGGGGGGGGGGGGGG"
+   ]
+  },
+  {
+   "id": "moon",
+   "pack": "places",
+   "name": "Moon and stars",
+   "rows": [
+    "BBBBBBBBBBBBBBBBBBBB",
+    "BB.BBBBBBBByyyyBBBBB",
+    "B...BBBBByyyyyBBBBBB",
+    "BB.BBBBByyyyyBBBB.BB",
+    "BBBBBBByyyyBBBBB...B",
+    "BBBBBByyyyBBBBBBB.BB",
+    "BBBBBByyyyBBBBBBBBBB",
+    "BBBBByyyyBBBBBBBBBBB",
+    "BBBBByyyyBBBBB.BBBBB",
+    "BBBBByyyyBBBB...BBBB",
+    "BBBBByyyyBBBBB.BBBBB",
+    "BBBBByyyyyBBBBBBBBBB",
+    "BBBBBByyyyBBBBBBBBBB",
+    "BB.BBByyyyyBBBBBBBBB",
+    "B...BBByyyyyBBBBBBBB",
+    "BB.BBBBByyyyyBBBB.BB",
+    "BBBBBBBBByyyyyBB...B",
+    "BBBBBBBBBByyyyBBB.BB",
+    "BBBBBBBBBBBBBBBBBBBB",
+    "BBBBBBBBBBBBBBBBBBBB"
+   ]
+  },
+  {
+   "id": "volcano",
+   "pack": "places",
+   "name": "Volcano",
+   "rows": [
+    ".......s....s.......",
+    "......sss..sss......",
+    ".......s.ss.s.......",
+    ".........ss.........",
+    "........r.rr........",
+    ".......rrorrr.......",
+    "......nnroorn.......",
+    "......nnnronnn......",
+    ".....nnnnrnnnnn.....",
+    ".....nnnnnrnnnn.....",
+    "....nnnnnnrnnnnn....",
+    "....nnnnnnnrnnnn....",
+    "...nnnnnnnnrnnnnn...",
+    "...nnnnnnnnnrnnnn...",
+    "..nnnnnnnnnnrnnnnn..",
+    "..nnnnnnnnnnnnnnnn..",
+    ".nnnnnnnnnnnnnnnnnn.",
+    ".nnnnnnnnnnnnnnnnnn.",
+    "GGGGGGGGGGGGGGGGGGGG",
+    "GGGGGGGGGGGGGGGGGGGG"
+   ]
+  },
+  {
+   "id": "sailboat",
+   "pack": "places",
+   "name": "Sailboat",
+   "rows": [
+    ".........r..........",
+    ".........rr.........",
+    ".........k..........",
+    ".........kw.........",
+    "........wkww........",
+    "........wkwww.......",
+    ".......wwkwwww......",
+    ".......wwkwwwww.....",
+    "......wwwkwwwwww....",
+    "......wwwkwwwwwww...",
+    ".....wwwwkwwwwwwww..",
+    ".....wwwwkwwwwwwwww.",
+    "....wwwwwk..........",
+    ".........k..........",
+    "nnnnnnnnnnnnnnnnnnnn",
+    ".nnnnnnnnnnnnnnnnnn.",
+    "..nnnnnnnnnnnnnnnn..",
+    "bbb.bbbbbb.bbbbbb.bb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "BBBBBBBBBBBBBBBBBBBB"
+   ]
+  },
+  {
+   "id": "city",
+   "pack": "places",
+   "name": "City skyline",
+   "rows": [
+    "....................",
+    "..............y.....",
+    "..............S.....",
+    ".....S........S.....",
+    "....SSS......SSS....",
+    "....SyS......SSS....",
+    "....SSS......SyS....",
+    "....SyS..SS..SSS....",
+    "SS..SSS..SS..SSS..SS",
+    "SS..SyS.SSSS.SyS.SSS",
+    "SSS.SSS.SySS.SSS.SyS",
+    "SyS.SSS.SSSS.SSSSSSS",
+    "SSSSSyS.SSyS.SySSSyS",
+    "SSSSSSSSSSSSSSSSSSSS",
+    "SySSySSSyySSSySSySSS",
+    "SSSSSSSSSSSSSSSSSSSS",
+    "SSySSSySSSSySSSSySSy",
+    "SSSSSSSSSSSSSSSSSSSS",
+    "kkkkkkkkkkkkkkkkkkkk",
+    "kk.kk.kk.kk.kk.kk.kk"
+   ]
+  },
+  {
+   "id": "dish",
+   "pack": "places",
+   "name": "Satellite dish",
+   "rows": [
+    "....................",
+    "...............yy...",
+    "..............yyyy..",
+    "...ss.........yyyy..",
+    "..ssss.........yy...",
+    "..sssss.............",
+    "..ssssss...k........",
+    "..sssssss.k.........",
+    "...sssssssk.........",
+    "...ssssssks.........",
+    "....ssssssss........",
+    ".....sssssssss......",
+    "......sssssssss.....",
+    "........sssssss.....",
+    ".........SSS........",
+    ".........SSS........",
+    "........SSSSS.......",
+    ".......SSSSSSS......",
+    "GGGGGGGGGGGGGGGGGGGG",
+    "GGGGGGGGGGGGGGGGGGGG"
+   ]
+  },
+  {
+   "id": "lake",
+   "pack": "places",
+   "name": "Mountain lake",
+   "rows": [
+    "....................",
+    "................yy..",
+    "...............yyyy.",
+    "......w.........yy..",
+    ".....www............",
+    "....wwsss.......w...",
+    "...wsssss......wss..",
+    "...sssssss....wssss.",
+    "..sssssssss..sssssss",
+    ".sssssssssssssssssss",
+    "sssssssssssssssssss.",
+    "GGGGGGGGGGGGGGGGGGGG",
+    "GG.GGG.GGGGG.GGG.GGG",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbcccbbbbbbbbcccbbbb",
+    "bbbbbbbbccccbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bcccbbbbbbbbbbbcccbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "BBBBBBBBBBBBBBBBBBBB"
+   ]
+  }
+ ]
+}

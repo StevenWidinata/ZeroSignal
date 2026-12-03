@@ -22,6 +22,7 @@ mod memory;
 mod minefield;
 mod online;
 mod physics;
+mod pixel_picross;
 mod quests;
 mod rng;
 mod scores;
