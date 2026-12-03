@@ -1,10 +1,9 @@
 //! Pixel Picross: number clues on every row and column describe a hidden
 //! pixel picture. A picture campaign, random boards with one solution that
 //! never needs a guess, and an online race.
-// Used by the API from step 2 on.
-#![allow(dead_code)]
-
+pub mod api;
 pub mod generator;
+pub mod items;
 pub mod pictures;
 pub mod rules;
 pub mod solver;

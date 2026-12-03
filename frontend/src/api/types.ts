@@ -777,6 +777,66 @@ export interface SudokuCollection {
   themes: WamItemView[];
 }
 
+export type PicrossMode = "campaign" | "random";
+export type PicrossItemKind = "board" | "fill" | "mark";
+
+export interface PicrossCampaignResult {
+  stars: 1 | 2 | 3;
+  new_stars: number;
+  first_solve: boolean;
+  best_ms: number;
+  total_stars: number;
+  solved: number;
+  packs_open: number;
+  /** This solve opened the next pack. */
+  opened_pack: boolean;
+}
+
+export interface PicrossResult {
+  won: boolean;
+  mistakes: number | null;
+  stars: 1 | 2 | 3 | null;
+  /** Clock + 30 s per mistake. */
+  time_ms: number | null;
+  /** Board points (random boards). */
+  score: number | null;
+  /** Only in the reply that ended the game. Random: board points; campaign: best ms (null = first solve). */
+  previous_best: number | null;
+  new_best: boolean | null;
+  rewards: Granted | null;
+  campaign: PicrossCampaignResult | null;
+  /** A lucky cosmetic drop, e.g. "fill:gem". */
+  drop: string | null;
+}
+
+export interface PicrossGame {
+  id: string;
+  mode: PicrossMode;
+  picture: string | null;
+  size: number;
+  status: "playing" | "won" | "gave_up";
+  /** The solution, "0"/"1" per cell. */
+  grid: string;
+  clues: { rows: number[][]; cols: number[][] };
+  elapsed_ms: number;
+  result: PicrossResult | null;
+}
+
+export interface PicrossCampaign {
+  unlock_after: number;
+  packs: { id: string; name: string; size: number; open: boolean; solved: number; stars: number }[];
+  /** Solved pictures only. */
+  pictures: { id: string; stars: 1 | 2 | 3; best_ms: number }[];
+  total_stars: number;
+  solved: number;
+}
+
+export interface PicrossCollection {
+  boards: WamItemView[];
+  fills: WamItemView[];
+  marks: WamItemView[];
+}
+
 export type MemoryMode = "classic" | "chaos";
 export type MemorySize = "small" | "medium" | "large";
 

@@ -1,0 +1,33 @@
+{
+  "_doc": "Pixel Picross shop, read by backend/src/pixel_picross/items.rs and the frontend (which draws the cosmetics from `art`). price null = free for everyone; the rest are bought with coins or come as lucky drops from random 20x20 solves.",
+  "boards": [
+    { "id": "paper", "name": "Paper", "rarity": "common", "price": null, "art": { "style": "plain", "bg": "#FBFAF6", "cell": "#FFFFFF", "line": "#D9D6CC", "bold": "#8C887C", "clue": "#2B2A26", "done": "#B3AFA3" } },
+    { "id": "graph", "name": "Graph Pad", "rarity": "common", "price": null, "art": { "style": "plain", "bg": "#EEF4FB", "cell": "#FFFFFF", "line": "#B9CDE6", "bold": "#4F79B5", "clue": "#1F3554", "done": "#9DB2CF" } },
+    { "id": "night", "name": "Night Grid", "rarity": "common", "price": null, "art": { "style": "plain", "bg": "#0E1322", "cell": "#151C30", "line": "#26304A", "bold": "#4A5A82", "clue": "#E6EBF5", "done": "#56617C" } },
+    { "id": "chalk", "name": "Chalkboard", "rarity": "common", "price": null, "art": { "style": "chalk", "bg": "#22352B", "cell": "#2A4034", "line": "#3E5A4A", "bold": "#9DB8A6", "clue": "#F1F3EC", "done": "#7C9686" } },
+    { "id": "blueprint", "name": "Blueprint", "rarity": "rare", "price": 300, "art": { "style": "plain", "bg": "#1B4E8F", "cell": "#1F58A0", "line": "#3D73B8", "bold": "#A9C8EF", "clue": "#FFFFFF", "done": "#7FA3D1" } },
+    { "id": "retro", "name": "Retro Screen", "rarity": "rare", "price": 350, "art": { "style": "scan", "bg": "#07120B", "cell": "#0B1B10", "line": "#16351F", "bold": "#2E7A45", "clue": "#7CFFA0", "done": "#2E7A45" } },
+    { "id": "sketch", "name": "Sketchbook", "rarity": "epic", "price": 550, "art": { "style": "sketch", "bg": "#F4EEDF", "cell": "#FBF7EC", "line": "#CFC4AA", "bold": "#6E6550", "clue": "#3A342A", "done": "#B0A68F" } },
+    { "id": "gold", "name": "Gold Frame", "rarity": "legendary", "price": 900, "art": { "style": "frame", "bg": "#1C1608", "cell": "#251D0B", "line": "#4A3B17", "bold": "#D9A93A", "clue": "#FBE6AE", "done": "#8C7333" } }
+  ],
+  "fills": [
+    { "id": "ink", "name": "Ink", "rarity": "common", "price": null, "art": { "style": "solid", "color": "#1E2233" } },
+    { "id": "pixel", "name": "Pixel", "rarity": "common", "price": null, "art": { "style": "bevel", "color": "#3A86FF" } },
+    { "id": "marker", "name": "Marker", "rarity": "common", "price": null, "art": { "style": "marker", "color": "#E0475B" } },
+    { "id": "pencil", "name": "Pencil Hatch", "rarity": "common", "price": null, "art": { "style": "hatch", "color": "#4A4A52" } },
+    { "id": "neon", "name": "Neon", "rarity": "rare", "price": 300, "art": { "style": "neon", "color": "#2EE8C8" } },
+    { "id": "mosaic", "name": "Mosaic", "rarity": "rare", "price": 350, "art": { "style": "mosaic", "color": "#E8A23A" } },
+    { "id": "stitch", "name": "Cross-Stitch", "rarity": "epic", "price": 550, "art": { "style": "stitch", "color": "#C4456E" } },
+    { "id": "gem", "name": "Gem", "rarity": "legendary", "price": 900, "art": { "style": "gem", "color": "#8E6BD8" } }
+  ],
+  "marks": [
+    { "id": "cross", "name": "Cross", "rarity": "common", "price": null, "art": { "style": "cross", "color": "#8A8F9C" } },
+    { "id": "dot", "name": "Dot", "rarity": "common", "price": null, "art": { "style": "dot", "color": "#8A8F9C" } },
+    { "id": "slash", "name": "Slash", "rarity": "common", "price": null, "art": { "style": "slash", "color": "#8A8F9C" } },
+    { "id": "small", "name": "Small x", "rarity": "common", "price": null, "art": { "style": "small", "color": "#8A8F9C" } },
+    { "id": "pencil", "name": "Pencil X", "rarity": "rare", "price": 300, "art": { "style": "sketchy", "color": "#6B6B73" } },
+    { "id": "stamp", "name": "Stamp", "rarity": "rare", "price": 350, "art": { "style": "stamp", "color": "#C0392B" } },
+    { "id": "star", "name": "Star", "rarity": "epic", "price": 550, "art": { "style": "star", "color": "#E0A800" } },
+    { "id": "wings", "name": "Bat Wings", "rarity": "legendary", "price": 900, "art": { "style": "wings", "color": "#4D68A6" } }
+  ]
+}

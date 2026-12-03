@@ -22,6 +22,7 @@ pub struct Pack {
 pub struct Picture {
     pub id: String,
     pub pack: String,
+    #[allow(dead_code)] // for the browser
     pub name: String,
     pub rows: Vec<String>,
 }
@@ -44,6 +45,7 @@ impl Book {
         self.packs.iter().position(|p| p.id == pack)
     }
 
+    #[cfg(test)]
     pub fn in_pack(&self, pack: &str) -> impl Iterator<Item = &Picture> {
         let pack = pack.to_string();
         self.pictures.iter().filter(move |p| p.pack == pack)

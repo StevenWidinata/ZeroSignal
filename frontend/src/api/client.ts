@@ -79,6 +79,10 @@ import type {
   MfDifficulty,
   MfGame,
   SudokuCollection,
+  PicrossCampaign,
+  PicrossCollection,
+  PicrossGame,
+  PicrossItemKind,
   MemoryCollection,
   MemoryMode,
   MemorySize,
@@ -583,6 +587,34 @@ export const sudoku = {
   },
   buy(id: string) {
     return post<SudokuCollection>(`${SUDOKU}/buy`, { id });
+  },
+};
+
+const PICROSS = "/api/games/pixel-picross";
+
+/** Pixel Picross solo: the browser gets the solution and sends its move log
+ * ("ms:cell,...") when the picture is done; the server replays and times it. */
+export const picross = {
+  create(req: { mode: "campaign"; picture: string } | { mode: "random"; size: 10 | 15 | 20 }) {
+    return post<PicrossGame>(`${PICROSS}/games`, req);
+  },
+  active() {
+    return request<PicrossGame | null>(`${PICROSS}/games/active`);
+  },
+  finish(id: string, log: string) {
+    return post<PicrossGame>(`${PICROSS}/games/${encodeURIComponent(id)}/finish`, { log });
+  },
+  giveUp(id: string) {
+    return post<PicrossGame>(`${PICROSS}/games/${encodeURIComponent(id)}/give-up`);
+  },
+  campaign() {
+    return request<PicrossCampaign>(`${PICROSS}/campaign`);
+  },
+  collection() {
+    return request<PicrossCollection>(`${PICROSS}/collection`);
+  },
+  buy(kind: PicrossItemKind, id: string) {
+    return post<PicrossCollection>(`${PICROSS}/buy`, { kind, id });
   },
 };
 

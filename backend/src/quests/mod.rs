@@ -59,6 +59,11 @@ pub enum Event {
     /// A finished Echo Rally match (vs Zero-Bot, or online): the most returns
     /// in one point and the powers you fired.
     RallyMatch { won: bool, longest_rally: i64, powers: i64 },
+    /// A solved Pixel Picross puzzle (campaign or random) and its mistakes.
+    PicrossSolve { mistakes: i64 },
+    /// A finished online Pixel Picross race.
+    #[allow(dead_code)] // sent by the race (step 4)
+    PicrossRace { won: bool },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,6 +109,9 @@ enum Goal {
     RallyMatches,
     RallyLong(i64),
     RallyPowers,
+    PicrossSolves,
+    PicrossClean,
+    PicrossRaces,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -181,6 +189,9 @@ impl QuestDef {
             (Goal::RallyMatches, RallyMatch { .. }) => 1,
             (Goal::RallyLong(min), RallyMatch { longest_rally, .. }) => hit(longest_rally >= min),
             (Goal::RallyPowers, RallyMatch { powers, .. }) => powers.clamp(0, i32::MAX as i64) as i32,
+            (Goal::PicrossSolves, PicrossSolve { .. }) => 1,
+            (Goal::PicrossClean, PicrossSolve { mistakes }) => hit(mistakes == 0),
+            (Goal::PicrossRaces, PicrossRace { .. }) => 1,
             _ => 0,
         }
     }
@@ -192,7 +203,7 @@ const fn q(id: &'static str, title: &'static str, goal: Goal, target: i32, coins
 
 use Game::{ConnectFour as CF, TicTacToe as TTT};
 
-pub const POOL: [QuestDef; 48] = [
+pub const POOL: [QuestDef; 51] = [
     q("cf_play_3", "Play 3 Connect Four games vs the AI", Goal::PlayAi(CF), 3, 20, 30),
     q("cf_win_2_medium", "Win 2 Connect Four games vs Medium or harder",
         Goal::WinAi { game: Some(CF), min_level: 2 }, 2, 40, 60),
@@ -248,6 +259,9 @@ pub const POOL: [QuestDef; 48] = [
     q("rally_play_3", "Rally Starter: play 3 Echo Rally matches", Goal::RallyMatches, 3, 20, 30),
     q("rally_long_15", "Long Rally: reach a 15-return rally in Echo Rally", Goal::RallyLong(15), 1, 40, 60),
     q("rally_powers_5", "Power Play: fire 5 powers in Echo Rally", Goal::RallyPowers, 5, 30, 40),
+    q("picross_solve_3", "Pixel Painter: solve 3 Pixel Picross puzzles", Goal::PicrossSolves, 3, 40, 60),
+    q("picross_clean", "Clean Canvas: solve a Pixel Picross puzzle with no mistakes", Goal::PicrossClean, 1, 50, 60),
+    q("picross_race_2", "Race Day: play 2 Pixel Picross races online", Goal::PicrossRaces, 2, 40, 60),
 ];
 
 pub fn find(id: &str) -> Option<&'static QuestDef> {
@@ -478,5 +492,15 @@ mod tests {
         assert_eq!(quest("rally_powers_5").progress(&m(3, 2)), 2);
         assert_eq!(quest("rally_powers_5").progress(&m(3, -1)), 0);
         assert_eq!(quest("rally_play_3").progress(&Event::MysteryBox), 0);
+    }
+
+    #[test]
+    fn picross_quests() {
+        let solve = |mistakes| Event::PicrossSolve { mistakes };
+        assert_eq!(quest("picross_solve_3").progress(&solve(4)), 1);
+        assert_eq!(quest("picross_clean").progress(&solve(1)), 0);
+        assert_eq!(quest("picross_clean").progress(&solve(0)), 1);
+        assert_eq!(quest("picross_race_2").progress(&Event::PicrossRace { won: false }), 1);
+        assert_eq!(quest("picross_race_2").progress(&solve(0)), 0);
     }
 }
