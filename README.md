@@ -44,7 +44,8 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 | Brick Breaker | Live       | A 24-level Campaign in 2 worlds (stars = lives left) and Endless waves; tough, steel, explosive and moving bricks; 6 drops; 32 cosmetics; the server replays every paddle move |
 | Signal Flap  | Live        | One button: fly a signal drone through the gaps in antenna towers, picking up signal bars; gaps narrow, speed up and slide the farther you go; Endless runs; 24 cosmetics; the server replays every flap |
 | Echo Rally   | Live        | Paddles and a ball against Zero-Bot (4 levels) or a friend online over a direct browser link; first to 5, 7 or 11; Classic or Chaos with a kit of 3 of 10 powers; 24 cosmetics; the server replays every match against the bot |
-| 2 more       | Coming soon | Pixel Picross, Block Drop (see `/roadmap`) |
+| Pixel Picross | Live       | Paint hidden pictures from number clues: a 40-picture Campaign in 4 packs with stars and a gallery, random 10×10 / 15×15 / 20×20 boards on time leaderboards, and online races (Classic or Chaos with 10 powers); 24 cosmetics; the server keeps the clock and replays every fill |
+| 1 more       | Coming soon | Block Drop (see `/roadmap`) |
 
 ## Features
 
@@ -195,6 +196,22 @@ More:
 - **Looks:** 8 paddles, 8 balls and 8 courts, half free (paid: 300-900 coins).
 - **Extras:** a Stats card (matches and wins vs Zero-Bot per level, longest rally, online series won), 3 quests and 4 achievements with titles.
 
+## Pixel Picross
+
+Read the number clues beside each row and above each column, paint the squares they describe, and a hidden pixel picture appears; when the last square is right, the picture fades into colour. Every puzzle has exactly one answer and can be solved line by line, without guessing.
+
+- **Campaign:** 40 hand-made pictures in 4 packs of 10: Signals & icons (5×5), Animals (10×10), Zero Signal world (15×15) and Places & space (20×20). Solve 7 pictures in a pack to open the next; inside a pack, play them in any order. Stars count mistakes: none = 3 stars, 1–2 = 2, 3 or more = 1. Solved pictures hang in the **gallery** in colour.
+- **Random boards:** a fresh 10×10, 15×15 or 20×20 puzzle every time, made on the server and checked to have one answer that needs no guessing. Faster scores more: 1,000 / 2,000 / 4,000 points at par (3, 7 and 12 minutes), +10 for every second under par. One leaderboard per size, with weekly prizes.
+- **Mistakes:** a wrong fill shows at once, turns into an X and adds 30 seconds to your time.
+- **Helpers:** a finished line crosses its empty squares for you, and the row and column under your cursor light up. No hints.
+- **Controls:** drag to paint or cross a whole line, right-click for an X, or switch the Fill / X tool; or pick tap-to-cycle (empty, fill, X) in the game menu, handy on phones. Keys: arrows, Space / Enter to fill, X to cross, T to switch tools (rebindable in Settings → Controls).
+- **Fair play:** the server picks the puzzle and keeps the clock; the browser sends every fill with its time and the server replays the log (mistakes, solved) and times the game itself, and refuses solves faster than 0.4 s per painted square, so a program can't farm points.
+- **Rewards:** a picture's first solve pays 5 / 15 / 30 / 50 coins by pack (XP 20-80); every new star on a replay pays 10 coins. Random boards pay 10 / 25 / 45 coins and 20 / 40 / 60 XP by size, and a 20×20 solve has a 20% **lucky drop** of a look you don't own.
+- **Race a friend online:** make a room, pick the size (5×5 to 20×20) and best of 1, 3 or 5, and share the link. Both players solve the same random puzzle at once and the first to finish wins. A wrong fill freezes you for 5 seconds; you only see your rival's progress bar, never their squares.
+- **Classic or Chaos:** in Chaos each player brings a kit of 3 different powers and fires each one once per race (keys 1–3). 10 powers: Reveal, Solve Line, Freeze, Ink Blot and Shield are free; Fog (300), Mirror (350), Eraser (400), Shuffle Clues (450) and Blackout (500 coins) are bought in the shop. The race runs on the server, which keeps the picture hidden until the race is over and runs every power and effect.
+- **Looks:** 8 boards, 8 fills and 8 X marks, half free (paid: 300, 350, 550 and 900 coins in each set).
+- **Extras:** a Stats card (pictures solved, stars, random solves and best time per size, races and races won), 3 quests and 4 achievements with titles.
+
 ## Sling Squad
 
 A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), **Boomer** (explode), **Eggbert** (egg drop), **Tank** (heavy) and **Trio** (splits in three), against purple one-eyed **gobbos** hiding in wood, stone and ice forts. (It was called "Angry Bird" before; migration 0019 renamed its id and birds in saved scores, and old links redirect.)
@@ -245,7 +262,7 @@ A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), 
 
 ## Online play (two devices)
 
-Connect Four, Tic-Tac-Toe, chess, Sonar, checkers and Memory Match (online only) can be played against a friend on another phone or laptop: pick **🌐 Online** in the game's menu, **Create room** (best of 1, 3 or 5) and send the 6-character code or the invite link (`/play/<game>?room=CODE`). Guests can play too.
+Connect Four, Tic-Tac-Toe, chess, Sonar, checkers, Memory Match (online only) and Pixel Picross races can be played against a friend on another phone or laptop: pick **🌐 Online** in the game's menu, **Create room** (best of 1, 3 or 5) and send the 6-character code or the invite link (`/play/<game>?room=CODE`). Guests can play too.
 
 - **The server checks every move** with the same rules as the AI games and only accepts a move from the player whose turn it is. Players move first in turn, game by game.
 - **No sockets needed:** each screen asks the server for news and the server holds the request up to 20 seconds, so the other player's move shows up within about a second (this works on Vercel).
@@ -257,7 +274,7 @@ Chess rooms: whoever moves first in a game plays White (so colours swap game by 
 
 Sonar rooms: both players hide a fleet first (the server never sends one player's fleet to the other until the game ends), then take turns firing or pinging; whoever moves first that game fires first. Sonar rooms default to one game too.
 
-API: `POST /api/rooms` `{game, best_of, sonar_mode?, memory_mode?, memory_size?}` (Sonar rooms are always `tactics`; `classic` is refused; Memory Match: `classic` | `chaos` and `small` | `medium` | `large`), `POST /api/rooms/:code/{join,move,next,emote,leave,rematch}` (chess moves: `{uci}`; Sonar: `{cell, ping}`, or a Tactics move code in `uci`; Memory Match: `{cell}` flips a card, a power is `{uci: "swap:3,7"}`), `POST /api/rooms/:code/draw` `{action: offer|accept|decline}`, `POST /api/rooms/:code/fleet` `{fleet}` (Sonar), `POST /api/rooms/:code/kit` `{kit: "shuffle,swap,peek"}` (Memory Match Chaos), `GET /api/rooms/:code?since=<version>` (waits up to 20 s for a newer version), `GET /api/rooms/leaderboard?game=`.
+API: `POST /api/rooms` `{game, best_of, sonar_mode?, memory_mode?, memory_size?, picross_mode?, picross_size?}` (Sonar rooms are always `tactics`; `classic` is refused; Memory Match: `classic` | `chaos` and `small` | `medium` | `large`; Pixel Picross: `classic` | `chaos` and 5 / 10 / 15 / 20), `POST /api/rooms/:code/{join,move,next,emote,leave,rematch}` (chess moves: `{uci}`; Sonar: `{cell, ping}`, or a Tactics move code in `uci`; Memory Match: `{cell}` flips a card, a power is `{uci: "swap:3,7"}`; Pixel Picross: fills `{uci: "f12 f13"}` (up to 40), a power `{uci: "power:fog"}`), `POST /api/rooms/:code/draw` `{action: offer|accept|decline}`, `POST /api/rooms/:code/fleet` `{fleet}` (Sonar), `POST /api/rooms/:code/kit` `{kit: "shuffle,swap,peek"}` (Memory Match Chaos), `GET /api/rooms/:code?since=<version>` (waits up to 20 s for a newer version), `GET /api/rooms/leaderboard?game=`.
 
 ## Coins, tokens and levels
 
@@ -288,7 +305,7 @@ A pop-up offers the reward when you open the site. Claim once per day (days star
 
 ### Daily quests
 
-Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, and mystery boxes. Local 2-player games don't count.
+Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, Pixel Picross solves and online races, and mystery boxes. Local 2-player games don't count.
 
 - Press **Claim** on a finished quest to get its coins + XP. Claiming all 3 pays a bonus **1 token**.
 - **Reroll:** once per day, swap one unfinished quest for a new random one.
@@ -338,10 +355,13 @@ Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on
 | Rally Starter: play 3 Echo Rally matches | 20 | 30 |
 | Long Rally: reach a 15-return rally in Echo Rally | 40 | 60 |
 | Power Play: fire 5 powers in Echo Rally | 30 | 40 |
+| Pixel Painter: solve 3 Pixel Picross puzzles | 40 | 60 |
+| Clean Canvas: solve a Pixel Picross puzzle with no mistakes | 50 | 60 |
+| Race Day: play 2 Pixel Picross races online | 40 | 60 |
 
 ## Achievements
 
-The `/achievements` page lists 74 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
+The `/achievements` page lists 78 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
 
 | Achievement | Coins | Title |
 |-------------|-------|-------|
@@ -408,6 +428,10 @@ The `/achievements` page lists 74 one-time achievements with progress bars; lock
 | Keep a 30-return rally going against Zero-Bot in Echo Rally | 150 | Endless Echo |
 | Beat Zero-Bot to 7 or 11 in Echo Rally without losing a point | 200 | Shutout |
 | Win 10 Echo Rally Chaos matches against Zero-Bot | 200 | Chaos Conductor |
+| Solve all 40 Pixel Picross pictures | 300 | Gallery Complete |
+| Earn 3 stars on 30 Pixel Picross pictures | 200 | Perfect Palette |
+| Solve a random 20x20 Pixel Picross board in under 10 minutes | 200 | Speed Painter |
+| Win 10 Pixel Picross Chaos races | 200 | Chaos Artist |
 
 ### Title looks
 
@@ -556,7 +580,7 @@ zero_signal/
 │       ├── daily.rs            # WIB (UTC+7) day boundary for everything daily
 │       ├── daily_login.rs      # 7-day login streak reward
 │       ├── quests/             # daily quest pool, progress hooks, claim/reroll API
-│       ├── achievements.rs     # 74 achievements, live progress, claim + titles
+│       ├── achievements.rs     # 78 achievements, live progress, claim + titles
 │       ├── chess/              # rules (cozy-chess), Zero-Bot AI, games API, items
 │       ├── sonar/              # rules + Tactics, Zero-Bot (probability map, pings, powers), games API, Workshop, Campaign, items
 │       ├── character/          # item catalog, outfits, presets, shop, profiles
@@ -568,6 +592,7 @@ zero_signal/
 │       ├── brick_breaker/      # fixed-tick engine (= frontend engine.ts), 24 levels, wave generator, runs API, Campaign stars, items
 │       ├── signal_flap/        # fixed-tick engine (= frontend engine.ts), seeded tower course, runs API, items
 │       ├── echo_rally/         # fixed-tick engine + Zero-Bot (= frontend engine.ts, bot.ts), match replay API, items
+│       ├── pixel_picross/      # line solver, no-guess generator, 40 pictures, games API (fill-log replay), Campaign stars, items
 │       ├── game_2048/          # board, seeded tile drops, undo, move replay scorer, runs API
 │       ├── connect_four/       # rules (bitboard), AI, skins/spins, match API
 │       └── physics/            # rapier2d authoritative simulation
@@ -602,7 +627,7 @@ zero_signal/
 | GET  | `/api/me/quests` | today's 3 quests, progress, reroll and bonus status (auth) |
 | POST | `/api/me/quests/:slot/claim` | claim a finished quest; the 3rd claim adds the bonus token (auth) |
 | POST | `/api/me/quests/:slot/reroll` | swap one unfinished quest, once per day (auth) |
-| GET  | `/api/me/achievements` | all 74 achievements with live progress (auth) |
+| GET  | `/api/me/achievements` | all 78 achievements with live progress (auth) |
 | POST | `/api/me/achievements/:id/claim` | claim an unlocked achievement: coins + XP + title (auth) |
 | GET  | `/api/me/character` | outfit, owned items, presets, wallet (auth) |
 | PUT  | `/api/me/character/loadout` | wear an outfit (server checks ownership) (auth) |
@@ -655,6 +680,13 @@ zero_signal/
 | POST | `/api/games/echo-rally/matches/:id/finish` | `{inputs: [[tick, value], ...], quit_at?}` the server replays the match against the bot and pays out (auth) |
 | GET  | `/api/games/echo-rally/collection` | powers, paddles, balls and courts with prices and what you own (auth) |
 | POST | `/api/games/echo-rally/buy` | `{kind, id}` buy a power or a cosmetic with coins (auth) |
+| POST | `/api/games/pixel-picross/games` | `{mode, picture?, size?}` start a Campaign picture or a random 10/15/20 board (your unfinished one is given up); returns the puzzle (auth) |
+| GET  | `/api/games/pixel-picross/games/active` | your unfinished puzzle, or null (auth) |
+| POST | `/api/games/pixel-picross/games/:id/finish` | `{log: "ms:cell,..."}` the server replays every fill and pays out (auth) |
+| POST | `/api/games/pixel-picross/games/:id/give-up` | give up the puzzle; pays nothing (auth) |
+| GET  | `/api/games/pixel-picross/campaign` | packs, which are open, stars and best time per picture (auth) |
+| GET  | `/api/games/pixel-picross/collection` | race powers, boards, fills and X marks with prices and what you own (auth) |
+| POST | `/api/games/pixel-picross/buy` | `{kind, id}` buy a power or a cosmetic with coins (auth) |
 | POST | `/api/games/2048/runs` | `{mode}` start a game; returns `run_id`, `seed`, `size`, `undos` (auth) |
 | GET  | `/api/games/2048/runs/active` | your unfinished game with its saved moves, or null (auth) |
 | POST | `/api/games/2048/runs/:id/save` | `{moves}` save progress; must extend the saved moves (auth) |

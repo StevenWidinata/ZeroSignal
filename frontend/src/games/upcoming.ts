@@ -17,6 +17,5 @@ const soon = (
 ): GameModule => ({ meta: { id, title, icon, accent, tagline, tags, play, status: "soon", scoreLabel: "Best score" } });
 
 export const UPCOMING: GameModule[] = [
-  soon("pixel-picross", "Pixel Picross", "🖼️", "blue", "Solve the number clues to paint a hidden pixel picture.", ["Logic", "Pictures"], ["solo", "online"]),
   soon("block-drop", "Block Drop", "🟪", "yellow", "Stack falling blocks and clear lines. The server replays it.", ["Puzzle", "Replay"], ["solo"]),
 ];

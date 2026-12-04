@@ -126,19 +126,20 @@ pub const GAMES: &[GameInfo] = &[
         // The one vs Zero-Bot board (running total of points).
         prize_boards: &[1],
     },
+    GameInfo {
+        id: "pixel-picross",
+        title: "Pixel Picross",
+        status: GameStatus::Live,
+        ranking: Ranking::Best,
+        // Random boards: 10x10, 15x15 and 20x20 (the fastest solve scores most).
+        prize_boards: &[1, 2, 3],
+    },
     // Planned (docs/ROADMAP.md, docs/GAME_KIT.md): shown as "Coming soon".
     GameInfo {
         id: "memory-match",
         title: "Memory Match",
         // Online only: no scores, its board is the online rooms leaderboard.
         status: GameStatus::Live,
-        ranking: Ranking::Best,
-        prize_boards: &[],
-    },
-    GameInfo {
-        id: "pixel-picross",
-        title: "Pixel Picross",
-        status: GameStatus::ComingSoon,
         ranking: Ranking::Best,
         prize_boards: &[],
     },
@@ -217,6 +218,7 @@ mod tests {
         assert!(require("brick-breaker").is_ok());
         assert!(require("signal-flap").is_ok());
         assert!(require("echo-rally").is_ok());
+        assert!(require("pixel-picross").is_ok());
         assert!(require("../etc").is_err());
         assert!(require("").is_err());
     }

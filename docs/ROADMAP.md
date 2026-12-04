@@ -296,9 +296,9 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
 - **F. Game Kit** (`feat/game-kit`, done): `docs/GAME_KIT.md` rules so every game
   feels the same; shared ModeSelect / ResultsPanel / GameHeader used by all
   games; "Coming soon" cards and a /roadmap page.
-- **Planned games:** Pixel Picross, Block Drop, Reversi, Dots & Boxes
-  (Sonar, Snake Signal, Checkers, Sudoku, Memory Match, Brick Breaker,
-  Signal Flap and Echo Rally are live). All follow the Game Kit.
+- **Planned games:** Block Drop, Reversi, Dots & Boxes (Sonar, Snake
+  Signal, Checkers, Sudoku, Memory Match, Brick Breaker, Signal Flap, Echo
+  Rally and Pixel Picross are live). All follow the Game Kit.
 - **Ideas (build when the owner picks):** Live Arcade Lobby, Community Boss
   Raid, Ghost races, Pet that grows, Glitch Hour, Free seasons, Crews, Share
   cards, Chiptune Jukebox, Weekend tournaments.
@@ -565,6 +565,31 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
   52 -> 48** (the four Daily quests; one held today is swapped for a new
   quest). Daily login rewards and daily quests stay.
 - New games follow the Game Kit without a Daily.
+
+### Pixel Picross (`feat/pixel-picross`; agreed 2026-12-03, done 2026-12-04)
+- **Campaign:** 40 pictures in 4 packs of 10 (5×5 Signals & icons, 10×10
+  Animals, 15×15 Zero Signal world, 20×20 Places & space); the next pack
+  opens after 7 solves, any order inside a pack. Stars by mistakes (0 = 3,
+  1-2 = 2, 3+ = 1); the solved picture fades into colour in a gallery.
+- **Random:** 10×10, 15×15 and 20×20 boards made on the server, unique and
+  line-solvable (no guessing); points from time (1,000 / 2,000 / 4,000 at
+  par, +10 a second under it), one board per size with weekly prizes.
+- **Rules:** a wrong fill becomes an X and adds 30 s. Helpers: auto-X on
+  finished lines and row/column highlight, no hints. Controls: drag,
+  right-click, Fill/X toggle; tap-to-cycle as a setting.
+- **Fair play:** the server picks the puzzle, keeps the clock and replays the fill log;
+  faster than 0.4 s per painted square is refused.
+- **Online races:** first real-time room game through the server: both
+  solve the same puzzle, first to finish wins, a mistake freezes you 5 s,
+  sizes 5-20, best of 1/3/5. Classic or Chaos with a kit of 3 of 10 powers
+  (Reveal, Solve Line, Freeze, Ink Blot, Shield free; Fog, Mirror, Eraser,
+  Shuffle Clues, Blackout bought), used once each, run on the server.
+- **Rewards and looks:** coins on a picture's first solve plus 10 per new
+  star on replays; random boards pay by size with a 20% lucky drop on
+  20×20. 24 cosmetics (8 boards, fills, X marks; half free).
+- **Extras:** 3 quests (48 -> 51: Pixel Painter, Clean Canvas, Race Day), 4
+  achievements (74 -> 78: Gallery Complete, Perfect Palette, Speed Painter,
+  Chaos Artist), Stats card, rebindable keys.
 
 ### Sonar powers everywhere (`feat/sonar-powers-everywhere`, `feat/sonar-daily-powers`; agreed and done 2026-11-22)
 - Owner found Sonar boring with only pings (the menu opened on Classic and the
