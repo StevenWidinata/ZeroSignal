@@ -1,0 +1,62 @@
+{
+  "_doc": "Block Drop rules, read by backend/src/block_drop/engine.rs and frontend/src/games/block-drop/engine.ts. Times are in ticks (60 per second). The board is `width` x (`hidden` + `height`) cells; the top `hidden` rows are above the screen. Each piece's `rows` draw its first turn inside an N x N box ('#' = a cell); turns rotate inside that box. Change both engines' tests (shared/block_drop_vectors.json) together.",
+  "width": 12,
+  "height": 22,
+  "hidden": 4,
+
+  "_speed": "gravity[i] = ticks per row on level i+1; the last entry is used from then on. Soft drop falls a row every `soft_ticks` (or faster gravity).",
+  "gravity": [48, 42, 36, 31, 26, 22, 18, 15, 12, 10, 8, 6, 5, 4, 3],
+  "soft_ticks": 2,
+  "das": 10,
+  "arr": 2,
+  "lock_ticks": 30,
+  "lock_resets": 15,
+  "spawn_ticks": 6,
+  "clear_ticks": 20,
+  "clear_wait_max": 60,
+  "lines_per_level": 10,
+
+  "_score": "A clear of n lines (index min(n, 5)) pays line_points x level x chain link. Soft drop and hard drop pay per row.",
+  "line_points": [0, 100, 300, 600, 1000, 1500],
+  "soft_points": 1,
+  "hard_points": 2,
+
+  "_mix": "Roll 0-99: below `small` = a 3-cell piece, then the next `big` = a 5-cell piece, else 4 cells. small = max(small_min, small_start - (level - 1)); big = 0 before level big_from, then min(big_max, (level - big_from + 1) x big_step). Each size has its own shuffled bag of shapes; a shape with `mirror` comes either way round.",
+  "mix": {
+    "small_start": 20,
+    "small_min": 10,
+    "big_from": 4,
+    "big_step": 3,
+    "big_max": 50
+  },
+
+  "_kicks": "A turn that doesn't fit tries these [dx, dy] shifts in order (dy -1 = one row up).",
+  "kicks": [[0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0]],
+
+  "_junk": "Versus: rows sent per clear step of n lines (index min(n, 5)), + chain_bonus for every chain link after the first. At most max_rows rows arrive in one junk event; each junk row has one gap.",
+  "junk": {
+    "send": [0, 0, 1, 2, 4, 4],
+    "chain_bonus": 1,
+    "max_rows": 12
+  },
+
+  "next_count": 3,
+  "max_ticks": 648000,
+  "max_inputs": 300000,
+  "max_per_tick": 16,
+
+  "pieces": [
+    { "id": "bit", "name": "Bit", "rows": ["...", "###", "..."] },
+    { "id": "elbow", "name": "Elbow", "rows": ["#.", "##"] },
+    { "id": "bar", "name": "Bar", "rows": ["....", "####", "....", "...."] },
+    { "id": "hook", "name": "Hook", "mirror": true, "rows": ["..#", "###", "..."] },
+    { "id": "step", "name": "Step", "mirror": true, "rows": [".##", "##.", "..."] },
+    { "id": "tee", "name": "Tee", "rows": [".#.", "###", "..."] },
+    { "id": "block", "name": "Block", "rows": ["##", "##"] },
+    { "id": "plus", "name": "Plus", "rows": [".#.", "###", ".#."] },
+    { "id": "cup", "name": "Cup", "rows": ["#.#", "###", "..."] },
+    { "id": "long-hook", "name": "Long Hook", "mirror": true, "rows": ["...#", "####", "....", "...."] },
+    { "id": "stairs", "name": "Stairs", "rows": ["#..", "##.", ".##"] },
+    { "id": "pole", "name": "Pole", "rows": [".....", ".....", "#####", ".....", "....."] }
+  ]
+}

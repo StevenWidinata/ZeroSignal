@@ -7,6 +7,7 @@ mod birds;
 mod birds_api;
 mod character;
 mod checkers;
+mod block_drop;
 mod chess;
 mod config;
 mod connect_four;
