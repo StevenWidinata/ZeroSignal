@@ -63,6 +63,9 @@ pub enum Event {
     PicrossSolve { mistakes: i64 },
     /// A finished online Pixel Picross race.
     PicrossRace { won: bool },
+    /// A finished Block Drop run (10+ seconds): lines cleared and the most
+    /// chain links from one piece.
+    BlockRun { lines: i64, max_chain: i64 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +114,9 @@ enum Goal {
     PicrossSolves,
     PicrossClean,
     PicrossRaces,
+    BlockRuns,
+    BlockLines,
+    BlockChain(i64),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -191,6 +197,9 @@ impl QuestDef {
             (Goal::PicrossSolves, PicrossSolve { .. }) => 1,
             (Goal::PicrossClean, PicrossSolve { mistakes }) => hit(mistakes == 0),
             (Goal::PicrossRaces, PicrossRace { .. }) => 1,
+            (Goal::BlockRuns, BlockRun { .. }) => 1,
+            (Goal::BlockLines, BlockRun { lines, .. }) => lines.clamp(0, i32::MAX as i64) as i32,
+            (Goal::BlockChain(min), BlockRun { max_chain, .. }) => hit(max_chain >= min),
             _ => 0,
         }
     }
@@ -202,7 +211,7 @@ const fn q(id: &'static str, title: &'static str, goal: Goal, target: i32, coins
 
 use Game::{ConnectFour as CF, TicTacToe as TTT};
 
-pub const POOL: [QuestDef; 51] = [
+pub const POOL: [QuestDef; 54] = [
     q("cf_play_3", "Play 3 Connect Four games vs the AI", Goal::PlayAi(CF), 3, 20, 30),
     q("cf_win_2_medium", "Win 2 Connect Four games vs Medium or harder",
         Goal::WinAi { game: Some(CF), min_level: 2 }, 2, 40, 60),
@@ -261,6 +270,9 @@ pub const POOL: [QuestDef; 51] = [
     q("picross_solve_3", "Pixel Painter: solve 3 Pixel Picross puzzles", Goal::PicrossSolves, 3, 40, 60),
     q("picross_clean", "Clean Canvas: solve a Pixel Picross puzzle with no mistakes", Goal::PicrossClean, 1, 50, 60),
     q("picross_race_2", "Race Day: play 2 Pixel Picross races online", Goal::PicrossRaces, 2, 40, 60),
+    q("block_play_3", "Stacker: play 3 Block Drop runs", Goal::BlockRuns, 3, 20, 30),
+    q("block_chain_3", "Chain Gang: make a 3-link cascade in Block Drop", Goal::BlockChain(3), 1, 40, 60),
+    q("block_lines_40", "Line Crew: clear 40 lines in Block Drop", Goal::BlockLines, 40, 30, 40),
 ];
 
 pub fn find(id: &str) -> Option<&'static QuestDef> {
@@ -501,5 +513,16 @@ mod tests {
         assert_eq!(quest("picross_clean").progress(&solve(0)), 1);
         assert_eq!(quest("picross_race_2").progress(&Event::PicrossRace { won: false }), 1);
         assert_eq!(quest("picross_race_2").progress(&solve(0)), 0);
+    }
+
+    #[test]
+    fn block_drop_quests() {
+        let run = |lines, max_chain| Event::BlockRun { lines, max_chain };
+        assert_eq!(quest("block_play_3").progress(&run(0, 0)), 1);
+        assert_eq!(quest("block_lines_40").progress(&run(17, 1)), 17);
+        assert_eq!(quest("block_lines_40").progress(&run(-3, 1)), 0);
+        assert_eq!(quest("block_chain_3").progress(&run(30, 2)), 0);
+        assert_eq!(quest("block_chain_3").progress(&run(30, 3)), 1);
+        assert_eq!(quest("block_chain_3").progress(&Event::PicrossSolve { mistakes: 0 }), 0);
     }
 }

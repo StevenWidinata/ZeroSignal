@@ -26,6 +26,8 @@ const RULES_JSON: &str = include_str!("../../../shared/block_drop_rules.json");
 #[derive(Debug, Deserialize)]
 pub struct PieceDef {
     pub id: String,
+    /// Shown by the frontend.
+    #[allow(dead_code)]
     pub name: String,
     pub rows: Vec<String>,
     #[serde(default)]
@@ -165,6 +167,7 @@ pub mod code {
 }
 
 /// The junk event code for `rows` rows with the gap in column `gap`.
+#[allow(dead_code)] // Sent by online versus (step 4).
 pub fn junk_code(rows: u32, gap: u32) -> u32 {
     code::JUNK_BASE + (rows - 1) * rules().width as u32 + gap
 }
@@ -710,6 +713,7 @@ impl Game {
 
     /// The board as text, top row first, rows joined by '/': '.' empty,
     /// 'a'.. a piece, 'x' junk. For test vectors.
+    #[cfg(test)]
     pub fn board_text(&self) -> String {
         let r = rules();
         (0..r.rows())
@@ -734,18 +738,6 @@ pub enum ReplayError {
     TooManyInTick,
     BadInput,
     AfterEnd,
-}
-
-impl ReplayError {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            ReplayError::TooManyInputs => "too_many_inputs",
-            ReplayError::Unsorted => "unsorted",
-            ReplayError::TooManyInTick => "too_many_in_tick",
-            ReplayError::BadInput => "bad_input",
-            ReplayError::AfterEnd => "after_end",
-        }
-    }
 }
 
 /// Check an input list: `[tick, code]` pairs in tick order. Junk codes only

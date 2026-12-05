@@ -227,6 +227,13 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/games/pixel-picross/campaign", get(pixel_picross::api::campaign))
         .route("/api/games/pixel-picross/collection", get(pixel_picross::api::collection))
         .route("/api/games/pixel-picross/buy", post(pixel_picross::api::buy))
+        .route("/api/games/block-drop/runs", post(block_drop::api::start))
+        .route(
+            "/api/games/block-drop/runs/:id/finish",
+            post(block_drop::api::finish).layer(axum::extract::DefaultBodyLimit::max(block_drop::api::FINISH_BODY_LIMIT)),
+        )
+        .route("/api/games/block-drop/collection", get(block_drop::api::collection))
+        .route("/api/games/block-drop/buy", post(block_drop::api::buy))
         .route("/api/games/memory-match/collection", get(memory::api::collection))
         .route("/api/games/memory-match/buy", post(memory::api::buy))
         .route("/api/games/sonar/games", post(sonar::api::create))

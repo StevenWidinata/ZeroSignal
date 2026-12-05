@@ -1,5 +1,9 @@
 import type {
   BrickCollection,
+  BlockCollection,
+  BlockFinish,
+  BlockItemKind,
+  BlockStart,
   FlapCollection,
   FlapFinish,
   FlapItemKind,
@@ -484,6 +488,25 @@ export const signalFlap = {
   },
   buy(kind: FlapItemKind, id: string) {
     return post<FlapCollection>(`${FLAP}/buy`, { kind, id });
+  },
+};
+
+const BLOCK = "/api/games/block-drop";
+
+/** Block Drop Endless: the server gives a seed and replays your inputs itself. */
+export const blockDrop = {
+  start(look: { block: string; board: string; effect: string }) {
+    return post<BlockStart>(`${BLOCK}/runs`, look);
+  },
+  /** `inputs`: every `[tick, code]` key event in order; `quitAt`: the tick you stopped at, if you quit. */
+  finish(runId: string, inputs: [number, number][], quitAt: number | null) {
+    return post<BlockFinish>(`${BLOCK}/runs/${encodeURIComponent(runId)}/finish`, { inputs, quit_at: quitAt });
+  },
+  collection() {
+    return request<BlockCollection>(`${BLOCK}/collection`);
+  },
+  buy(kind: BlockItemKind, id: string) {
+    return post<BlockCollection>(`${BLOCK}/buy`, { kind, id });
   },
 };
 

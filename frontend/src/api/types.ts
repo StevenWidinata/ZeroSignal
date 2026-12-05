@@ -1424,3 +1424,42 @@ export interface SonarRoomCells {
   powers?: SonarPowers | null;
   their_powers?: SonarPowers | null;
 }
+
+// ---------------------------------------------------------------------------
+// Block Drop
+// ---------------------------------------------------------------------------
+
+export type BlockItemKind = "block" | "board" | "effect";
+
+export interface BlockStart {
+  run_id: string;
+  seed: number;
+}
+
+/** The server's replay of a run (same shape as the engine's Summary). */
+export interface BlockSummary {
+  score: number;
+  lines: number;
+  level: number;
+  pieces: number;
+  max_chain: number;
+  best_clear: number;
+  junk_sent: number;
+  ticks: number;
+  ended_by: "top_out" | "time" | "quit" | null;
+}
+
+export interface BlockFinish {
+  summary: BlockSummary;
+  previous_best: number;
+  new_best: boolean;
+  rewards: Granted;
+  /** Lucky drop ("board:dusk"), if any. */
+  drop: string | null;
+}
+
+export interface BlockCollection {
+  blocks: WamItemView[];
+  boards: WamItemView[];
+  effects: WamItemView[];
+}

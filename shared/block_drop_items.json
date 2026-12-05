@@ -1,0 +1,35 @@
+{
+  "_doc": "Block Drop cosmetics, read by backend/src/block_drop/items.rs and the frontend (which draws them from `art` and `palette`). price null = free for everyone; the rest are bought with coins or found as lucky drops. `palette` colours the 12 shapes in rules order (shared/block_drop_rules.json), then junk.",
+  "palette": ["#7CFFB2", "#FFB86B", "#5B8DEF", "#F2C94C", "#4FD1C5", "#FF7A7A", "#A3B1C6", "#FF9F1C", "#9BE15D", "#E58FD8", "#56CCF2", "#F25F5C"],
+  "junk": "#6B7280",
+  "blocks": [
+    { "id": "bevel", "name": "Bevel", "rarity": "common", "price": null, "art": { "style": "bevel" } },
+    { "id": "flat", "name": "Flat", "rarity": "common", "price": null, "art": { "style": "flat" } },
+    { "id": "outline", "name": "Outline", "rarity": "common", "price": null, "art": { "style": "outline" } },
+    { "id": "pixel", "name": "Pixel", "rarity": "common", "price": null, "art": { "style": "pixel" } },
+    { "id": "glass", "name": "Glass", "rarity": "rare", "price": 300, "art": { "style": "glass" } },
+    { "id": "neon-tube", "name": "Neon Tube", "rarity": "rare", "price": 350, "art": { "style": "neon" } },
+    { "id": "circuit", "name": "Circuit", "rarity": "epic", "price": 550, "art": { "style": "circuit" } },
+    { "id": "gold-leaf", "name": "Gold Leaf", "rarity": "legendary", "price": 900, "art": { "style": "gold" } }
+  ],
+  "boards": [
+    { "id": "midnight", "name": "Midnight", "rarity": "common", "price": null, "art": { "style": "plain", "bg": "#121826", "grid": "#1F2937" } },
+    { "id": "paper", "name": "Paper", "rarity": "common", "price": null, "art": { "style": "plain", "bg": "#F5F1E6", "grid": "#E2DACA" } },
+    { "id": "slate", "name": "Slate", "rarity": "common", "price": null, "art": { "style": "plain", "bg": "#2B3340", "grid": "#38424F" } },
+    { "id": "terminal", "name": "Terminal", "rarity": "common", "price": null, "art": { "style": "scanlines", "bg": "#07130C", "grid": "#0F2A18" } },
+    { "id": "starfield", "name": "Starfield", "rarity": "rare", "price": 300, "art": { "style": "stars", "bg": "#0B1020", "grid": "#18203A" } },
+    { "id": "dusk", "name": "Dusk", "rarity": "rare", "price": 350, "art": { "style": "horizon", "bg": "#1E2235", "grid": "#2E3450", "accent": "#F2994A" } },
+    { "id": "aquarium", "name": "Aquarium", "rarity": "epic", "price": 550, "art": { "style": "bubbles", "bg": "#0A2A3A", "grid": "#12405A", "accent": "#7FD8F5" } },
+    { "id": "signal-tower", "name": "Signal Tower", "rarity": "legendary", "price": 900, "art": { "style": "tower", "bg": "#10151F", "grid": "#1C2533", "accent": "#7CFFB2" } }
+  ],
+  "effects": [
+    { "id": "flash", "name": "Flash", "rarity": "common", "price": null, "art": { "style": "flash", "color": "#FFFFFF" } },
+    { "id": "fade", "name": "Fade", "rarity": "common", "price": null, "art": { "style": "fade", "color": "#FFFFFF" } },
+    { "id": "pixel-burst", "name": "Pixel Burst", "rarity": "common", "price": null, "art": { "style": "burst", "color": "#FFE066" } },
+    { "id": "wipe", "name": "Wipe", "rarity": "common", "price": null, "art": { "style": "wipe", "color": "#7CFFB2" } },
+    { "id": "static-burst", "name": "Static Burst", "rarity": "rare", "price": 300, "art": { "style": "static", "color": "#DCE6F5" } },
+    { "id": "shatter", "name": "Shatter", "rarity": "rare", "price": 350, "art": { "style": "shatter", "color": "#8FD8FF" } },
+    { "id": "ripple", "name": "Ripple", "rarity": "epic", "price": 550, "art": { "style": "ripple", "color": "#5B8DEF" } },
+    { "id": "bat-swarm", "name": "Bat Swarm", "rarity": "legendary", "price": 900, "art": { "style": "bats", "color": "#2A2F3A" } }
+  ]
+}
