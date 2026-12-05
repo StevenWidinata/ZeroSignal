@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import vectors from "../../../../shared/block_drop_vectors.json";
-import { BY_SIZE, Code, Game, JUNK, ROWS, SHAPES, WIDTH, decodeJunk, junkCode, replay, replayGame, rules, type Summary } from "./engine";
+import { BY_SIZE, Code, Game, JUNK, ROWS, SHAPES, WIDTH, decodeJunk, junkCode, replay, replayGame, rules, type Snapshot, type Summary } from "./engine";
 
 type Run = { seed: number; junk: boolean; stop_at: number | null; inputs: [number, number][]; summary: Summary; board: string };
-const runs = (vectors as { runs: Run[] }).runs;
+type Snap = { snapshot: Snapshot; inputs: [number, number][]; until: number; summary: Summary; board: string };
+const runs = (vectors as unknown as { runs: Run[] }).runs;
+const snap = (vectors as unknown as { snapshot: Snap }).snapshot;
 
 /** Cells by hand: rows from the bottom up; each letter is one group, 'x' rows are junk. */
 function board(rowsFromBottom: string[]): Game {
@@ -44,6 +46,21 @@ describe("block drop engine", () => {
     expect(Math.max(...runs.map((r) => r.summary.level))).toBeGreaterThanOrEqual(15);
     expect(Math.max(...runs.map((r) => r.summary.max_chain))).toBeGreaterThanOrEqual(2);
     expect(runs.some((r) => r.board.includes("x"))).toBe(true);
+  });
+
+  it("picks a game up from the server's snapshot and ends the same way", () => {
+    const g = Game.fromSnapshot(snap.snapshot);
+    let j = 0;
+    while (g.over === null && g.tick < snap.until) {
+      const ev: number[] = [];
+      while (j < snap.inputs.length && snap.inputs[j][0] === g.tick) ev.push(snap.inputs[j++][1]);
+      g.step(ev);
+    }
+    expect(g.s).toEqual(snap.summary);
+    expect(g.boardText()).toBe(snap.board);
+    // And a snapshot round-trips.
+    const again = Game.fromSnapshot(JSON.parse(JSON.stringify(snap.snapshot)) as Snapshot);
+    expect(again.toSnapshot()).toEqual(snap.snapshot);
   });
 
   it("builds twelve shapes of three sizes", () => {

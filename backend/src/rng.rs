@@ -4,7 +4,9 @@
 //! always gives the same numbers. (Whack-a-Mole and 2048 keep their own
 //! older copies with their own test vectors.)
 
-#[derive(Debug, Clone)]
+/// Serializes as its state (a plain number), so a game can be saved and
+/// picked up again later.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Rng(u32);
 
 impl Rng {

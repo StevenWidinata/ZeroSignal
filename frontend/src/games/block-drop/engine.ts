@@ -133,6 +133,33 @@ export type GameEvent =
 
 const idx = (x: number, y: number) => y * WIDTH + x;
 
+/** The Rust `Game` serialized (field names as in Rust). Online versus hands these back and forth. */
+export interface Snapshot {
+  rng: number;
+  groups: number[];
+  kinds: number[];
+  next_group: number;
+  active: Active | null;
+  queue: Piece[];
+  bags: number[][];
+  hold: Piece | null;
+  hold_used: boolean;
+  wait: number;
+  left: boolean;
+  right: boolean;
+  dir: number;
+  das_t: number;
+  soft: boolean;
+  fall_t: number;
+  lock_t: number;
+  resets: number;
+  low_y: number;
+  pending: [number, number][];
+  tick: number;
+  over: End | null;
+  s: Summary;
+}
+
 export class Game {
   rng: Rng;
   /** Group id per cell (0 = empty); the cells of one piece share an id. */
@@ -169,6 +196,64 @@ export class Game {
     this.groups = new Uint32Array(WIDTH * ROWS);
     this.kinds = new Uint8Array(WIDTH * ROWS);
     while (this.queue.length < rules.next_count) this.queue.push(this.draw());
+  }
+
+  /** Pick a game up from a snapshot (the server's copy of it). */
+  static fromSnapshot(snap: Snapshot): Game {
+    const g = new Game(0);
+    g.rng.state = snap.rng;
+    g.groups = Uint32Array.from(snap.groups);
+    g.kinds = Uint8Array.from(snap.kinds);
+    g.nextGroup = snap.next_group;
+    g.active = snap.active ? { piece: { ...snap.active.piece }, turn: snap.active.turn, x: snap.active.x, y: snap.active.y } : null;
+    g.queue = snap.queue.map((p) => ({ ...p }));
+    g.bags = snap.bags.map((b) => b.slice());
+    g.hold = snap.hold ? { ...snap.hold } : null;
+    g.holdUsed = snap.hold_used;
+    g.wait = snap.wait;
+    g.left = snap.left;
+    g.right = snap.right;
+    g.dir = snap.dir;
+    g.dasT = snap.das_t;
+    g.soft = snap.soft;
+    g.fallT = snap.fall_t;
+    g.lockT = snap.lock_t;
+    g.resets = snap.resets;
+    g.lowY = snap.low_y;
+    g.pending = snap.pending.map(([r, c]) => [r, c] as [number, number]);
+    g.tick = snap.tick;
+    g.over = snap.over;
+    g.s = { ...snap.s };
+    return g;
+  }
+
+  /** This game as a snapshot (`fromSnapshot` reads it back). */
+  toSnapshot(): Snapshot {
+    return {
+      rng: this.rng.state,
+      groups: Array.from(this.groups),
+      kinds: Array.from(this.kinds),
+      next_group: this.nextGroup,
+      active: this.active ? { piece: { ...this.active.piece }, turn: this.active.turn, x: this.active.x, y: this.active.y } : null,
+      queue: this.queue.map((p) => ({ ...p })),
+      bags: this.bags.map((b) => b.slice()),
+      hold: this.hold ? { ...this.hold } : null,
+      hold_used: this.holdUsed,
+      wait: this.wait,
+      left: this.left,
+      right: this.right,
+      dir: this.dir,
+      das_t: this.dasT,
+      soft: this.soft,
+      fall_t: this.fallT,
+      lock_t: this.lockT,
+      resets: this.resets,
+      low_y: this.lowY,
+      pending: this.pending.map(([r, c]) => [r, c] as [number, number]),
+      tick: this.tick,
+      over: this.over,
+      s: { ...this.s },
+    };
   }
 
   filled(x: number, y: number): boolean {

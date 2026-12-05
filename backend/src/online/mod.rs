@@ -1,5 +1,5 @@
 //! Online play: two people on two devices play Connect Four, Tic-Tac-Toe, chess, Sonar, checkers
-//! Memory Match, Echo Rally or a Pixel Picross race
+//! Memory Match, Echo Rally, a Pixel Picross race or Block Drop versus
 //! in a room joined by a 6-character code. The server keeps the moves and
 //! checks every one with the same rules as the AI games; clients only send
 //! the cell they want and poll for news (Vercel can't hold sockets open).
@@ -7,6 +7,7 @@
 //! This file is the pure part (rules, series, codes); `api` does the DB work.
 
 pub mod api;
+pub mod block;
 pub mod picross;
 pub mod rally;
 
@@ -49,6 +50,8 @@ pub enum Game {
     EchoRally,
     #[serde(rename = "pixel-picross")]
     Picross,
+    #[serde(rename = "block-drop")]
+    BlockDrop,
 }
 
 impl Game {
@@ -62,6 +65,7 @@ impl Game {
             "memory-match" => Some(Game::Memory),
             "echo-rally" => Some(Game::EchoRally),
             "pixel-picross" => Some(Game::Picross),
+            "block-drop" => Some(Game::BlockDrop),
             _ => None,
         }
     }
@@ -76,6 +80,7 @@ impl Game {
             Game::Memory => "memory-match",
             Game::EchoRally => "echo-rally",
             Game::Picross => "pixel-picross",
+            Game::BlockDrop => "block-drop",
         }
     }
 }
@@ -105,6 +110,8 @@ pub fn replay(game: Game, moves: &str) -> Result<GameState, &'static str> {
         Game::EchoRally => Err("an Echo Rally board needs its room"),
         // A Picross race keeps its secret solution in the room: see `online::picross`.
         Game::Picross => Err("a Pixel Picross race needs its room"),
+        // Block Drop versus keeps both games in the room: see `online::block`.
+        Game::BlockDrop => Err("a Block Drop game needs its room"),
         Game::Chess => {
             use crate::chess::{Outcome as C, Side};
             let g = crate::chess::Game::replay(crate::chess::START_FEN, moves).map_err(|_| "bad moves")?;
@@ -286,6 +293,7 @@ pub fn play(game: Game, moves: &str, cell: u8) -> Result<String, &'static str> {
         Game::Memory => Err("send a Memory Match move as uci"),
         Game::EchoRally => Err("Echo Rally games report their score"),
         Game::Picross => Err("send Pixel Picross fills as uci, e.g. f12 f13"),
+        Game::BlockDrop => Err("send Block Drop inputs as uci, e.g. u300 12.4"),
         Game::ConnectFour => {
             let mut b = CfBoard::from_move_string(moves).map_err(|_| "bad moves")?;
             b.play(cell).map_err(|e| match e {

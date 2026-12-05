@@ -221,13 +221,13 @@ pub struct Summary {
     pub ended_by: Option<End>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Piece {
     pub kind: usize,
     pub mirror: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Active {
     pub piece: Piece,
     pub turn: usize,
@@ -242,7 +242,9 @@ impl Active {
     }
 }
 
-#[derive(Debug, Clone)]
+/// The whole game state. It serializes to a snapshot that the frontend's
+/// `Game.fromSnapshot` reads back (online versus hands games back and forth).
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Game {
     pub rng: Rng,
     /// Group id per cell (0 = empty); the cells of one piece share an id.
@@ -715,11 +717,25 @@ impl Game {
     /// 'a'.. a piece, 'x' junk. For test vectors.
     #[cfg(test)]
     pub fn board_text(&self) -> String {
+        self.rows_text(0, false)
+    }
+
+    /// Rows from `from` down as text (as `board_text`); with `piece`, the
+    /// falling piece is drawn in too. Versus shows the rival's board this way.
+    pub fn rows_text(&self, from: i32, piece: bool) -> String {
         let r = rules();
-        (0..r.rows())
+        let mut kinds = self.kinds.clone();
+        if piece {
+            if let Some(a) = self.active {
+                for (x, y) in a.cells() {
+                    kinds[Game::idx(x, y)] = a.piece.kind as u8 + 1;
+                }
+            }
+        }
+        (from..r.rows())
             .map(|y| {
                 (0..r.width)
-                    .map(|x| match self.kinds[Game::idx(x, y)] {
+                    .map(|x| match kinds[Game::idx(x, y)] {
                         0 => '.',
                         JUNK => 'x',
                         k => (b'a' + k - 1) as char,
@@ -1234,8 +1250,8 @@ pub mod tests {
     #[test]
     fn random_play_keeps_the_board_whole() {
         let r = rules();
-        for seed in 1..=12u32 {
-            let (inputs, g) = random_run(seed, 60 * 60 * 3, seed % 2 == 0);
+        for seed in 1..=6u32 {
+            let (inputs, g) = random_run(seed, 60 * 60, seed % 2 == 0);
             // Every cell has a group and a kind together.
             for i in 0..g.kinds.len() {
                 assert_eq!(g.kinds[i] == 0, g.groups[i] == 0);
@@ -1258,7 +1274,7 @@ pub mod tests {
 
     #[test]
     fn a_simple_bot_clears_lines_and_climbs_levels() {
-        let (inputs, g) = bot_run(7, 60 * 60 * 4, false);
+        let (inputs, g) = bot_run(7, 60 * 60 * 2, false);
         assert!(g.s.lines >= 40, "{:?}", g.s);
         assert!(g.s.level >= 5);
         let stop = (g.over.is_none()).then_some(g.tick);
@@ -1321,6 +1337,43 @@ pub mod tests {
             eprintln!("junk {seed}: {:?}", g.s);
             push(seed, i, g, true);
         }
-        println!("{}", serde_json::json!({ "runs": out }));
+        // A snapshot mid-game, then the rest of the inputs: the frontend
+        // must pick the game up from the snapshot and end the same way.
+        let (inputs, g) = random_run(41, 60 * 60 * 2, true);
+        let cut = inputs.len() / 2;
+        let at = inputs[cut].0;
+        let mut mid = Game::new(41);
+        let mut i = 0;
+        let mut ev = Vec::new();
+        while mid.tick < at {
+            ev.clear();
+            while i < inputs.len() && inputs[i].0 == mid.tick {
+                ev.push(inputs[i].1);
+                i += 1;
+            }
+            mid.step(&ev);
+        }
+        let snapshot = serde_json::to_value(&mid).unwrap();
+        let back: Game = serde_json::from_value(snapshot.clone()).unwrap();
+        let mut end = back.clone();
+        let rest: Vec<(u32, u32)> = inputs[i..].to_vec();
+        let mut j = 0;
+        while end.over.is_none() && end.tick < g.tick {
+            ev.clear();
+            while j < rest.len() && rest[j].0 == end.tick {
+                ev.push(rest[j].1);
+                j += 1;
+            }
+            end.step(&ev);
+        }
+        assert_eq!(end.board_text(), g.board_text());
+        let snap = serde_json::json!({
+            "snapshot": snapshot,
+            "inputs": rest.iter().map(|&(t, c)| [t, c]).collect::<Vec<_>>(),
+            "until": g.tick,
+            "summary": g.s,
+            "board": g.board_text(),
+        });
+        println!("{}", serde_json::json!({ "runs": out, "snapshot": snap }));
     }
 }

@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Postgres, Transaction};
 use uuid::Uuid;
 
+use super::block::{self as bd, Versus};
 use super::picross::{self as pr, Race};
 use super::rally::{self, Settle};
 use super::{
@@ -96,6 +97,9 @@ struct Room {
     /// Pixel Picross: this game's race as JSON (holds the solution: never
     /// sent as is). None until the race starts.
     picross_race: Option<String>,
+    /// Block Drop versus: both games as JSON (engine snapshots). None until
+    /// both players are in.
+    block_versus: Option<String>,
 }
 
 impl Room {
@@ -112,6 +116,7 @@ impl Room {
             Game::Memory => self.memory_state(viewer),
             Game::EchoRally => Ok(self.rally_state(viewer)),
             Game::Picross => self.picross_state(viewer),
+            Game::BlockDrop => self.block_state(viewer),
             g => replay(g, &self.moves),
         }
     }
@@ -196,12 +201,47 @@ impl Room {
         Ok(GameState { cells, outcome, highlight: serde_json::Value::Null, next: p1 })
     }
 
+    /// Block Drop: this game's versus, once both players are in.
+    fn block_versus(&self) -> Result<Option<Versus>, &'static str> {
+        self.block_versus.as_deref().map(|t| serde_json::from_str(t).map_err(|_| "a stored versus doesn't read back")).transpose()
+    }
+
+    /// Block Drop: the versus to store. A game gets its versus (and its
+    /// countdown) the moment the second player is in.
+    fn block_versus_to_store(&self, now: i64) -> Option<String> {
+        if self.game() != Game::BlockDrop || self.block_versus.is_some() || self.status != "playing" || self.game_over {
+            return self.block_versus.clone();
+        }
+        let v = Versus::new(self.sonar_seed as u32, now);
+        Some(serde_json::to_string(&v).expect("a versus serializes"))
+    }
+
+    /// Block Drop board for `viewer`: your game, the rival's board, both scores.
+    fn block_state(&self, viewer: Seat) -> Result<GameState, &'static str> {
+        let now = Utc::now().timestamp_millis();
+        let p1 = crate::connect_four::board::Player::P1;
+        let Some(v) = self.block_versus()? else {
+            return Ok(GameState {
+                cells: serde_json::json!({ "phase": "waiting", "ready": false, "now": now }),
+                outcome: Outcome::Ongoing,
+                highlight: serde_json::Value::Null,
+                next: p1,
+            });
+        };
+        let outcome = match v.winner {
+            None => Outcome::Ongoing,
+            Some(s) if i16::from(s) == self.first_seat => Outcome::Win(p1),
+            Some(_) => Outcome::Win(crate::connect_four::board::Player::P2),
+        };
+        Ok(GameState { cells: v.view(viewer, now), outcome, highlight: serde_json::Value::Null, next: p1 })
+    }
+
     /// How long a seat may go unseen while playing before it forfeits.
     fn away_secs(&self) -> i64 {
-        if self.game() == Game::EchoRally {
-            rally::AWAY_SECS
-        } else {
-            AWAY_SECS
+        match self.game() {
+            Game::EchoRally => rally::AWAY_SECS,
+            Game::BlockDrop => bd::AWAY_SECS,
+            _ => AWAY_SECS,
         }
     }
 
@@ -302,6 +342,7 @@ impl Room {
         self.guest_report = None;
         self.rally_restarts = 0;
         self.picross_race = None;
+        self.block_versus = None;
         self.new_sonar_seed();
         self.game_over = false;
     }
@@ -429,8 +470,8 @@ async fn view_with(pool: &sqlx::PgPool, r: &Room, you: Seat, reveal: bool) -> Ap
         players,
         game_no: r.game_no,
         first_seat: r.first_seat,
-        // Echo Rally and Picross races have no turns: both play at once.
-        your_turn: !matches!(r.game(), Game::EchoRally | Game::Picross) && r.status == "playing" && !r.game_over && r.ready() && to_move == you,
+        // Echo Rally, Picross races and Block Drop have no turns: both play at once.
+        your_turn: !matches!(r.game(), Game::EchoRally | Game::Picross | Game::BlockDrop) && r.status == "playing" && !r.game_over && r.ready() && to_move == you,
         board,
         moves: r.moves.clone(),
         game_over: r.game_over,
@@ -460,7 +501,7 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
                guest_emote = $17, guest_emote_at = $18, host_seen = $19, guest_seen = $20,
                draw_offer = $21, host_fleet = $22, guest_fleet = $23, sonar_seed = $24, host_kit = $25, guest_kit = $26,
                host_signal = $27, guest_signal = $28, host_report = $29, guest_report = $30, rally_restarts = $31,
-               picross_race = $32,
+               picross_race = $32, block_versus = $33,
                version = version + 1, updated_at = now()
            WHERE id = $1"#,
     )
@@ -496,6 +537,7 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
     .bind(&r.guest_report)
     .bind(r.rally_restarts)
     .bind(r.picross_race_to_store(Utc::now().timestamp_millis()))
+    .bind(r.block_versus_to_store(Utc::now().timestamp_millis()))
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -614,7 +656,7 @@ fn memory_options(game: Game, mode: Option<&str>, size: Option<&str>) -> Result<
 /// `POST /api/rooms`: open a room and wait for a friend.
 pub async fn create(State(state): State<AppState>, user: AuthUser, Json(req): Json<CreateRequest>) -> AppResult<Json<RoomView>> {
     let game = Game::parse(&req.game)
-        .ok_or_else(|| AppError::Validation("game must be connect-four, tic-tac-toe, chess, sonar, checkers, memory-match, echo-rally or pixel-picross".into()))?;
+        .ok_or_else(|| AppError::Validation("game must be connect-four, tic-tac-toe, chess, sonar, checkers, memory-match, echo-rally, pixel-picross or block-drop".into()))?;
     if ![1, 3, 5].contains(&req.best_of) {
         return Err(AppError::Validation("best_of must be 1, 3 or 5".into()));
     }
@@ -787,6 +829,9 @@ pub async fn make_move(
     if r.game() == Game::Picross {
         return picross_move(&state, tx, r, seat, req.uci.as_deref()).await;
     }
+    if r.game() == Game::BlockDrop {
+        return block_move(&state, tx, r, seat, req.uci.as_deref()).await;
+    }
     let board = r.state(0).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
     if seat_of(board.next, r.first_seat as u8) != seat {
         return Err(AppError::Conflict("it's your friend's turn".into()));
@@ -856,6 +901,75 @@ async fn picross_move(
     tx.commit().await?;
     let r = reload(&state.pool, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
+}
+
+/// A Block Drop versus batch: "u<tick> <tick>.<code> ...". No turns: both
+/// seats send whenever they like, and the row lock puts them in order. A
+/// seat that stopped sending is moved on first. A refused batch whose
+/// message starts with "resync" means: pick your game up from the room.
+async fn block_move(
+    state: &AppState,
+    mut tx: Transaction<'_, Postgres>,
+    mut r: Room,
+    seat: Seat,
+    code: Option<&str>,
+) -> AppResult<Json<RoomView>> {
+    let batch = bd::parse_batch(code.ok_or_else(|| AppError::Validation("send inputs as uci, e.g. u300 12.4".into()))?)
+        .map_err(|e| AppError::Validation(e.message().into()))?;
+    let mut v = r
+        .block_versus()
+        .map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?
+        .ok_or_else(|| AppError::Conflict("the game hasn't started yet".into()))?;
+    let now = Utc::now().timestamp_millis();
+    // The random gaps are picked here, before any await (ThreadRng isn't Send).
+    let (caught_up, result) = {
+        let mut rng = rand::thread_rng();
+        let caught_up = v.catch_up(now, &mut rng);
+        (caught_up, v.batch(seat, &batch, now, &mut rng))
+    };
+    // Keep what changed even when the batch is refused (catch-up, resync count).
+    if caught_up || result.is_ok() || matches!(result, Err(bd::BatchError::Resync | bd::BatchError::WrongJunk)) {
+        r.block_versus = Some(serde_json::to_string(&v).map_err(|e| AppError::Internal(e.into()))?);
+        let after = r.state(0).map_err(|e| AppError::Internal(anyhow::anyhow!(e)))?;
+        if after.outcome != Outcome::Ongoing {
+            record_block(&mut tx, &r, &v).await?;
+            end_game(&mut tx, &mut r, after.outcome).await?;
+        }
+        save(&mut tx, &r).await?;
+        tx.commit().await?;
+    }
+    if let Err(e) = result {
+        // Malformed batches are the sender's mistake; the rest are timing.
+        return Err(match e {
+            bd::BatchError::BadInputs | bd::BatchError::TooLong => AppError::Validation(e.message().into()),
+            _ => AppError::Conflict(e.message().into()),
+        });
+    }
+    let r = reload(&state.pool, r.id).await?;
+    Ok(Json(view(&state.pool, &r, seat).await?))
+}
+
+/// Save a finished versus game for both players (stats, achievements).
+async fn record_block(tx: &mut Transaction<'_, Postgres>, r: &Room, v: &Versus) -> AppResult<()> {
+    for (seat, user) in [(1u8, Some(r.host_id)), (2u8, r.guest_id)] {
+        let Some(user) = user else { continue };
+        let side = &v.sides[usize::from(seat) - 1];
+        let int = |n: u32| n.min(i32::MAX as u32) as i32;
+        sqlx::query(
+            r#"INSERT INTO block_drop_matches (user_id, room_id, won, score, lines, sent, max_chain)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)"#,
+        )
+        .bind(user)
+        .bind(r.id)
+        .bind(v.winner == Some(seat))
+        .bind(side.game.s.score.clamp(0, i64::from(i32::MAX)) as i32)
+        .bind(int(side.game.s.lines))
+        .bind(int(side.sent))
+        .bind(int(side.game.s.max_chain))
+        .execute(&mut **tx)
+        .await?;
+    }
+    Ok(())
 }
 
 /// Save a finished race for both players (stats, quests).
@@ -1352,6 +1466,7 @@ mod tests {
             picross_mode: "classic".into(),
             picross_size: 10,
             picross_race: None,
+            block_versus: None,
         }
     }
 
