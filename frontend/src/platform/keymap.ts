@@ -271,6 +271,24 @@ export const KEYMAPS: GameKeymap[] = [
     note: "Or click or tap anywhere on the board.",
   },
   {
+    gameId: "block-drop",
+    groups: [
+      {
+        actions: [
+          { id: "left", label: "Move left", keys: ["ArrowLeft", "KeyA"] },
+          { id: "right", label: "Move right", keys: ["ArrowRight", "KeyD"] },
+          { id: "soft", label: "Soft drop (hold)", keys: ["ArrowDown", "KeyS"] },
+          { id: "hard", label: "Drop at once", keys: ["Space"] },
+          { id: "cw", label: "Turn clockwise", keys: ["ArrowUp", "KeyX", "KeyW"] },
+          { id: "ccw", label: "Turn the other way", keys: ["KeyZ", "KeyQ"] },
+          { id: "hold", label: "Hold the piece", keys: ["KeyC", "ShiftLeft"] },
+          { id: "pause", label: "Pause / resume", keys: ["Escape", "KeyP"] },
+        ],
+      },
+    ],
+    note: "On phones: drag sideways to move, tap to turn, drag down to soft drop, flick down to drop at once, swipe up to hold.",
+  },
+  {
     gameId: "echo-rally",
     groups: [
       {

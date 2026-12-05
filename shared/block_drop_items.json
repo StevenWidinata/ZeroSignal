@@ -30,6 +30,6 @@
     { "id": "static-burst", "name": "Static Burst", "rarity": "rare", "price": 300, "art": { "style": "static", "color": "#DCE6F5" } },
     { "id": "shatter", "name": "Shatter", "rarity": "rare", "price": 350, "art": { "style": "shatter", "color": "#8FD8FF" } },
     { "id": "ripple", "name": "Ripple", "rarity": "epic", "price": 550, "art": { "style": "ripple", "color": "#5B8DEF" } },
-    { "id": "bat-swarm", "name": "Bat Swarm", "rarity": "legendary", "price": 900, "art": { "style": "bats", "color": "#2A2F3A" } }
+    { "id": "bat-swarm", "name": "Bat Swarm", "rarity": "legendary", "price": 900, "art": { "style": "bats", "color": "#D7DEEA" } }
   ]
 }
