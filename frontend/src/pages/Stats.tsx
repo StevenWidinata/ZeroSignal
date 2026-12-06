@@ -179,6 +179,8 @@ export default function Stats() {
     s.brick.runs +
     s.flap.runs +
     s.rally.matches +
+    s.block.runs +
+    s.block.versus_played +
     s.picross.sizes.reduce((n, r) => n + r.played, 0) +
     s.picross.races +
     s.chess.levels.reduce((n, r) => n + r.played, 0) +
@@ -631,6 +633,41 @@ export default function Stats() {
               </table>
             </div>
           )}
+        </GameCard>
+
+        <GameCard id="block-drop" played={s.block.runs > 0 || s.block.versus_played > 0}>
+          <dl className="wam-stats">
+            <div>
+              <dt>Endless runs</dt>
+              <dd>{fmt(s.block.runs)}</dd>
+            </div>
+            <div>
+              <dt>Best score</dt>
+              <dd>{s.block.best_score != null ? fmt(s.block.best_score) : "–"}</dd>
+            </div>
+            <div>
+              <dt>Highest level</dt>
+              <dd>{s.block.best_level ?? "–"}</dd>
+            </div>
+            <div>
+              <dt>Lines cleared</dt>
+              <dd>{fmt(s.block.lines ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Longest chain</dt>
+              <dd>{s.block.best_chain && s.block.best_chain > 1 ? `×${s.block.best_chain}` : "–"}</dd>
+            </div>
+            <div>
+              <dt>Versus games won</dt>
+              <dd>
+                {s.block.versus_won} / {s.block.versus_played}
+              </dd>
+            </div>
+            <div>
+              <dt>Junk rows sent</dt>
+              <dd>{fmt(s.block.junk_sent ?? 0)}</dd>
+            </div>
+          </dl>
         </GameCard>
 
         <GameCard id="minefield" played={s.minefield.length > 0}>

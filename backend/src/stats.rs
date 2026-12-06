@@ -135,6 +135,22 @@ pub struct FlapRow {
     pub best_gaps: Option<i32>,
 }
 
+/// Block Drop: Endless runs the server replayed (an abandoned or refused run
+/// has no score) and online versus games (one row per game of a series).
+#[derive(Serialize, sqlx::FromRow, Default)]
+pub struct BlockRow {
+    pub runs: i64,
+    pub best_score: Option<i32>,
+    pub lines: Option<i64>,
+    pub best_level: Option<i32>,
+    /// The longest cascade, Endless or versus.
+    pub best_chain: Option<i32>,
+    pub versus_played: i64,
+    pub versus_won: i64,
+    /// Junk rows sent in versus games.
+    pub junk_sent: Option<i64>,
+}
+
 /// Echo Rally: matches against Zero-Bot (only those the server replayed to the
 /// end: a win or the time cap) and online series.
 #[derive(Serialize, sqlx::FromRow, Default)]
@@ -212,6 +228,7 @@ pub struct StatsView {
     pub flap: FlapRow,
     pub rally: RallyStats,
     pub picross: PicrossStats,
+    pub block: BlockRow,
     pub chess: ChessStats,
     pub checkers: ChessStats,
     pub sonar: SonarStats,
@@ -364,6 +381,21 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
     .fetch_one(pool)
     .await?;
 
+    let block: BlockRow = sqlx::query_as(
+        r#"SELECT r.runs, r.best_score, r.lines, r.best_level,
+                  GREATEST(r.best_chain, m.best_chain) AS best_chain,
+                  m.versus_played, m.versus_won, m.junk_sent
+           FROM (SELECT COUNT(*) AS runs, MAX(score) AS best_score, SUM(lines)::BIGINT AS lines,
+                        MAX(level) AS best_level, MAX(max_chain) AS best_chain
+                 FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL) r,
+                (SELECT COUNT(*) AS versus_played, COUNT(*) FILTER (WHERE won) AS versus_won,
+                        SUM(sent)::BIGINT AS junk_sent, MAX(max_chain) AS best_chain
+                 FROM block_drop_matches WHERE user_id = $1) m"#,
+    )
+    .bind(id)
+    .fetch_one(pool)
+    .await?;
+
     let rally_totals: RallyTotals = sqlx::query_as(
         r#"SELECT COUNT(*) AS matches, COUNT(*) FILTER (WHERE won) AS wins, SUM(hits)::BIGINT AS returns,
                   MAX(longest_rally) AS longest_rally, SUM(powers)::BIGINT AS powers,
@@ -468,6 +500,7 @@ pub async fn my_stats(State(state): State<AppState>, user: AuthUser) -> AppResul
         flap,
         rally: RallyStats { totals: rally_totals, levels: rally_levels },
         picross: PicrossStats { totals: picross_totals, sizes: picross_sizes },
+        block,
         chess: ChessStats { levels: chess_levels },
         checkers: ChessStats { levels: checkers_levels },
         sonar: SonarStats { levels: sonar_levels, flawless },

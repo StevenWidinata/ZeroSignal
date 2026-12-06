@@ -302,6 +302,10 @@
     { "id": "title-gallery-complete", "slot": "title", "name": "Gallery Complete", "rarity": "legendary", "unlock": { "kind": "achievement" }, "art": { "text": "Gallery Complete", "tier": "mythic", "color": "#f2c94c", "icon": "🖼️", "effect": "shimmer" } },
     { "id": "title-perfect-palette", "slot": "title", "name": "Perfect Palette", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Perfect Palette", "tier": "gold", "color": "#2ee8b6", "icon": "⭐", "effect": "glow" } },
     { "id": "title-speed-painter", "slot": "title", "name": "Speed Painter", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Speed Painter", "tier": "gold", "color": "#4f7cff", "icon": "⏱️", "effect": "glow" } },
-    { "id": "title-chaos-artist", "slot": "title", "name": "Chaos Artist", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chaos Artist", "tier": "gold", "color": "#e5484d", "icon": "🖌️", "effect": "glow" } }
+    { "id": "title-chaos-artist", "slot": "title", "name": "Chaos Artist", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chaos Artist", "tier": "gold", "color": "#e5484d", "icon": "🖌️", "effect": "glow" } },
+    { "id": "title-tower-keeper", "slot": "title", "name": "Tower Keeper", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Tower Keeper", "tier": "gold", "color": "#f2c94c", "icon": "🗼", "effect": "glow" } },
+    { "id": "title-chain-reactor", "slot": "title", "name": "Chain Reactor", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Chain Reactor", "tier": "gold", "color": "#2ee8b6", "icon": "⛓️", "effect": "glow" } },
+    { "id": "title-big-drop", "slot": "title", "name": "Big Drop", "rarity": "legendary", "unlock": { "kind": "achievement" }, "art": { "text": "Big Drop", "tier": "mythic", "color": "#4f7cff", "icon": "🧱", "effect": "shimmer" } },
+    { "id": "title-junk-mailer", "slot": "title", "name": "Junk Mailer", "rarity": "epic", "unlock": { "kind": "achievement" }, "art": { "text": "Junk Mailer", "tier": "gold", "color": "#e5484d", "icon": "📬", "effect": "glow" } }
   ]
 }

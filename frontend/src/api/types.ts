@@ -1085,6 +1085,18 @@ export interface StatsView {
     chaos_won: number;
     sizes: { size: number; played: number; won: number; clean: number; best_time_ms: number | null }[];
   };
+  /** Block Drop: Endless runs the server replayed and online versus games. */
+  block: {
+    runs: number;
+    best_score: number | null;
+    lines: number | null;
+    best_level: number | null;
+    /** The longest cascade, Endless or versus. */
+    best_chain: number | null;
+    versus_played: number;
+    versus_won: number;
+    junk_sent: number | null;
+  };
 }
 
 // ---------------------------------------------------------------------------

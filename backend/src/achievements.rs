@@ -1,4 +1,4 @@
-//! Achievements: 78 one-time goals. Progress is computed live from data the
+//! Achievements: 82 one-time goals. Progress is computed live from data the
 //! server already verified (matches, scores, ledger, inventory), so older
 //! progress counts too. Claiming pays coins + the same XP once, plus a title.
 
@@ -121,6 +121,12 @@ pub struct Stats {
     pub picross_three_stars: i64,
     pub picross_fast_20: i64,
     pub picross_chaos_wins: i64,
+    /// Block Drop: the highest level and score in one Endless run the server
+    /// replayed, the longest cascade in Endless or versus, and versus games won.
+    pub block_best_level: i64,
+    pub block_best_score: i64,
+    pub block_best_chain: i64,
+    pub block_versus_wins: i64,
 }
 
 pub struct Achievement {
@@ -154,7 +160,7 @@ macro_rules! ach {
     };
 }
 
-pub static ACHIEVEMENTS: [Achievement; 78] = [
+pub static ACHIEVEMENTS: [Achievement; 82] = [
     ach!("cf_first_win", "First Drop", "Win your first Connect Four series", 30, "title-chip-dropper", 1, |s| s.cf_wins),
     ach!("cf_medium", "Thinking Ahead", "Win a Connect Four series vs Medium or harder", 40, "title-four-thinker", 1, |s| s.cf_wins_medium),
     ach!("cf_hard", "Hard Hitter", "Win a Connect Four series vs Hard or harder", 80, "title-grid-breaker", 1, |s| s.cf_wins_hard),
@@ -248,6 +254,14 @@ pub static ACHIEVEMENTS: [Achievement; 78] = [
         |s| s.picross_fast_20),
     ach!("picross_chaos", "Chaos Artist", "Win 10 Pixel Picross Chaos races", 200, "title-chaos-artist", 10,
         |s| s.picross_chaos_wins),
+    ach!("block_tower_keeper", "Tower Keeper", "Reach level 15 in one Block Drop Endless run", 200, "title-tower-keeper", 15,
+        |s| s.block_best_level),
+    ach!("block_chain_reactor", "Chain Reactor", "Set off a 5-link cascade in Block Drop", 200, "title-chain-reactor", 5,
+        |s| s.block_best_chain),
+    ach!("block_big_drop", "Big Drop", "Score 100,000 points in one Block Drop Endless run", 300, "title-big-drop", 100_000,
+        |s| s.block_best_score),
+    ach!("block_junk_mailer", "Junk Mailer", "Win 10 Block Drop versus games online", 200, "title-junk-mailer", 10,
+        |s| s.block_versus_wins),
     ach!("quest_days_7","Quest Master", "Finish all 3 daily quests in one day, 7 times", 200, "title-quest-master", 7, |s| s.quest_full_days),
 ];
 
@@ -394,6 +408,19 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
                   (SELECT COUNT(*) FROM picross_games
                     WHERE user_id = $1 AND mode = 'random' AND size = 20 AND status = 'won' AND time_ms < 600000),
                   (SELECT COUNT(*) FROM picross_races WHERE user_id = $1 AND won AND mode = 'chaos')"#,
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    // Endless runs count once the server replayed them (a refused or
+    // abandoned run has no score); versus games are stored per game.
+    let block: (Option<i32>, Option<i32>, Option<i32>, i64) = sqlx::query_as(
+        r#"SELECT (SELECT MAX(level) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
+                  (SELECT MAX(score) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
+                  (SELECT GREATEST(
+                      (SELECT MAX(max_chain) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
+                      (SELECT MAX(max_chain) FROM block_drop_matches WHERE user_id = $1))),
+                  (SELECT COUNT(*) FROM block_drop_matches WHERE user_id = $1 AND won)"#,
     )
     .bind(user_id)
     .fetch_one(pool)
@@ -545,6 +572,10 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         picross_three_stars: picross.1,
         picross_fast_20: picross.2,
         picross_chaos_wins: picross.3,
+        block_best_level: block.0.unwrap_or(0).into(),
+        block_best_score: block.1.unwrap_or(0).into(),
+        block_best_chain: block.2.unwrap_or(0).into(),
+        block_versus_wins: block.3,
     })
 }
 
@@ -754,11 +785,24 @@ mod tests {
     }
 
     #[test]
-    fn there_are_78_unique_achievements() {
+    fn block_drop_achievements_follow_their_stats() {
+        let s = Stats { block_best_level: 16, block_best_score: 64_000, block_best_chain: 3, block_versus_wins: 10, ..Stats::default() };
+        let p = |id: &str| find(id).unwrap().progress(&s);
+        assert_eq!(
+            (p("block_tower_keeper"), p("block_chain_reactor"), p("block_big_drop"), p("block_junk_mailer")),
+            (15, 3, 64_000, 10)
+        );
+        let v = build_view(&s, &[]);
+        let ready: Vec<_> = v.achievements.iter().filter(|a| a.unlocked).map(|a| a.id).collect();
+        assert_eq!(ready, vec!["block_tower_keeper", "block_junk_mailer"]);
+    }
+
+    #[test]
+    fn there_are_82_unique_achievements() {
         let mut ids: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.id).collect();
         ids.sort();
         ids.dedup();
-        assert_eq!(ids.len(), 78);
+        assert_eq!(ids.len(), 82);
         assert!(ACHIEVEMENTS.iter().all(|a| a.coins > 0 && a.target > 0 && a.id.len() <= 32));
     }
 
@@ -773,9 +817,9 @@ mod tests {
         let mut titles: Vec<_> = ACHIEVEMENTS.iter().map(|a| a.title).collect();
         titles.sort();
         titles.dedup();
-        assert_eq!(titles.len(), 78);
+        assert_eq!(titles.len(), 82);
         let achievement_items = c.items.iter().filter(|i| i.unlock == Unlock::Achievement).count();
-        assert_eq!(achievement_items, 78, "orphan achievement-only items in catalog");
+        assert_eq!(achievement_items, 82, "orphan achievement-only items in catalog");
     }
 
     #[test]
