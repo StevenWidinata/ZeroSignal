@@ -20,7 +20,10 @@ const GAME_NAME: Record<OnlineGame, string> = {
   "memory-match": "Memory Match",
   "echo-rally": "Echo Rally",
   "pixel-picross": "Pixel Picross",
+  "block-drop": "Block Drop",
 };
+/** Real-time games: a player away this long forfeits (turn games allow 2 minutes). */
+const QUICK_FORFEIT: OnlineGame[] = ["echo-rally", "block-drop"];
 /** Each seat's look: seat 1 (host) and seat 2 (friend). */
 const C4_SKIN = ["red", "blue"];
 const TTT_FACE = ["x", "o"];
@@ -200,13 +203,13 @@ export default function OnlineMatch({
       return gameWinnerSeat === me ? `You won game ${room.game_no}!` : `${theirs?.username} won game ${room.game_no}.`;
     }
     if (theirs && !theirs.here)
-      return `Waiting for ${theirs.username} to come back… (they forfeit after ${game === "echo-rally" ? "30 seconds" : "2 minutes"} away)`;
+      return `Waiting for ${theirs.username} to come back… (they forfeit after ${QUICK_FORFEIT.includes(game) ? "30 seconds" : "2 minutes"} away)`;
     if (playStatus) return playStatus(room);
     return room.your_turn ? "Your turn!" : `${theirs?.username ?? "Your friend"} is thinking…`;
   })();
 
   return (
-    <div className={`c4-play online-play${game === "chess" ? " chess-play" : game === "sonar" ? " sonar-play" : game === "checkers" ? " ck-play" : game === "memory-match" ? " mm-play" : game === "echo-rally" ? " rally-online" : game === "pixel-picross" ? " pp-online" : ""}`}>
+    <div className={`c4-play online-play${game === "chess" ? " chess-play" : game === "sonar" ? " sonar-play" : game === "checkers" ? " ck-play" : game === "memory-match" ? " mm-play" : game === "echo-rally" ? " rally-online" : game === "pixel-picross" ? " pp-online" : game === "block-drop" ? " bd-online" : ""}`}>
       <div className="versus-bar">
         <div className="versus-side">
           <LiveAvatar loadout={mine?.avatar} pose={myPose} emote={myEmote} size={72} label="You" bubble={room.game_over || seriesDone} />

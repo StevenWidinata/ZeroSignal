@@ -7,7 +7,7 @@ const blockDrop: GameModule = {
     title: "Block Drop",
     tagline: "Stack falling blocks, clear rows and set off chain reactions.",
     tags: ["Puzzle", "Chains"],
-    play: ["solo"],
+    play: ["solo", "online"],
     accent: "yellow",
     icon: "🟪",
     status: "live",
@@ -33,7 +33,7 @@ const blockDrop: GameModule = {
       {
         icon: "🏆",
         title: "Keep going",
-        text: "Every 10 lines is a new level: faster, and from level 4 the bigger pieces join in. The server replays every run before it goes on the board.",
+        text: "Every 10 lines is a new level: faster, and from level 4 the bigger pieces join in. In Versus, clearing 2 or more lines at once sends junk rows to your friend.",
       },
     ],
   },

@@ -60,13 +60,22 @@ export class BlockControl {
     for (const a of Object.keys(HELD) as Held[]) this.up(a);
   }
 
-  /** The codes for the coming tick of `g` (at most the engine's limit per tick); logs them. */
-  next(g: Game): number[] {
+  /** Forget queued codes and held keys without sending anything (a versus resync). */
+  reset(): void {
+    this.queue = [];
+    this.held = { left: false, right: false, soft: false };
+  }
+
+  /**
+   * The codes for the coming tick of `g` (at most `room`, by default the
+   * engine's limit per tick); logs them.
+   */
+  next(g: Game, room: number = rules.max_per_tick): number[] {
     if (g.over !== null) {
       this.queue = [];
       return [];
     }
-    const out = this.queue.splice(0, rules.max_per_tick);
+    const out = this.queue.splice(0, Math.max(0, room));
     for (const c of out) this.log.push([g.tick, c]);
     return out;
   }

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { blockDrop } from "../../api/client";
 import type { BlockCollection, BlockFinish, BlockItemKind, BlockStart } from "../../api/types";
 import GameHeader from "../../components/GameHeader";
+import OnlineLobby from "../../online/OnlineLobby";
 import { playSfx } from "../../platform/sound";
 import { useWallet } from "../../store/wallet";
 import { Game, WIDTH } from "./engine";
@@ -10,7 +12,10 @@ import { DEFAULT_PREFS, loadPrefs, savePrefs, type Prefs } from "./prefs";
 import { EDGE, drawBackground, drawCell, drawClear } from "./render";
 import Results from "./Results";
 import Round, { type RoundLook } from "./Round";
+import Versus from "./Versus";
 import "./block.css";
+
+type Tab = "endless" | "versus";
 
 type Screen =
   | { kind: "setup" }
@@ -156,6 +161,10 @@ function initialPrefs(): Prefs {
 }
 
 export default function Play() {
+  const [params, setParams] = useSearchParams();
+  const roomParam = params.get("room");
+  const [room, setRoom] = useState<string | null>(roomParam ? roomParam.toUpperCase() : null);
+  const [tab, setTab] = useState<Tab>(roomParam ? "versus" : "endless");
   const [screen, setScreen] = useState<Screen>({ kind: "setup" });
   const [prefs, setPrefs] = useState<Prefs>(initialPrefs);
   const [error, setError] = useState<string | null>(null);
@@ -198,13 +207,17 @@ export default function Play() {
     }
   }
 
-  async function start() {
-    // Fall back to the free items if a saved choice isn't owned (any more).
+  /** The looks you picked, falling back to the free ones if a saved choice isn't owned (any more). */
+  function worn(): RoundLook {
     const own = (kind: BlockItemKind, id: string) => {
       const list = listOf(collection, kind);
       return !list || list.some((i) => i.id === id && i.owned) ? id : DEFAULT_PREFS[kind];
     };
-    const look = { block: own("block", prefs.block), board: own("board", prefs.board), effect: own("effect", prefs.effect) };
+    return { block: own("block", prefs.block), board: own("board", prefs.board), effect: own("effect", prefs.effect) };
+  }
+
+  async function start() {
+    const look = worn();
     if (look.block !== prefs.block || look.board !== prefs.board || look.effect !== prefs.effect) update(look);
     setStarting(true);
     setError(null);
@@ -240,7 +253,28 @@ export default function Play() {
     }
   }, []);
 
-  const header = <GameHeader gameId="block-drop" tag={screen.kind === "round" ? <span className="tag">Endless</span> : undefined} />;
+  const header = (
+    <GameHeader
+      gameId="block-drop"
+      tag={room ? <span className="tag">Online · {room}</span> : screen.kind === "round" ? <span className="tag">Endless</span> : undefined}
+    />
+  );
+
+  if (room) {
+    return (
+      <>
+        {header}
+        <Versus
+          code={room}
+          look={worn()}
+          onExit={() => {
+            setParams({}, { replace: true });
+            setRoom(null);
+          }}
+        />
+      </>
+    );
+  }
 
   if (screen.kind === "round") {
     const { run, game, look } = screen;
@@ -278,10 +312,22 @@ export default function Play() {
           <div className="bd-intro">
             <IntroStack />
             <p>
-              <strong>Endless</strong>
-              <small>Clear rows as the pieces speed up. Every 10 lines is a new level, and from level 4 the five-cell pieces join in.</small>
+              <strong>Block Drop</strong>
+              <small>Pieces of 3, 4 and 5 cells fall one at a time. Fill a row from side to side to clear it.</small>
             </p>
           </div>
+
+          <fieldset className="wam-modes">
+            <legend>Pick a mode</legend>
+            <button type="button" className={`wam-mode${tab === "endless" ? " selected" : ""}`} aria-pressed={tab === "endless"} onClick={() => setTab("endless")}>
+              <strong>Endless</strong>
+              <small>Clear rows as the pieces speed up. Every 10 lines is a new level, and from level 4 the five-cell pieces join in.</small>
+            </button>
+            <button type="button" className={`wam-mode${tab === "versus" ? " selected" : ""}`} aria-pressed={tab === "versus"} onClick={() => setTab("versus")}>
+              <strong>Versus a friend</strong>
+              <small>Online, both on the same pieces. Clear 2 or more lines at once to send junk rows. Whoever tops out first loses.</small>
+            </button>
+          </fieldset>
 
           {error && (
             <div className="error" role="alert">
@@ -289,12 +335,31 @@ export default function Play() {
             </div>
           )}
 
-          <div className="game-controls">
-            <button className="btn-green" onClick={() => void start()} disabled={starting}>
-              {starting ? "Starting…" : "▶ Play Endless"}
-            </button>
-          </div>
+          {tab === "endless" && (
+            <div className="game-controls">
+              <button className="btn-green" onClick={() => void start()} disabled={starting}>
+                {starting ? "Starting…" : "▶ Play Endless"}
+              </button>
+            </div>
+          )}
+        </div>
 
+        {tab === "versus" && (
+          <OnlineLobby
+            game="block-drop"
+            onEnter={(c) => {
+              setParams({ room: c }, { replace: true });
+              setRoom(c);
+            }}
+            extra={
+              <p className="wam-hint">
+                Junk rows: 2 lines at once send 1, 3 send 2, 4 or more send 4, and every chain link adds 1 more. Each junk row has one gap.
+              </p>
+            }
+          />
+        )}
+
+        <div className="panel c4-panel bd-menu">
           <fieldset className="wam-legend bd-legend">
             <legend>How a cascade works</legend>
             <div>

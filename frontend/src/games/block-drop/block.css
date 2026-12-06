@@ -244,3 +244,266 @@ button.bd-hold:focus-visible {
     flex: none;
   }
 }
+
+/* ---------- Versus ---------- */
+.c4-play.bd-online {
+  max-width: 980px;
+}
+.bd-vs {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.bd-vs .bd-hud {
+  max-width: 640px;
+  width: 100%;
+  justify-self: center;
+}
+.bd-incoming.on strong {
+  color: var(--red, #e5484d);
+}
+.bd-vs-stage {
+  grid-template-columns: 76px auto 76px 132px;
+}
+.bd-vs-main {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.bd-meter {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  width: 10px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.bd-meter span {
+  display: block;
+  width: 100%;
+  background: var(--red, #e5484d);
+  transition: height 0.15s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-meter span {
+    transition: none;
+  }
+}
+.bd-count {
+  flex-direction: column;
+  gap: 8px;
+}
+.bd-count strong {
+  font-family: var(--font-pixel);
+  font-size: 2rem;
+  color: #fff;
+  text-shadow: 3px 3px 0 #000;
+  font-variant-numeric: tabular-nums;
+}
+.bd-count small,
+.bd-ko small {
+  color: #e6ebf5;
+  text-shadow: 1px 1px 0 #000;
+}
+.bd-ko {
+  flex-direction: column;
+  gap: 8px;
+}
+.bd-ko.won strong {
+  color: #ffd23f;
+}
+
+.bd-rival {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 8px;
+}
+.bd-rival-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.bd-rival-board {
+  position: relative;
+  width: 96px;
+  aspect-ratio: 12 / 22;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  background: #121826;
+}
+.bd-rival-board canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bd-rival-ko {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 14, 22, 0.6);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+.bd-rival-stats {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+}
+.bd-rival-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bd-rival-stats dt {
+  color: var(--muted);
+}
+.bd-rival-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-summary {
+  justify-self: center;
+  width: min(100%, 420px);
+  border-collapse: separate;
+  border-spacing: 0;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+.bd-summary th,
+.bd-summary td {
+  padding: 5px 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bd-summary th[scope="row"] {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+}
+.bd-summary thead th {
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-bottom: 2px solid var(--line);
+}
+
+/* Narrow screens: the rival's board joins hold and next in the top row. */
+@media (max-width: 760px) {
+  .bd-vs-stage {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "hold next rival"
+      "main main main";
+    justify-content: stretch;
+    gap: 8px;
+  }
+  .bd-vs-stage .bd-hold {
+    grid-area: hold;
+  }
+  .bd-vs-stage .bd-next {
+    grid-area: next;
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: center;
+  }
+  .bd-vs-stage .bd-side {
+    padding: 6px 8px;
+    grid-auto-flow: column;
+    align-items: center;
+  }
+  .bd-vs-main {
+    grid-area: main;
+    justify-self: center;
+  }
+  .bd-rival {
+    grid-area: rival;
+    grid-template-columns: auto auto;
+    align-items: center;
+    padding: 6px 8px;
+  }
+  .bd-rival-name {
+    grid-column: 1 / -1;
+    max-width: 120px;
+  }
+  .bd-rival-board {
+    width: 40px;
+  }
+  .bd-rival-stats {
+    width: auto;
+    font-size: 0.72rem;
+  }
+  .bd-vs .bd-board {
+    width: min(calc(100vw - 60px), 360px, calc((100vh - 300px) * 12 / 22));
+    width: min(calc(100vw - 60px), 360px, calc((100dvh - 300px) * 12 / 22));
+  }
+}
+/* Phones: labels sit above the pieces so hold, next and the rival fit one row. */
+@media (max-width: 560px) {
+  .bd-vs-stage {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .bd-vs-stage > * {
+    min-width: 0;
+  }
+  .bd-vs-stage .bd-side {
+    grid-auto-flow: row;
+    align-content: start;
+    gap: 4px;
+    padding: 6px;
+  }
+  .bd-vs-stage .bd-next {
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    column-gap: 6px;
+  }
+  .bd-vs-stage .bd-next > small {
+    grid-column: 1 / -1;
+  }
+  .bd-vs-stage .bd-piece,
+  .bd-vs-stage .bd-next .bd-piece:not(:nth-of-type(1)) {
+    width: 30px;
+    height: 30px;
+  }
+  .bd-rival {
+    gap: 4px 6px;
+  }
+  .bd-rival-name {
+    max-width: 96px;
+  }
+  .bd-rival-stats div:nth-child(2) {
+    display: none;
+  }
+}
+/* Small phones: smaller previews so three next pieces still fit. */
+@media (max-width: 380px) {
+  .bd-vs-stage .bd-piece,
+  .bd-vs-stage .bd-next .bd-piece:not(:nth-of-type(1)) {
+    width: 22px;
+    height: 22px;
+  }
+  .bd-vs-stage .bd-next {
+    column-gap: 4px;
+  }
+  .bd-rival-name {
+    max-width: 72px;
+  }
+  .bd-rival-board {
+    width: 32px;
+  }
+}

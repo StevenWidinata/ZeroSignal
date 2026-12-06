@@ -1153,7 +1153,16 @@ export interface WeeklyClaim {
 // Online rooms (two devices)
 // ---------------------------------------------------------------------------
 
-export type OnlineGame = "connect-four" | "tic-tac-toe" | "chess" | "sonar" | "checkers" | "memory-match" | "echo-rally" | "pixel-picross";
+export type OnlineGame =
+  | "connect-four"
+  | "tic-tac-toe"
+  | "chess"
+  | "sonar"
+  | "checkers"
+  | "memory-match"
+  | "echo-rally"
+  | "pixel-picross"
+  | "block-drop";
 
 export interface RoomPlayer {
   username: string;
@@ -1177,7 +1186,7 @@ export interface RoomView {
   first_seat: 1 | 2;
   board: {
     /** Connect Four: columns bottom-up; Tic-Tac-Toe: 9 cells; chess: the FEN. 1 = whoever moved first. */
-    cells: number[][] | number[] | string | SonarRoomCells | RallyRoomInfo | PicrossRoomInfo;
+    cells: number[][] | number[] | string | SonarRoomCells | RallyRoomInfo | PicrossRoomInfo | BlockRoomInfo;
     outcome: CfOutcome;
     highlight: [number, number][] | [number, number, number] | ChessRoomInfo | MemoryRoomInfo | null;
     next: "p1" | "p2";
@@ -1463,3 +1472,48 @@ export interface BlockCollection {
   boards: WamItemView[];
   effects: WamItemView[];
 }
+
+/** Junk rows on their way to your board: take them in (as a junk input) before tick `due`. */
+export interface BlockJunk {
+  rows: number;
+  /** The column left open. */
+  gap: number;
+  due: number;
+}
+
+/** One seat's numbers in a Block Drop versus game. */
+export interface BlockSideNumbers {
+  score: number;
+  lines: number;
+  level: number;
+  pieces: number;
+  /** Junk rows sent to the rival. */
+  sent: number;
+  max_chain: number;
+  over: boolean;
+  /** How far the server's copy of this board has got. */
+  tick: number;
+  /** Junk rows sent to this seat and not taken in yet. */
+  incoming: number;
+}
+
+/** A Block Drop versus room's board (in `board.cells`). Times are server epoch ms. */
+export type BlockRoomInfo =
+  | { phase: "waiting"; ready: false; now: number }
+  | {
+      phase: "countdown" | "playing" | "over";
+      ready: true;
+      seed: number;
+      /** Server ms of tick 0. */
+      start: number;
+      now: number;
+      /** The tick a game should be at now. */
+      clock: number;
+      winner: 1 | 2 | null;
+      /** [host, guest]. */
+      sides: [BlockSideNumbers, BlockSideNumbers];
+      /** Your game as the server has it (an engine snapshot) and the junk you still have to take in. */
+      you: { game: unknown; incoming: BlockJunk[] };
+      /** The rival's visible rows, falling piece included: '/' between rows, '.' empty, 'a'.. a piece, 'x' junk. */
+      rival: { board: string };
+    };

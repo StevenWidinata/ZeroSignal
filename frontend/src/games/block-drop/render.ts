@@ -29,7 +29,8 @@ export interface ClearFx {
 /** Board height for a width (cells are square). */
 export const boardHeight = (w: number) => (w / WIDTH) * VISIBLE;
 
-const colorOf = (kind: number) => (kind === JUNK ? JUNK_COLOR : PALETTE[(kind - 1) % PALETTE.length]);
+/** The fill colour for a cell kind (1.. a piece, JUNK). */
+export const colorOf = (kind: number) => (kind === JUNK ? JUNK_COLOR : PALETTE[(kind - 1) % PALETTE.length]);
 
 /** Small deterministic numbers for static decorations. */
 function hash(i: number): number {
