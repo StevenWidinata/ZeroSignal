@@ -17,6 +17,8 @@ use crate::error::{AppError, AppResult};
 #[serde(rename_all = "snake_case")]
 pub enum GameStatus {
     Live,
+    /// No game is planned on the hub right now; the next one starts here.
+    #[allow(dead_code)]
     ComingSoon,
 }
 
@@ -134,19 +136,19 @@ pub const GAMES: &[GameInfo] = &[
         // Random boards: 10x10, 15x15 and 20x20 (the fastest solve scores most).
         prize_boards: &[1, 2, 3],
     },
-    // Planned (docs/ROADMAP.md, docs/GAME_KIT.md): shown as "Coming soon".
+    GameInfo {
+        id: "block-drop",
+        title: "Block Drop",
+        status: GameStatus::Live,
+        ranking: Ranking::Best,
+        // The Endless board (best score of a replayed run).
+        prize_boards: &[1],
+    },
     GameInfo {
         id: "memory-match",
         title: "Memory Match",
         // Online only: no scores, its board is the online rooms leaderboard.
         status: GameStatus::Live,
-        ranking: Ranking::Best,
-        prize_boards: &[],
-    },
-    GameInfo {
-        id: "block-drop",
-        title: "Block Drop",
-        status: GameStatus::ComingSoon,
         ranking: Ranking::Best,
         prize_boards: &[],
     },
@@ -219,6 +221,7 @@ mod tests {
         assert!(require("signal-flap").is_ok());
         assert!(require("echo-rally").is_ok());
         assert!(require("pixel-picross").is_ok());
+        assert!(require("block-drop").is_ok());
         assert!(require("../etc").is_err());
         assert!(require("").is_err());
     }

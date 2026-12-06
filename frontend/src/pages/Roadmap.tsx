@@ -48,23 +48,25 @@ export default function Roadmap() {
         </ul>
       </section>
 
-      <section>
-        <h2 className="section-title">🛠️ Coming next · {soon.length}</h2>
-        <ul className="roadmap-list">
-          {soon.map((g) => (
-            <li key={g.meta.id} className={`roadmap-item accent-${g.meta.accent}`}>
-              <span className="roadmap-icon" aria-hidden="true">
-                {g.meta.icon}
-              </span>
-              <span>
-                <strong>{g.meta.title}</strong>
-                <small>{g.meta.tagline}</small>
-              </span>
-              <span className="tag tag-yellow">Planned</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {soon.length > 0 && (
+        <section>
+          <h2 className="section-title">🛠️ Coming next · {soon.length}</h2>
+          <ul className="roadmap-list">
+            {soon.map((g) => (
+              <li key={g.meta.id} className={`roadmap-item accent-${g.meta.accent}`}>
+                <span className="roadmap-icon" aria-hidden="true">
+                  {g.meta.icon}
+                </span>
+                <span>
+                  <strong>{g.meta.title}</strong>
+                  <small>{g.meta.tagline}</small>
+                </span>
+                <span className="tag tag-yellow">Planned</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="section-title">💡 Ideas</h2>

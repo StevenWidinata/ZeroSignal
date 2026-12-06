@@ -41,6 +41,7 @@ describe("game registry", () => {
     expect(findGame("signal-flap")?.meta.status).toBe("live");
     expect(findGame("echo-rally")?.meta.status).toBe("live");
     expect(findGame("pixel-picross")?.meta.status).toBe("live");
+    expect(findGame("block-drop")?.meta.status).toBe("live");
     expect(findGame("nope")).toBeUndefined();
     expect(findGame(undefined)).toBeUndefined();
   });

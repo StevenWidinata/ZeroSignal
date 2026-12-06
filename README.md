@@ -45,7 +45,7 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 | Signal Flap  | Live        | One button: fly a signal drone through the gaps in antenna towers, picking up signal bars; gaps narrow, speed up and slide the farther you go; Endless runs; 24 cosmetics; the server replays every flap |
 | Echo Rally   | Live        | Paddles and a ball against Zero-Bot (4 levels) or a friend online over a direct browser link; first to 5, 7 or 11; Classic or Chaos with a kit of 3 of 10 powers; 24 cosmetics; the server replays every match against the bot |
 | Pixel Picross | Live       | Paint hidden pictures from number clues: a 40-picture Campaign in 4 packs with stars and a gallery, random 10×10 / 15×15 / 20×20 boards on time leaderboards, and online races (Classic or Chaos with 10 powers); 24 cosmetics; the server keeps the clock and replays every fill |
-| 1 more       | Coming soon | Block Drop (see `/roadmap`) |
+| Block Drop   | Live        | Stack falling pieces of 3, 4 and 5 cells and clear rows; loose pieces fall after a clear and set off chain reactions; Endless runs and online versus with junk rows; 24 cosmetics; the server replays every run and plays both versus boards |
 
 ## Features
 
@@ -59,7 +59,7 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 - The Hub shows **4 games per row** (2 on tablets, 1 on phones), and every page has the same big, labelled **← Back** button at the top left.
 - **Settings** open full-screen over whatever you're doing (a game keeps running underneath; Esc or ✕ closes). A sidebar lists the sections (Appearance · Sound · Gameplay · Controls · Privacy · Account), each setting is one row with a short explanation and its switch or picker on the right, a **search box** finds any setting (press /), each section has its own **Reset this section**, and Appearance shows a **live preview** of your theme, text size and contrast. On phones the section list comes first and you tap into a section. Registered players' settings (and theme) are **saved to the account** and follow them to every device (the account's copy wins on login); guests' stay in the browser.
   - **Display:** high contrast (plain black/white, bright borders), readable font (replaces the pixel font), fullscreen, FPS counter, light graphics, colorblind-friendly, reduced motion (also follows your device setting), screen shake, text size S/M/L/XL.
-  - **Controls:** shortcut keys on every page (**M** mute everything, **F** fullscreen, **Esc** close a window / pause Whack-a-Mole, Snake Signal, Brick Breaker, Signal Flap or Echo Rally; a game that uses the same key keeps it), with a switch to turn them off, and **every game's keys can be changed**: click ✕ to remove a key or **+ Key** and press a new one (up to 4 per action), with a warning when two actions share a key and a **Reset keys** button per game. Changed keys are part of the synced settings. Connect Four (1–7 drop in a column) and Tic-Tac-Toe (numpad layout, 7 8 9 = top row) can be played by keyboard too.
+  - **Controls:** shortcut keys on every page (**M** mute everything, **F** fullscreen, **Esc** close a window / pause Whack-a-Mole, Snake Signal, Brick Breaker, Signal Flap, Echo Rally or Block Drop; a game that uses the same key keeps it), with a switch to turn them off, and **every game's keys can be changed**: click ✕ to remove a key or **+ Key** and press a new one (up to 4 per action), with a warning when two actions share a key and a **Reset keys** button per game. Changed keys are part of the synced settings. Connect Four (1–7 drop in a column) and Tic-Tac-Toe (numpad layout, 7 8 9 = top row) can be played by keyboard too.
   - **Sound and music:** on/off and volume for each, plus a separate **menu sounds** volume for button clicks.
   - **Privacy:** **hide me on leaderboards** (you still earn everything, but get no weekly prizes) and **private profile** (your page shows only your name). **Pop-ups:** switch off the daily-login pop-up (claim from the 🎁 button on the Hub instead), the level-up pop-up and the reward toasts separately.
   - **Gameplay:** turn timer, **ask before leaving a round** (warns before closing the tab or opening another page mid-round in Whack-a-Mole, Snake Signal, Brick Breaker, Signal Flap, Echo Rally, Sling Squad and Minefield), vibration on phones.
@@ -212,6 +212,25 @@ Read the number clues beside each row and above each column, paint the squares t
 - **Looks:** 8 boards, 8 fills and 8 X marks, half free (paid: 300, 350, 550 and 900 coins in each set).
 - **Extras:** a Stats card (pictures solved, stars, random solves and best time per size, races and races won), 3 quests and 4 achievements with titles.
 
+## Block Drop
+
+A falling-block stacker with its own pieces and one twist. Pieces of 3, 4 and 5 cells fall one at a time onto a 12 x 22 board; fill a row from side to side and it clears. Each piece keeps its cells together, so when a row clears, pieces left hanging fall as one, and if they fill another row that clears too: a **chain reaction**, worth double points, then triple.
+
+- **Endless:** stack as long as you can. Every 10 lines is a new level and the pieces fall faster up to level 15; from level 4 the five-cell pieces join in, more of them the higher you go. Every run has its own piece order.
+- **Versus a friend online:** make a room (best of 1, 3 or 5) and share the link. You both get the same pieces in the same order. Clearing 2 lines at once sends 1 junk row to your friend, 3 lines send 2 and 4 or more send 4, and every chain link adds 1 more; each junk row has one gap. A meter beside your board shows the junk coming, and it rises at your next lock. Topping out loses the game; 30 seconds away is a forfeit. Your friend's board shows small beside yours.
+
+More:
+
+- **Pieces:** 12 shapes: Bit and Elbow (3 cells); Bar, Hook, Step, Tee and Block (4); Plus, Cup, Long Hook, Stairs and Pole (5). Hook, Step and Long Hook also come mirrored. They come from shuffled bags, so there are no long droughts.
+- **Helpers:** a landing shadow, hold (once per piece), the next 3 pieces and a short lock delay (0.5 s, reset by a move or turn up to 15 times).
+- **Score:** 1 / 2 / 3 / 4 / 5+ lines in one clear pay 100 / 300 / 600 / 1,000 / 1,500 points, times the level, times the chain link; soft drop pays 1 and hard drop 2 points a row.
+- **Controls:** arrows or A/D move, Up, X or W turns, Z or Q turns back, Down drops faster, Space drops at once, C or Shift holds, Esc/P pauses Endless (all rebindable). On a phone: drag sideways to move, tap to turn, drag down to drop faster, flick down to drop at once, swipe up (or tap the Hold box) to hold.
+- **Fair play:** the game runs at 60 ticks/s with integer math only, line for line the same in Rust and TypeScript (`shared/block_drop_rules.json`, checked by `shared/block_drop_vectors.json`). In Endless the browser sends every key press with its tick; the server replays the run from its seed, checks the clock and refuses more than 6 pieces a second. In versus the server plays both boards along with you from your input batches and hands out the junk itself, so a board it doesn't agree with is put back to the server's copy.
+- **Board:** Endless (best score; lines shown beside it), with weekly prizes. Versus wins go on the online rooms leaderboard.
+- **Rewards:** 1 coin per 1,000 points (at most 150 a run), XP for every run, and a 20% lucky drop of a look you don't own on runs scoring 20,000+. Runs under 10 s pay nothing and don't count for quests. Versus pays XP like the other rooms.
+- **Looks:** 8 block styles, 8 boards and 8 line-clear effects, half free (paid: 300, 350, 550 and 900 coins in each set).
+- **Extras:** a Stats card (Endless runs, best score, highest level, lines, longest chain, versus games won, junk rows sent), 3 quests and 4 achievements with titles.
+
 ## Sling Squad
 
 A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), **Boomer** (explode), **Eggbert** (egg drop), **Tank** (heavy) and **Trio** (splits in three), against purple one-eyed **gobbos** hiding in wood, stone and ice forts. (It was called "Angry Bird" before; migration 0019 renamed its id and birds in saved scores, and old links redirect.)
@@ -262,7 +281,7 @@ A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), 
 
 ## Online play (two devices)
 
-Connect Four, Tic-Tac-Toe, chess, Sonar, checkers, Memory Match (online only) and Pixel Picross races can be played against a friend on another phone or laptop: pick **🌐 Online** in the game's menu, **Create room** (best of 1, 3 or 5) and send the 6-character code or the invite link (`/play/<game>?room=CODE`). Guests can play too.
+Connect Four, Tic-Tac-Toe, chess, Sonar, checkers, Memory Match (online only), Pixel Picross races and Block Drop versus can be played against a friend on another phone or laptop: pick **🌐 Online** in the game's menu, **Create room** (best of 1, 3 or 5) and send the 6-character code or the invite link (`/play/<game>?room=CODE`). Guests can play too.
 
 - **The server checks every move** with the same rules as the AI games and only accepts a move from the player whose turn it is. Players move first in turn, game by game.
 - **No sockets needed:** each screen asks the server for news and the server holds the request up to 20 seconds, so the other player's move shows up within about a second (this works on Vercel).
@@ -274,7 +293,7 @@ Chess rooms: whoever moves first in a game plays White (so colours swap game by 
 
 Sonar rooms: both players hide a fleet first (the server never sends one player's fleet to the other until the game ends), then take turns firing or pinging; whoever moves first that game fires first. Sonar rooms default to one game too.
 
-API: `POST /api/rooms` `{game, best_of, sonar_mode?, memory_mode?, memory_size?, picross_mode?, picross_size?}` (Sonar rooms are always `tactics`; `classic` is refused; Memory Match: `classic` | `chaos` and `small` | `medium` | `large`; Pixel Picross: `classic` | `chaos` and 5 / 10 / 15 / 20), `POST /api/rooms/:code/{join,move,next,emote,leave,rematch}` (chess moves: `{uci}`; Sonar: `{cell, ping}`, or a Tactics move code in `uci`; Memory Match: `{cell}` flips a card, a power is `{uci: "swap:3,7"}`; Pixel Picross: fills `{uci: "f12 f13"}` (up to 40), a power `{uci: "power:fog"}`), `POST /api/rooms/:code/draw` `{action: offer|accept|decline}`, `POST /api/rooms/:code/fleet` `{fleet}` (Sonar), `POST /api/rooms/:code/kit` `{kit: "shuffle,swap,peek"}` (Memory Match Chaos), `GET /api/rooms/:code?since=<version>` (waits up to 20 s for a newer version), `GET /api/rooms/leaderboard?game=`.
+API: `POST /api/rooms` `{game, best_of, sonar_mode?, memory_mode?, memory_size?, picross_mode?, picross_size?}` (Sonar rooms are always `tactics`; `classic` is refused; Memory Match: `classic` | `chaos` and `small` | `medium` | `large`; Pixel Picross: `classic` | `chaos` and 5 / 10 / 15 / 20), `POST /api/rooms/:code/{join,move,next,emote,leave,rematch}` (chess moves: `{uci}`; Sonar: `{cell, ping}`, or a Tactics move code in `uci`; Memory Match: `{cell}` flips a card, a power is `{uci: "swap:3,7"}`; Pixel Picross: fills `{uci: "f12 f13"}` (up to 40), a power `{uci: "power:fog"}`; Block Drop: an input batch `{uci: "u<tick> <tick>.<code> ..."}` (up to 400 inputs, answered 409 "resync" when the board must be picked up again from the server's copy)), `POST /api/rooms/:code/draw` `{action: offer|accept|decline}`, `POST /api/rooms/:code/fleet` `{fleet}` (Sonar), `POST /api/rooms/:code/kit` `{kit: "shuffle,swap,peek"}` (Memory Match Chaos), `GET /api/rooms/:code?since=<version>` (waits up to 20 s for a newer version), `GET /api/rooms/leaderboard?game=`.
 
 ## Coins, tokens and levels
 
@@ -305,7 +324,7 @@ A pop-up offers the reward when you open the site. Claim once per day (days star
 
 ### Daily quests
 
-Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, Pixel Picross solves and online races, and mystery boxes. Local 2-player games don't count.
+Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, Pixel Picross solves and online races, Block Drop Endless runs, and mystery boxes. Local 2-player games don't count.
 
 - Press **Claim** on a finished quest to get its coins + XP. Claiming all 3 pays a bonus **1 token**.
 - **Reroll:** once per day, swap one unfinished quest for a new random one.
@@ -358,10 +377,13 @@ Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on
 | Pixel Painter: solve 3 Pixel Picross puzzles | 40 | 60 |
 | Clean Canvas: solve a Pixel Picross puzzle with no mistakes | 50 | 60 |
 | Race Day: play 2 Pixel Picross races online | 40 | 60 |
+| Stacker: play 3 Block Drop runs | 20 | 30 |
+| Chain Gang: make a 3-link cascade in Block Drop | 40 | 60 |
+| Line Crew: clear 40 lines in Block Drop | 30 | 40 |
 
 ## Achievements
 
-The `/achievements` page lists 78 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
+The `/achievements` page lists 82 one-time achievements with progress bars; locked ones are visible too. The server works out progress from results it already verified (matches, scores, the coin ledger, owned items, login and quest history), so progress made before achievements existed counts as well. Press **Claim** to get the coins, the same amount of XP, and a **title** to wear. Achievement coins don't count toward the daily cap. Claimed achievements show on your public profile.
 
 | Achievement | Coins | Title |
 |-------------|-------|-------|
@@ -432,6 +454,10 @@ The `/achievements` page lists 78 one-time achievements with progress bars; lock
 | Earn 3 stars on 30 Pixel Picross pictures | 200 | Perfect Palette |
 | Solve a random 20x20 Pixel Picross board in under 10 minutes | 200 | Speed Painter |
 | Win 10 Pixel Picross Chaos races | 200 | Chaos Artist |
+| Reach level 15 in one Block Drop Endless run | 200 | Tower Keeper |
+| Set off a 5-link cascade in Block Drop | 200 | Chain Reactor |
+| Score 100,000 points in one Block Drop Endless run | 300 | Big Drop |
+| Win 10 Block Drop versus games online | 200 | Junk Mailer |
 
 ### Title looks
 
@@ -580,7 +606,7 @@ zero_signal/
 │       ├── daily.rs            # WIB (UTC+7) day boundary for everything daily
 │       ├── daily_login.rs      # 7-day login streak reward
 │       ├── quests/             # daily quest pool, progress hooks, claim/reroll API
-│       ├── achievements.rs     # 78 achievements, live progress, claim + titles
+│       ├── achievements.rs     # 82 achievements, live progress, claim + titles
 │       ├── chess/              # rules (cozy-chess), Zero-Bot AI, games API, items
 │       ├── sonar/              # rules + Tactics, Zero-Bot (probability map, pings, powers), games API, Workshop, Campaign, items
 │       ├── character/          # item catalog, outfits, presets, shop, profiles
@@ -593,6 +619,7 @@ zero_signal/
 │       ├── signal_flap/        # fixed-tick engine (= frontend engine.ts), seeded tower course, runs API, items
 │       ├── echo_rally/         # fixed-tick engine + Zero-Bot (= frontend engine.ts, bot.ts), match replay API, items
 │       ├── pixel_picross/      # line solver, no-guess generator, 40 pictures, games API (fill-log replay), Campaign stars, items
+│       ├── block_drop/         # fixed-tick engine (= frontend engine.ts), 12 pieces, cascades, junk, runs API (input replay), items
 │       ├── game_2048/          # board, seeded tile drops, undo, move replay scorer, runs API
 │       ├── connect_four/       # rules (bitboard), AI, skins/spins, match API
 │       └── physics/            # rapier2d authoritative simulation
@@ -627,7 +654,7 @@ zero_signal/
 | GET  | `/api/me/quests` | today's 3 quests, progress, reroll and bonus status (auth) |
 | POST | `/api/me/quests/:slot/claim` | claim a finished quest; the 3rd claim adds the bonus token (auth) |
 | POST | `/api/me/quests/:slot/reroll` | swap one unfinished quest, once per day (auth) |
-| GET  | `/api/me/achievements` | all 78 achievements with live progress (auth) |
+| GET  | `/api/me/achievements` | all 82 achievements with live progress (auth) |
 | POST | `/api/me/achievements/:id/claim` | claim an unlocked achievement: coins + XP + title (auth) |
 | GET  | `/api/me/character` | outfit, owned items, presets, wallet (auth) |
 | PUT  | `/api/me/character/loadout` | wear an outfit (server checks ownership) (auth) |
@@ -687,6 +714,10 @@ zero_signal/
 | GET  | `/api/games/pixel-picross/campaign` | packs, which are open, stars and best time per picture (auth) |
 | GET  | `/api/games/pixel-picross/collection` | race powers, boards, fills and X marks with prices and what you own (auth) |
 | POST | `/api/games/pixel-picross/buy` | `{kind, id}` buy a power or a cosmetic with coins (auth) |
+| POST | `/api/games/block-drop/runs` | `{block?, board?, effect?}` start an Endless run (your unfinished one is closed); returns `run_id` and `seed` (auth) |
+| POST | `/api/games/block-drop/runs/:id/finish` | `{inputs: [[tick, code], ...], quit_at?}` the server replays the run and pays out (auth) |
+| GET  | `/api/games/block-drop/collection` | blocks, boards and clear effects with prices and what you own (auth) |
+| POST | `/api/games/block-drop/buy` | `{kind, id}` buy a block style, board or clear effect with coins (auth) |
 | POST | `/api/games/2048/runs` | `{mode}` start a game; returns `run_id`, `seed`, `size`, `undos` (auth) |
 | GET  | `/api/games/2048/runs/active` | your unfinished game with its saved moves, or null (auth) |
 | POST | `/api/games/2048/runs/:id/save` | `{moves}` save progress; must extend the saved moves (auth) |

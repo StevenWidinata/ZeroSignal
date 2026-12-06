@@ -18,7 +18,7 @@ describe("play styles", () => {
 
   it("filters the live games", () => {
     expect(ids("all")).toHaveLength(LIVE_GAMES.length);
-    expect(ids("online")).toEqual(expect.arrayContaining(["chess", "checkers", "sonar", "connect-four", "tic-tac-toe", "echo-rally", "pixel-picross"]));
+    expect(ids("online")).toEqual(expect.arrayContaining(["chess", "checkers", "sonar", "connect-four", "tic-tac-toe", "echo-rally", "pixel-picross", "block-drop"]));
     expect(ids("offline")).toEqual(expect.arrayContaining(["snake-signal", "brick-breaker", "signal-flap", "2048", "sling-squad", "minefield", "whack-a-mole"]));
     // Two groups that split every game.
     expect(countBy(LIVE_GAMES, "online") + countBy(LIVE_GAMES, "offline")).toBe(LIVE_GAMES.length);
@@ -26,9 +26,9 @@ describe("play styles", () => {
   });
 
   it("every online game can also be played on one device, unless it's online only", () => {
-    // Echo Rally is real-time and Pixel Picross races online: the owner chose
-    // no shared keyboard for either.
-    const noLocal = ["echo-rally", "pixel-picross"];
+    // Echo Rally and Block Drop are real-time and Pixel Picross races online:
+    // the owner chose no shared keyboard for any of them.
+    const noLocal = ["echo-rally", "pixel-picross", "block-drop"];
     for (const g of filterGames(GAMES, "online")) {
       if (!isOnlineOnly(g) && !noLocal.includes(g.meta.id)) expect(g.meta.play, g.meta.id).toContain("local");
     }

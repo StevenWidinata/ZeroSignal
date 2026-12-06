@@ -296,9 +296,9 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
 - **F. Game Kit** (`feat/game-kit`, done): `docs/GAME_KIT.md` rules so every game
   feels the same; shared ModeSelect / ResultsPanel / GameHeader used by all
   games; "Coming soon" cards and a /roadmap page.
-- **Planned games:** Block Drop, Reversi, Dots & Boxes (Sonar, Snake
-  Signal, Checkers, Sudoku, Memory Match, Brick Breaker, Signal Flap, Echo
-  Rally and Pixel Picross are live). All follow the Game Kit.
+- **Planned games:** Reversi, Dots & Boxes (Sonar, Snake Signal, Checkers,
+  Sudoku, Memory Match, Brick Breaker, Signal Flap, Echo Rally, Pixel
+  Picross and Block Drop are live). All follow the Game Kit.
 - **Ideas (build when the owner picks):** Live Arcade Lobby, Community Boss
   Raid, Ghost races, Pet that grows, Glitch Hour, Free seasons, Crews, Share
   cards, Chiptune Jukebox, Weekend tournaments.
@@ -590,6 +590,29 @@ Commits go to `main` step by step (each step live once tested); owner is the onl
 - **Extras:** 3 quests (48 -> 51: Pixel Painter, Clean Canvas, Race Day), 4
   achievements (74 -> 78: Gallery Complete, Perfect Palette, Speed Painter,
   Chaos Artist), Stats card, rebindable keys.
+
+### Block Drop (`feat/block-drop`; agreed 2026-12-05, done 2026-12-06)
+- **Pieces:** our own 12 shapes of 3, 4 and 5 cells (Bit, Elbow; Bar, Hook,
+  Step, Tee, Block; Plus, Cup, Long Hook, Stairs, Pole), some mirrored, from
+  shuffled bags; five-cell pieces from level 4, more as the level rises.
+- **Twist:** gravity cascade: each piece keeps its cells together, and after
+  a clear loose pieces fall as one and can clear more rows (chain x2, x3...).
+- **Modes:** Endless (level every 10 lines, faster up to 15) and online
+  versus (same pieces; junk 2 lines = 1, 3 = 2, 4+ = 4, +1 per chain link,
+  one gap; top-out loses; best of 1/3/5; 30 s away forfeits). No Campaign,
+  Sprint, Zero-Bot or Daily.
+- **Board:** 12 x 22 with shadow, hold, next 3 and lock delay; phone swipes
+  and taps.
+- **Fair play:** 60-tick integer engine, the same in Rust and TypeScript
+  (shared rules + vectors); Endless runs replayed from their input log;
+  versus boards stepped on the server from input batches, which also sends
+  the junk.
+- **Rewards and looks:** 1 coin per 1,000 points (cap 150 a run), XP every
+  run, 20% lucky drop at 20,000+; one Endless board with weekly prizes.
+  24 cosmetics (8 block styles, boards, clear effects; half free).
+- **Extras:** 3 quests (51 -> 54: Stacker, Chain Gang, Line Crew), 4
+  achievements (78 -> 82: Tower Keeper, Chain Reactor, Big Drop, Junk
+  Mailer), Stats card, rebindable keys.
 
 ### Sonar powers everywhere (`feat/sonar-powers-everywhere`, `feat/sonar-daily-powers`; agreed and done 2026-11-22)
 - Owner found Sonar boring with only pings (the menu opened on Classic and the
