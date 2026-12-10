@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { playTrack, setMusicVolume, trackForPath } from "../platform/music";
+import { mayStartAudio } from "../platform/sound";
 import { useSettings } from "../store/settings";
 
 /**
@@ -17,12 +18,14 @@ export default function MusicPlayer() {
 
   useEffect(() => {
     if (unlocked) return;
-    const unlock = () => setUnlocked(true);
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
+    // A touch only counts once the finger lifts, so wait until the browser agrees.
+    const unlock = () => {
+      if (mayStartAudio()) setUnlocked(true);
+    };
+    const events = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+    for (const e of events) window.addEventListener(e, unlock);
     return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
+      for (const e of events) window.removeEventListener(e, unlock);
     };
   }, [unlocked]);
 

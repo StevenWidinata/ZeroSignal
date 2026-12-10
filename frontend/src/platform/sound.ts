@@ -149,9 +149,20 @@ export const RECIPES: Record<Sfx, Note[]> = {
 
 let ctx: AudioContext | null = null;
 
-/** The shared audio context (music uses it too). Null when unsupported. */
+/**
+ * Browsers refuse to start audio until the visitor has clicked, tapped or typed,
+ * and log a warning every time a page tries. Older browsers without the
+ * userActivation API keep the old behaviour.
+ */
+export function mayStartAudio(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return ua ? ua.hasBeenActive : true;
+}
+
+/** The shared audio context (music uses it too). Null when unsupported or before the first interaction. */
 export function audio(): AudioContext | null {
   if (typeof window === "undefined") return null;
+  if (!mayStartAudio()) return null;
   const Ctor =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
