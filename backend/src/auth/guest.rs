@@ -6,9 +6,7 @@
 //!   account (`merge_into`) and deletes the guest.
 //! - Guests not seen for `KEEP_DAYS` days are deleted (`cleanup`).
 
-use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, SocketAddr};
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use axum::extract::{ConnectInfo, State};
@@ -35,33 +33,17 @@ pub const GUESTS_PER_HOUR: usize = 20;
 // Rate limit
 // ---------------------------------------------------------------------------
 
-/// Sliding-window counter of guest creations per IP address.
-#[derive(Default)]
-pub struct GuestLimiter {
-    hits: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
-}
-
-impl GuestLimiter {
-    /// Count one creation; false if this IP already made `limit` in `window`.
-    pub fn allow(&self, ip: IpAddr, now: Instant, limit: usize, window: Duration) -> bool {
-        let mut hits = self.hits.lock().unwrap_or_else(|e| e.into_inner());
-        // Forget IPs that have been quiet for a whole window.
-        hits.retain(|_, q| q.back().is_some_and(|t| now.duration_since(*t) < window));
-        let q = hits.entry(ip).or_default();
-        while q.front().is_some_and(|t| now.duration_since(*t) >= window) {
-            q.pop_front();
-        }
-        if q.len() >= limit {
-            return false;
-        }
-        q.push_back(now);
-        true
-    }
-}
+// The counter itself lives in `limits.rs` (`AuthLimits::guests`).
 
 // ---------------------------------------------------------------------------
 // Create
 // ---------------------------------------------------------------------------
+
+/// The visitor's IP from a request (see `client_ip`).
+pub fn request_ip(state: &AppState, addr: SocketAddr, headers: &axum::http::HeaderMap) -> IpAddr {
+    let forwarded = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok());
+    client_ip(addr.ip(), forwarded, state.config.trust_proxy)
+}
 
 /// The visitor's IP. Behind a trusted proxy it's the first address in
 /// `X-Forwarded-For` (the proxy adds the real client there); otherwise the
@@ -89,9 +71,8 @@ pub async fn create(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     headers: axum::http::HeaderMap,
 ) -> AppResult<Json<AuthResponse>> {
-    let forwarded = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok());
-    let ip = client_ip(addr.ip(), forwarded, state.config.trust_proxy);
-    if !state.guests.allow(ip, Instant::now(), GUESTS_PER_HOUR, Duration::from_secs(3600)) {
+    let ip = request_ip(&state, addr, &headers);
+    if !state.limits.guests.allow(ip, Instant::now(), GUESTS_PER_HOUR, Duration::from_secs(3600)) {
         return Err(AppError::Validation("too many guest sessions from your network. Try again later or register.".into()));
     }
     let id = Uuid::new_v4();
@@ -344,21 +325,6 @@ pub async fn cron_cleanup(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn limiter_allows_up_to_the_limit_per_ip_and_window() {
-        let l = GuestLimiter::default();
-        let a: IpAddr = "10.0.0.1".parse().unwrap();
-        let b: IpAddr = "10.0.0.2".parse().unwrap();
-        let t0 = Instant::now();
-        let hour = Duration::from_secs(3600);
-        for _ in 0..3 {
-            assert!(l.allow(a, t0, 3, hour));
-        }
-        assert!(!l.allow(a, t0, 3, hour));
-        assert!(l.allow(b, t0, 3, hour), "other IPs are not affected");
-        assert!(l.allow(a, t0 + hour, 3, hour), "the window slides");
-    }
 
     #[test]
     fn client_ip_trusts_the_proxy_header_only_when_told() {

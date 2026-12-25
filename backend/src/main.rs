@@ -74,7 +74,7 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         pool,
         config: Arc::new(config.clone()),
-        guests: Arc::new(auth::guest::GuestLimiter::default()),
+        limits: Arc::new(auth::limits::AuthLimits::default()),
     };
 
     let app = Router::new()
@@ -253,6 +253,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/scores/me", get(scores::legacy_my_scores))
         .route("/api/birds", get(birds_api::list))
         .layer(cors)
+        .layer(axum::middleware::map_response(security_headers))
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
@@ -265,4 +266,17 @@ async fn main() -> anyhow::Result<()> {
 
 async fn health() -> &'static str {
     "ok"
+}
+
+/// API answers are data, never pages: browsers mustn't sniff them into
+/// HTML, frame them or run anything in them.
+async fn security_headers(mut res: axum::response::Response) -> axum::response::Response {
+    use axum::http::header::{self, HeaderValue};
+    let h = res.headers_mut();
+    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    h.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    h.entry(header::CONTENT_SECURITY_POLICY)
+        .or_insert(HeaderValue::from_static("default-src 'none'; frame-ancestors 'none'"));
+    res
 }

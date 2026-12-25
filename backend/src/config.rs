@@ -45,7 +45,17 @@ impl Config {
                 .unwrap_or(10),
             cron_secret: std::env::var("CRON_SECRET").ok().filter(|s| !s.is_empty()),
         })
+        .inspect(|c: &Self| {
+            if weak_secret(&c.jwt_secret) {
+                tracing::warn!("JWT_SECRET is short or the example value: set a long random secret");
+            }
+        })
     }
+}
+
+/// A JWT secret anyone could guess: the example value, or under 32 bytes.
+pub fn weak_secret(secret: &str) -> bool {
+    secret.len() < 32 || secret == "dev-secret-change-me-in-production"
 }
 
 /// The websites allowed to call the API: "*" = any, else a comma-separated
@@ -78,5 +88,12 @@ mod tests {
             vec!["https://zerosignal.vercel.app", "http://localhost:5173"]
         );
         assert!(parse_origins("").is_empty());
+    }
+
+    #[test]
+    fn weak_jwt_secrets_are_spotted() {
+        assert!(weak_secret("dev-secret-change-me-in-production"));
+        assert!(weak_secret("short"));
+        assert!(!weak_secret("k3J9x0QmZr7vLw2Tn5Yb8Hc1Fd6Gs4Pa"));
     }
 }

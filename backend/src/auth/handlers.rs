@@ -1,11 +1,16 @@
-use axum::extract::State;
+use std::net::SocketAddr;
+use std::time::Instant;
+
+use axum::extract::{ConnectInfo, State};
+use axum::http::HeaderMap;
 use axum::Json;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::guest::{self, MergeSummary};
 use super::jwt::{issue_token, AuthUser};
-use super::password::{hash_password, verify_password};
+use super::limits::{self, TOO_MANY};
+use super::password::{burn_time, hash_password, verify_password, MAX_PASSWORD_CHARS};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
@@ -61,10 +66,25 @@ pub fn validate_username(name: &str) -> AppResult<()> {
     if n > 32 {
         return Err(AppError::Validation("username can be at most 32 characters".into()));
     }
+    if name.chars().any(is_hidden_char) {
+        return Err(AppError::Validation("usernames can't contain hidden or control characters".into()));
+    }
     if guest::is_reserved_name(name) {
         return Err(AppError::Validation("usernames can't start with \"guest\"".into()));
     }
     Ok(())
+}
+
+/// Control characters and invisible formatting marks (zero-width spaces,
+/// right-to-left overrides), which let a name look like someone else's.
+fn is_hidden_char(c: char) -> bool {
+    c.is_control()
+        || matches!(c, '\u{00AD}' | '\u{034F}' | '\u{061C}' | '\u{115F}' | '\u{1160}' | '\u{17B4}' | '\u{17B5}' | '\u{180E}' | '\u{3164}' | '\u{FEFF}' | '\u{FFA0}')
+        || ('\u{200B}'..='\u{200F}').contains(&c)
+        || ('\u{202A}'..='\u{202E}').contains(&c)
+        || ('\u{2060}'..='\u{206F}').contains(&c)
+        || ('\u{FE00}'..='\u{FE0F}').contains(&c)
+        || ('\u{FFF0}'..='\u{FFFF}').contains(&c)
 }
 
 pub fn validate_email(email: &str) -> AppResult<()> {
@@ -78,6 +98,9 @@ pub fn validate_email(email: &str) -> AppResult<()> {
 pub fn validate_password(password: &str) -> AppResult<()> {
     if password.len() < 8 {
         return Err(AppError::Validation("password must be at least 8 characters".into()));
+    }
+    if password.chars().count() > MAX_PASSWORD_CHARS {
+        return Err(AppError::Validation(format!("password can be at most {MAX_PASSWORD_CHARS} characters")));
     }
     Ok(())
 }
@@ -112,10 +135,16 @@ fn taken(e: sqlx::Error) -> AppError {
 /// the new account, so everything played as a guest is kept.
 pub async fn register(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     current: Option<AuthUser>,
     Json(req): Json<RegisterRequest>,
 ) -> AppResult<Json<AuthResponse>> {
     validate_register(&req)?;
+    let ip = guest::request_ip(&state, addr, &headers);
+    if !state.limits.register_ip.allow(ip, Instant::now(), limits::REGISTERS_PER_IP, limits::WINDOW) {
+        return Err(AppError::TooManyRequests(TOO_MANY.into()));
+    }
 
     let password_hash = hash_password(&req.password)?;
 
@@ -160,21 +189,40 @@ pub async fn register(
 /// into the account and the guest is deleted.
 pub async fn login(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     current: Option<AuthUser>,
     Json(req): Json<LoginRequest>,
 ) -> AppResult<Json<AuthResponse>> {
-    let row: UserAuthRow = sqlx::query_as(
+    // Slow down password guessing: per IP, and per account name from anywhere.
+    let ip = guest::request_ip(&state, addr, &headers);
+    let name = req.username.trim().to_lowercase();
+    let now = Instant::now();
+    if !state.limits.login_ip.allow(ip, now, limits::LOGINS_PER_IP, limits::WINDOW)
+        || state.limits.login_name.blocked(&name, now, limits::FAILED_LOGINS_PER_NAME, limits::WINDOW)
+    {
+        return Err(AppError::TooManyRequests(TOO_MANY.into()));
+    }
+
+    let row: Option<UserAuthRow> = sqlx::query_as(
         r#"SELECT id, username, email, password_hash, delete_requested_at
            FROM users WHERE lower(username) = lower($1) AND NOT is_guest"#,
     )
     .bind(req.username.trim())
     .fetch_optional(&state.pool)
-    .await?
-    .ok_or(AppError::Unauthorized)?;
+    .await?;
 
-    if !verify_password(&req.password, &row.password_hash)? {
+    let ok = match &row {
+        Some(r) => verify_password(&req.password, &r.password_hash)?,
+        None => {
+            burn_time(&req.password);
+            false
+        }
+    };
+    let Some(row) = row.filter(|_| ok) else {
+        state.limits.login_name.record(name, now, limits::WINDOW);
         return Err(AppError::Unauthorized);
-    }
+    };
 
     // Logging in during the grace period cancels a deletion.
     let deletion_cancelled = row.delete_requested_at.is_some();

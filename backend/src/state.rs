@@ -1,4 +1,4 @@
-use crate::auth::guest::GuestLimiter;
+use crate::auth::limits::AuthLimits;
 use crate::config::Config;
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -7,6 +7,6 @@ use std::sync::Arc;
 pub struct AppState {
     pub pool: PgPool,
     pub config: Arc<Config>,
-    /// New guest accounts per IP (in memory).
-    pub guests: Arc<GuestLimiter>,
+    /// Rate limits for guests, logins, sign-ups and password checks (in memory).
+    pub limits: Arc<AuthLimits>,
 }

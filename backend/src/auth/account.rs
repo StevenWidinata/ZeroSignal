@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use super::handlers::{validate_email, validate_password, validate_username, UserDto};
 use super::jwt::{issue_token, Member};
+use super::limits;
 use super::password::{hash_password, verify_password};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -51,11 +52,19 @@ async fn load(state: &AppState, user_id: Uuid) -> AppResult<AccountRow> {
     .ok_or(AppError::NotFound)
 }
 
-/// Check the current password (for sensitive changes).
-fn check_password(row: &AccountRow, password: &str) -> AppResult<()> {
+/// Check the current password (for sensitive changes). Too many wrong
+/// answers lock these changes for a while, so a stolen session can't be
+/// used to guess the password.
+fn check_password(state: &AppState, user_id: Uuid, row: &AccountRow, password: &str) -> AppResult<()> {
+    let now = std::time::Instant::now();
+    let checks = &state.limits.password_checks;
+    if checks.blocked(&user_id, now, limits::PASSWORD_CHECKS_PER_USER, limits::WINDOW) {
+        return Err(AppError::TooManyRequests(limits::TOO_MANY.into()));
+    }
     if verify_password(password, &row.password_hash)? {
         Ok(())
     } else {
+        checks.record(user_id, now, limits::WINDOW);
         Err(AppError::Validation("your current password is wrong".into()))
     }
 }
@@ -88,7 +97,7 @@ pub async fn change_password(
     Json(req): Json<PasswordRequest>,
 ) -> AppResult<Json<AccountView>> {
     let row = load(&state, user.user_id).await?;
-    check_password(&row, &req.current_password)?;
+    check_password(&state, user.user_id, &row, &req.current_password)?;
     validate_password(&req.new_password)?;
     sqlx::query("UPDATE users SET password_hash = $2 WHERE id = $1")
         .bind(user.user_id)
@@ -112,7 +121,7 @@ pub async fn change_email(
     Json(req): Json<EmailRequest>,
 ) -> AppResult<Json<AccountView>> {
     let row = load(&state, user.user_id).await?;
-    check_password(&row, &req.current_password)?;
+    check_password(&state, user.user_id, &row, &req.current_password)?;
     validate_email(&req.email)?;
     sqlx::query("UPDATE users SET email = $2 WHERE id = $1")
         .bind(user.user_id)
@@ -200,7 +209,7 @@ pub async fn request_delete(
     if req.confirm_username.trim() != row.username {
         return Err(AppError::Validation("type your username exactly to confirm".into()));
     }
-    check_password(&row, &req.current_password)?;
+    check_password(&state, user.user_id, &row, &req.current_password)?;
     let at: DateTime<Utc> = sqlx::query_scalar(
         "UPDATE users SET delete_requested_at = now() WHERE id = $1 RETURNING delete_requested_at",
     )
