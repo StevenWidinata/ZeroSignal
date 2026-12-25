@@ -21,18 +21,7 @@
     <meta property="og:image:alt" content="Ping the pixel bat hanging beside the ZERO SIGNAL wordmark" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://zerosignal-three.vercel.app/og-image.png" />
-    <script>
-      // Apply saved/system theme before paint (no flash). Mirrors store/theme.ts.
-      (function () {
-        var t;
-        try { t = localStorage.getItem("arcade_theme"); } catch (e) {}
-        if (t !== "light" && t !== "dark") {
-          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-        }
-        document.documentElement.dataset.theme = t;
-        document.documentElement.style.colorScheme = t;
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
