@@ -15,7 +15,7 @@ export default function Login() {
   // Only allow redirecting to in-app paths (no open redirects).
   const from = (location.state as { from?: { pathname?: string } } | null)?.from
     ?.pathname;
-  const target = from && from.startsWith("/") && !from.startsWith("//") ? from : "/";
+  const target = from && from.startsWith("/") && !from.startsWith("//") && !from.includes("\\") ? from : "/";
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
