@@ -3,7 +3,7 @@
 #   docker build -t zerosignal-api .
 
 # ---- build ----
-# Pinned: newer Rust versions cannot build sqlx 0.7 (never-type change).
+# Pinned for reproducible builds (sqlx 0.8 also builds on newer Rust).
 FROM rust:1.97-slim-bookworm AS build
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends pkg-config && rm -rf /var/lib/apt/lists/*
