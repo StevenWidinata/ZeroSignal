@@ -403,7 +403,7 @@ export const photo = {
   /** Resolves to null when you haven't added a photo. */
   async get(): Promise<Blob | null> {
     const res = await authFetch("/api/me/photo");
-    return res.status === 404 ? null : res.blob();
+    return res.status === 204 || res.status === 404 ? null : res.blob();
   },
   async put(image: Blob): Promise<void> {
     await authFetch("/api/me/photo", { method: "PUT", headers: { "Content-Type": image.type }, body: image });

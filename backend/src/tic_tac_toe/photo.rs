@@ -56,12 +56,14 @@ pub async fn put_photo(State(state): State<AppState>, user: Member, body: Bytes)
 
 /// `GET /api/me/photo` — your own photo only.
 pub async fn get_photo(State(state): State<AppState>, user: AuthUser) -> AppResult<Response> {
-    let (mime, data): (String, Vec<u8>) =
-        sqlx::query_as("SELECT mime, data FROM user_photos WHERE user_id = $1")
-            .bind(user.user_id)
-            .fetch_optional(&state.pool)
-            .await?
-            .ok_or(AppError::NotFound)?;
+    let row: Option<(String, Vec<u8>)> = sqlx::query_as("SELECT mime, data FROM user_photos WHERE user_id = $1")
+        .bind(user.user_id)
+        .fetch_optional(&state.pool)
+        .await?;
+    // No photo is a normal answer (204), not an error the browser logs.
+    let Some((mime, data)) = row else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
     let mut res = data.into_response();
     let h = res.headers_mut();
     h.insert(header::CONTENT_TYPE, HeaderValue::from_str(&mime).unwrap_or(HeaderValue::from_static("image/jpeg")));
