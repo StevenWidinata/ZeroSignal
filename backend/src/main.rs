@@ -254,6 +254,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/birds", get(birds_api::list))
         .layer(cors)
         .layer(axum::middleware::map_response(security_headers))
+        // A bug that panics answers 500 (and is logged) instead of
+        // dropping the connection.
+        .layer(tower_http::catch_panic::CatchPanicLayer::custom(panic_response))
         .layer(TraceLayer::new_for_http())
         .with_state(state);
 
@@ -266,6 +269,21 @@ async fn main() -> anyhow::Result<()> {
 
 async fn health() -> &'static str {
     "ok"
+}
+
+fn panic_response(err: Box<dyn std::any::Any + Send + 'static>) -> axum::response::Response {
+    let msg = err
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| err.downcast_ref::<&str>().copied())
+        .unwrap_or("unknown");
+    tracing::error!("handler panicked: {msg}");
+    use axum::response::IntoResponse;
+    (
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+        axum::Json(serde_json::json!({ "error": "internal error" })),
+    )
+        .into_response()
 }
 
 /// API answers are data, never pages: browsers mustn't sniff them into
