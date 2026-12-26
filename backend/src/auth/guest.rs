@@ -113,20 +113,75 @@ pub struct MergeSummary {
     pub xp: i64,
 }
 
-/// Unfinished-game condition per table (the account keeps its own).
-const ACTIVE: [(&str, &str); 4] = [
+/// Unfinished-game condition per table that allows one at a time (the
+/// account keeps its own).
+const ACTIVE: [(&str, &str); 10] = [
     ("cf_matches", "status = 'active'"),
     ("ttt_matches", "status = 'active'"),
     ("mf_games", "status IN ('new', 'playing')"),
     ("g2048_runs", "finished_at IS NULL"),
+    ("chess_games", "status = 'active'"),
+    ("checkers_games", "status = 'active'"),
+    ("sonar_games", "status = 'active'"),
+    ("sudoku_games", "status = 'playing'"),
+    ("picross_games", "status = 'playing'"),
+    ("block_drop_runs", "finished_at IS NULL"),
 ];
-/// Game history tables moved as a whole.
-const GAME_TABLES: [&str; 5] = ["cf_matches", "ttt_matches", "wam_runs", "mf_games", "g2048_runs"];
+/// Game history tables moved as a whole (every table with one row per
+/// game, run or online match).
+const GAME_TABLES: [&str; 18] = [
+    "cf_matches",
+    "ttt_matches",
+    "wam_runs",
+    "mf_games",
+    "g2048_runs",
+    "chess_games",
+    "checkers_games",
+    "sonar_games",
+    "sudoku_games",
+    "picross_games",
+    "snake_runs",
+    "brick_runs",
+    "flap_runs",
+    "rally_matches",
+    "block_drop_runs",
+    "memory_games",
+    "picross_races",
+    "block_drop_matches",
+];
 /// Owned items: (table, item key). The account keeps its own copy.
-const ITEM_TABLES: [(&str, &str); 4] =
-    [("user_skins", "skin_id"), ("ttt_items", "item_key"), ("wam_items", "item_key"), ("user_items", "item_id")];
+const ITEM_TABLES: [(&str, &str); 15] = [
+    ("user_skins", "skin_id"),
+    ("user_items", "item_id"),
+    ("ttt_items", "item_key"),
+    ("wam_items", "item_key"),
+    ("chess_items", "item_key"),
+    ("checkers_items", "item_key"),
+    ("sonar_items", "item_key"),
+    ("sudoku_items", "item_key"),
+    ("picross_items", "item_key"),
+    ("snake_items", "item_key"),
+    ("brick_items", "item_key"),
+    ("flap_items", "item_key"),
+    ("rally_items", "item_key"),
+    ("block_drop_items", "item_key"),
+    ("memory_items", "item_key"),
+];
+/// Campaign progress: (table, key, merge rules). One row per cleared level;
+/// when both have it, the better result of each column wins.
+const PROGRESS_TABLES: [(&str, &str, &str, &str); 3] = [
+    ("brick_levels", "level", "stars, best_score", "stars = GREATEST(t.stars, EXCLUDED.stars), best_score = GREATEST(t.best_score, EXCLUDED.best_score)"),
+    ("picross_pictures", "picture", "stars, best_ms", "stars = GREATEST(t.stars, EXCLUDED.stars), best_ms = LEAST(t.best_ms, EXCLUDED.best_ms)"),
+    ("sonar_campaign", "op", "stars, best_moves", "stars = GREATEST(t.stars, EXCLUDED.stars), best_moves = LEAST(t.best_moves, EXCLUDED.best_moves)"),
+];
+/// Running-total games whose total is kept per board level (the others
+/// keep one total across levels).
+const TOTAL_PER_LEVEL: [&str; 1] = ["echo-rally"];
+
 /// Games whose score rows hold a running total.
-const TOTAL_GAMES: [&str; 2] = ["connect-four", "tic-tac-toe"];
+fn total_games() -> Vec<&'static str> {
+    crate::games::GAMES.iter().filter(|g| g.ranking == crate::games::Ranking::Total).map(|g| g.id).collect()
+}
 
 /// Move a guest's results into `account` and delete the guest. Returns None
 /// when `guest` isn't (or is no longer) a guest. Call inside a transaction.
@@ -180,6 +235,20 @@ pub async fn merge_into(
         .rows_affected() as i64;
     }
 
+    // Campaign progress: levels only the guest cleared move over; for levels
+    // both cleared, the better stars and best result win.
+    for (table, key, cols, merge) in PROGRESS_TABLES {
+        sqlx::query(&format!(
+            r#"INSERT INTO {table} AS t (user_id, {key}, {cols})
+               SELECT $2, {key}, {cols} FROM {table} WHERE user_id = $1
+               ON CONFLICT (user_id, {key}) DO UPDATE SET {merge}, updated_at = now()"#
+        ))
+        .bind(guest)
+        .bind(account)
+        .execute(&mut **tx)
+        .await?;
+    }
+
     // Sonar Workshop upgrades: the higher Mk of each power wins.
     sqlx::query(
         r#"INSERT INTO sonar_upgrades (user_id, power, level)
@@ -217,12 +286,15 @@ pub async fn merge_into(
     // 5. Running totals: rebuild them from each row's `gained`, in order.
     sqlx::query(
         r#"UPDATE scores s SET score = t.total
-           FROM (SELECT id, SUM(COALESCE(gained, 0)) OVER (PARTITION BY game_id ORDER BY created_at, id)::INT AS total
+           FROM (SELECT id, SUM(COALESCE(gained, 0)) OVER (
+                     PARTITION BY game_id, CASE WHEN game_id = ANY($3) THEN level END
+                     ORDER BY created_at, id)::INT AS total
                  FROM scores WHERE user_id = $1 AND game_id = ANY($2)) t
            WHERE s.id = t.id"#,
     )
     .bind(account)
-    .bind(&TOTAL_GAMES[..])
+    .bind(total_games())
+    .bind(&TOTAL_PER_LEVEL[..])
     .execute(&mut **tx)
     .await?;
 
@@ -325,6 +397,67 @@ pub async fn cron_cleanup(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Tables with per-player rows the merge leaves with the guest on
+    /// purpose (the account keeps its own, or guests can't have them).
+    const STAYS_WITH_GUEST: [&str; 8] = [
+        "avatars",
+        "outfit_presets",
+        "user_photos",
+        "login_claims",
+        "user_achievements",
+        "weekly_prize_claims",
+        "wallets",
+        "wallet_ledger",
+    ];
+    /// Tables merge_into handles with their own query.
+    const MERGED_BY_HAND: [&str; 6] = ["scores", "cf_spins", "ttt_spins", "sonar_upgrades", "daily_quest_days", "daily_quests"];
+
+    #[test]
+    fn every_table_with_player_rows_is_merged_or_left_on_purpose() {
+        // A new game's tables must be added to the merge (or to the lists
+        // above), or a guest who logs in loses that game's history.
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let mut tables = Vec::new();
+        let mut dropped = Vec::new();
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let sql = std::fs::read_to_string(entry.unwrap().path()).unwrap().to_lowercase();
+            for d in sql.split("drop table if exists ").skip(1) {
+                dropped.push(d.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect::<String>());
+            }
+            for block in sql.split("create table if not exists ").skip(1) {
+                let name: String = block.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                let body = block.split(");").next().unwrap_or("");
+                if body.contains("user_id") && body.contains("references users") {
+                    tables.push(name);
+                }
+            }
+        }
+        tables.retain(|t| !dropped.contains(t));
+        assert!(tables.len() > 40, "found only {} tables", tables.len());
+        let known: Vec<&str> = GAME_TABLES
+            .iter()
+            .copied()
+            .chain(ITEM_TABLES.iter().map(|(t, _)| *t))
+            .chain(PROGRESS_TABLES.iter().map(|(t, ..)| *t))
+            .chain(STAYS_WITH_GUEST)
+            .chain(MERGED_BY_HAND)
+            .collect();
+        let missing: Vec<&String> = tables.iter().filter(|t| !known.contains(&t.as_str())).collect();
+        assert!(missing.is_empty(), "not handled by merge_into: {missing:?}");
+        for (t, _) in ACTIVE {
+            assert!(GAME_TABLES.contains(&t), "{t} is in ACTIVE but not moved");
+        }
+    }
+
+    #[test]
+    fn total_games_include_every_running_total_board() {
+        let g = total_games();
+        for id in ["connect-four", "tic-tac-toe", "chess", "checkers", "sonar", "echo-rally"] {
+            assert!(g.contains(&id), "{id}");
+        }
+        assert!(!g.contains(&"2048"));
+    }
 
     #[test]
     fn client_ip_trusts_the_proxy_header_only_when_told() {
