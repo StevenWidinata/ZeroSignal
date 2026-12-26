@@ -212,6 +212,13 @@ pub async fn create(
     let s = d.spec();
     let mut tx = state.pool.begin().await?;
 
+    // Boards you never opened a cell on are dropped, or the menu would offer
+    // to resume an old empty board after you finish this one.
+    sqlx::query("DELETE FROM mf_games WHERE user_id = $1 AND status = 'new'")
+        .bind(user.user_id)
+        .execute(&mut *tx)
+        .await?;
+
     let row: Row = sqlx::query_as(&format!(
         "INSERT INTO mf_games (user_id, difficulty, opened) VALUES ($1, $2, $3) RETURNING {COLUMNS}"
     ))
