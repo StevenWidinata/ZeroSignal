@@ -334,7 +334,7 @@ export const connectFour = {
   /** Resolves to null when there is no unfinished series. */
   async activeMatch(): Promise<CfMatch | null> {
     try {
-      return await request<CfMatch>(`${CF}/matches/active`);
+      return await request<CfMatch | null>(`${CF}/matches/active`);
     } catch (e) {
       if (e instanceof Error && e.message === "not found") return null;
       throw e;
@@ -369,7 +369,7 @@ export const ticTacToe = {
   },
   async activeMatch(): Promise<TttMatch | null> {
     try {
-      return await request<TttMatch>(`${TTT}/matches/active`);
+      return await request<TttMatch | null>(`${TTT}/matches/active`);
     } catch (e) {
       if (e instanceof Error && e.message === "not found") return null;
       throw e;

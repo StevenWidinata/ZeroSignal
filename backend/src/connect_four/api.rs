@@ -316,15 +316,15 @@ pub async fn create_match(
 pub async fn active_match(
     State(state): State<AppState>,
     user: AuthUser,
-) -> AppResult<Json<MatchView>> {
-    let m: MatchRow = sqlx::query_as(&format!(
+) -> AppResult<Json<Option<MatchView>>> {
+    // No unfinished series answers null (not 404), like the other games.
+    let m: Option<MatchRow> = sqlx::query_as(&format!(
         "SELECT {MATCH_COLS} FROM cf_matches WHERE user_id = $1 AND status = 'active'"
     ))
     .bind(user.user_id)
     .fetch_optional(&state.pool)
-    .await?
-    .ok_or(AppError::NotFound)?;
-    Ok(Json(view(&m, None, false)?))
+    .await?;
+    Ok(Json(m.map(|m| view(&m, None, false)).transpose()?))
 }
 
 #[derive(Deserialize)]
