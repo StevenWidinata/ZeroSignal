@@ -46,7 +46,8 @@ impl Level {
     fn style(self) -> (u8, u32, i32) {
         match self {
             Level::Easy => (1, 35, 120),
-            Level::Medium => (2, 10, 40),
+            // Slips a quarter of the time: a careful novice can beat it.
+            Level::Medium => (2, 25, 80),
             Level::Hard => (3, 0, 0),
             Level::Master => (5, 0, 0),
         }
@@ -255,7 +256,11 @@ fn scored_moves(b: &Board, depth: u8, deadline: Instant, exact: bool) -> Option<
 /// Zero-Bot's move for the position, within `budget` (deeper levels use
 /// iterative deepening and keep the best fully searched depth).
 pub fn best_move(b: &Board, level: Level, budget: Duration, rng: &mut impl Rng) -> Option<Move> {
-    let (depth, blunder, noise) = level.style();
+    pick(b, level.style(), budget, rng)
+}
+
+/// `best_move` with a level's (depth, blunder %, noise) given directly.
+fn pick(b: &Board, (depth, blunder, noise): (u8, u32, i32), budget: Duration, rng: &mut impl Rng) -> Option<Move> {
     let deadline = Instant::now() + budget;
     let mut best: Option<Vec<(Move, i32)>> = None;
     let exact = blunder > 0 || noise > 0;
@@ -359,5 +364,137 @@ mod tests {
             }
         }
         assert!(hard_points >= 5, "Hard scored {hard_points}/8 against Easy");
+    }
+
+    /// Material only, from the side to move's view.
+    fn material(b: &Board) -> i32 {
+        let mut s = 0;
+        for (i, &p) in PIECES.iter().enumerate().take(5) {
+            s += VALUE[i] * (b.colored_pieces(Color::White, p).len() as i32 - b.colored_pieces(Color::Black, p).len() as i32);
+        }
+        if b.side_to_move() == Color::White { s } else { -s }
+    }
+
+    fn value_on(b: &Board, sq: cozy_chess::Square) -> i32 {
+        b.piece_on(sq).map_or(0, |p| VALUE[piece_index(p)])
+    }
+
+    /// Beginner models. 0 grabber: the biggest capture that isn't a losing
+    /// trade, else random. 1 novice: best material after the opponent's best
+    /// capture reply (never hangs a piece on purpose), ties random.
+    fn beginner(b: &Board, kind: u8, rng: &mut impl Rng) -> Move {
+        let moves = legal_moves(b);
+        for &m in &moves {
+            let mut t = b.clone();
+            t.play(m);
+            if t.status() == cozy_chess::GameStatus::Won {
+                return m;
+            }
+        }
+        if kind == 0 {
+            let caps: Vec<(Move, i32)> = moves
+                .iter()
+                .filter(|m| b.color_on(m.to) == Some(!b.side_to_move()))
+                .map(|&m| (m, value_on(b, m.to)))
+                .filter(|&(m, v)| v >= value_on(b, m.from))
+                .collect();
+            if let Some(&(m, _)) = caps.iter().max_by_key(|c| c.1) {
+                return m;
+            }
+            return moves[rng.gen_range(0..moves.len())];
+        }
+        let mut best = (i32::MIN, Vec::new());
+        for &m in &moves {
+            let mut t = b.clone();
+            t.play(m);
+            // Opponent's best immediate capture (material only).
+            let mut worst = -material(&t);
+            for r in legal_moves(&t) {
+                if t.color_on(r.to) == Some(!t.side_to_move()) {
+                    let mut u = t.clone();
+                    u.play(r);
+                    worst = worst.min(material(&u));
+                }
+            }
+            if worst > best.0 {
+                best = (worst, vec![m]);
+            } else if worst == best.0 {
+                best.1.push(m);
+            }
+        }
+        best.1[rng.gen_range(0..best.1.len())]
+    }
+
+    /// `cargo test --release chess_print_vs_beginners -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn chess_print_vs_beginners() {
+        let mut rng = ChaCha8Rng::seed_from_u64(3);
+        for level in Level::ALL {
+            for (name, kind) in [("grabber", 0u8), ("novice", 1u8)] {
+                let games = if level == Level::Master { 10 } else { 40 };
+                let (mut w, mut d, mut l, mut ahead) = (0, 0, 0, 0);
+                for g in 0..games {
+                    let mut b = Board::default();
+                    let human = if g % 2 == 0 { Color::White } else { Color::Black };
+                    let mut plies = 0;
+                    while b.status() == cozy_chess::GameStatus::Ongoing && plies < 160 {
+                        let m = if b.side_to_move() == human {
+                            beginner(&b, kind, &mut rng)
+                        } else {
+                            best_move(&b, level, Duration::from_millis(400), &mut rng).unwrap()
+                        };
+                        b.play(m);
+                        plies += 1;
+                    }
+                    match b.status() {
+                        cozy_chess::GameStatus::Won => {
+                            // The side to move is mated.
+                            if b.side_to_move() == human { l += 1 } else { w += 1 }
+                        }
+                        cozy_chess::GameStatus::Drawn => d += 1,
+                        cozy_chess::GameStatus::Ongoing => {
+                            let m = material(&b) * if b.side_to_move() == human { 1 } else { -1 };
+                            if m > 0 { ahead += 1 }
+                            d += 1;
+                        }
+                    }
+                }
+                eprintln!("CHESS {level:?} vs {name}: beginner mates {w}, draws/unfinished {d} (ahead on material in {ahead}), mated {l}");
+            }
+        }
+    }
+
+    #[test]
+    fn medium_beats_easy_most_of_the_time() {
+        let mut rng = ChaCha8Rng::seed_from_u64(8);
+        let (mut medium, mut easy) = (0, 0);
+        for g in 0..16 {
+            let mut b = Board::default();
+            let medium_side = if g % 2 == 0 { Color::White } else { Color::Black };
+            for _ in 0..160 {
+                if b.status() != cozy_chess::GameStatus::Ongoing {
+                    break;
+                }
+                let level = if b.side_to_move() == medium_side { Level::Medium } else { Level::Easy };
+                let m = best_move(&b, level, Duration::from_millis(200), &mut rng).unwrap();
+                b.play(m);
+            }
+            // Mated side loses; otherwise whoever is ahead on material.
+            let medium_ahead = match b.status() {
+                cozy_chess::GameStatus::Won => Some(b.side_to_move() != medium_side),
+                cozy_chess::GameStatus::Drawn => None,
+                cozy_chess::GameStatus::Ongoing => {
+                    let m = material(&b) * if b.side_to_move() == medium_side { 1 } else { -1 };
+                    (m != 0).then_some(m > 0)
+                }
+            };
+            match medium_ahead {
+                Some(true) => medium += 1,
+                Some(false) => easy += 1,
+                None => {}
+            }
+        }
+        assert!(medium >= easy * 2, "medium {medium} easy {easy}");
     }
 }
