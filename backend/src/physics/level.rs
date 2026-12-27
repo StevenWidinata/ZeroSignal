@@ -245,4 +245,26 @@ mod tests {
         assert_eq!(unlocked_up_to(&[1, 3]), 2, "must clear in order");
         assert_eq!(unlocked_up_to(&(1..=12).collect::<Vec<_>>()), 12);
     }
+
+    /// How forgiving each level is to a single shot (24 angles x 6 powers):
+    /// the most gobbos one shot can pop, and how many shots pop any.
+    /// `cargo test --release sling_print_difficulty -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn sling_print_difficulty() {
+        for m in all_meta() {
+            let level = by_id(m.id).unwrap();
+            let (mut best, mut any, mut total) = (0, 0, 0);
+            for a in 0..24 {
+                for pw in 5..=10 {
+                    let shot = ShotInput { bird: "pip".into(), angle: 0.05 + a as f32 * 0.05, power: pw as f32 / 10.0, ability_tap: None };
+                    let r = score_shots(level.clone(), &[shot]);
+                    best = best.max(r.pigs_destroyed);
+                    any += usize::from(r.pigs_destroyed > 0);
+                    total += 1;
+                }
+            }
+            println!("level {:>2} {:<14} gobbos {}  best single shot pops {}  shots popping any: {}/{}", m.id, m.name, m.pigs, best, any, total);
+        }
+    }
 }
