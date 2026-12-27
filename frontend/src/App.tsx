@@ -4,7 +4,7 @@ import { SettingsButton, ThemeToggle } from "./components/QuickControls";
 import AvatarChip from "./components/AvatarChip";
 import DailyLoginDialog from "./components/DailyLoginDialog";
 import DisplayOverlays from "./components/DisplayOverlays";
-import { AuthNotice, GuestBanner, GuestGate } from "./components/Guest";
+import { AuthNotice, GuestBanner, GuestGate, useGuestSoon } from "./components/Guest";
 import MusicPlayer from "./components/MusicPlayer";
 import RewardToast from "./components/RewardToast";
 import SettingsDialog from "./components/SettingsDialog";
@@ -74,6 +74,7 @@ export default function App() {
   const achievementsReady = useAchievements((s) => s.view?.ready ?? 0);
   const { pathname } = useLocation();
   const member = isMember(user);
+  const guestSoon = useGuestSoon();
   useLeaveGuardListeners();
   useSettingsSync(member);
 
@@ -137,7 +138,7 @@ export default function App() {
               Shop
             </NavLink>
           )}
-          {user && (
+          {(user || guestSoon) && (
             <NavLink to="/stats" className={navClass}>
               Stats
             </NavLink>
@@ -162,7 +163,7 @@ export default function App() {
               )}
             </NavLink>
           )}
-          {user?.is_guest ? (
+          {user?.is_guest || guestSoon ? (
             <>
               <WalletChip />
               <span className="user-chip guest-chip" title="Playing as a guest">

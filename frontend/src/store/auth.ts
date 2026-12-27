@@ -6,6 +6,8 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   initialized: boolean;
+  /** The last try at starting a guest session failed. */
+  guestFailed: boolean;
   /** One-time message after register/login (e.g. "your guest progress was kept"). */
   notice: string | null;
   init: () => Promise<void>;
@@ -78,6 +80,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   user: readHint(),
   loading: false,
   initialized: false,
+  guestFailed: false,
   notice: null,
 
   async init() {
@@ -100,12 +103,17 @@ export const useAuth = create<AuthState>((set, get) => ({
   ensureGuest() {
     const current = get().user;
     if (current) return Promise.resolve(current);
+    if (!guestPromise) set({ guestFailed: false });
     guestPromise ??= api
       .guest()
       .then((res) => {
         setToken(res.token);
         set({ user: res.user });
         return res.user;
+      })
+      .catch((e: unknown) => {
+        set({ guestFailed: true });
+        throw e;
       })
       .finally(() => {
         guestPromise = null;
