@@ -17,8 +17,10 @@ const directive = (name: string) =>
 
 describe("security headers", () => {
   it("only runs the site's own scripts", () => {
-    expect(directive("script-src")).toBe("script-src 'self'");
-    expect(csp).not.toContain("unsafe-eval");
+    // Only compiling WebAssembly is allowed on top (Sling Squad's physics),
+    // never eval of JavaScript.
+    expect(directive("script-src")).toBe("script-src 'self' 'wasm-unsafe-eval'");
+    expect(csp).not.toMatch(/'unsafe-eval'/);
     expect(directive("object-src")).toBe("object-src 'none'");
     expect(directive("frame-ancestors")).toBe("frame-ancestors 'none'");
   });
