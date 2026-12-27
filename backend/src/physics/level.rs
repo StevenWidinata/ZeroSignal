@@ -230,7 +230,7 @@ mod tests {
             report.push(format!("  shots (angle, power): [{}]", plan.join(",")));
         }
         println!("{}", report.join("\n"));
-        assert!(report.iter().all(|l| { let p: Vec<&str> = l.split("pigs ").nth(1).unwrap().split(' ').next().unwrap().split('/').collect(); p[0] == p[1] }), "not every level was cleared:\n{}", report.join("\n"));
+        assert!(report.iter().filter(|l| l.starts_with("level")).all(|l| { let p: Vec<&str> = l.split("pigs ").nth(1).unwrap().split(' ').next().unwrap().split('/').collect(); p[0] == p[1] }), "not every level was cleared:\n{}", report.join("\n"));
     }
 
     #[test]
