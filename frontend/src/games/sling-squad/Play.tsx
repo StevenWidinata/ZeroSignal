@@ -7,6 +7,7 @@ import { useTheme } from "../../store/theme";
 import { useWallet } from "../../store/wallet";
 import { ABILITY_LABEL, FALLBACK_BIRDS } from "./birds";
 import { GameEngine, MAX_SHOTS, type ShotRecord } from "./engine";
+import { loadRapier } from "./sim";
 import { LEVELS, findLevel, findWorld, type Level } from "./levels";
 import LevelSelect, { Stars } from "./LevelSelect";
 import { SaveScorePrompt } from "../../components/Guest";
@@ -35,6 +36,7 @@ function Game({ level, onLevels, onPlay }: { level: Level; onLevels: () => void;
   const themeRef = useRef(theme);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
+  const mounted = useRef(false);
   const [birds, setBirds] = useState<Bird[]>(FALLBACK_BIRDS);
   const [selected, setSelected] = useState<Bird>(FALLBACK_BIRDS[0]);
   const selectedRef = useRef(selected);
@@ -58,10 +60,20 @@ function Game({ level, onLevels, onPlay }: { level: Level; onLevels: () => void;
   }, []);
 
   function newEngine() {
-    if (!canvasRef.current) return;
     engineRef.current?.destroy();
+    engineRef.current = null;
+    // The physics (the same simulation the server scores) loads once.
+    void loadRapier().then((R) => {
+      if (!canvasRef.current || !mounted.current) return;
+      engineRef.current?.destroy();
+      startEngine(canvasRef.current, R);
+    });
+  }
+
+  function startEngine(canvas: HTMLCanvasElement, R: Awaited<ReturnType<typeof loadRapier>>) {
     const engine = new GameEngine(
-      canvasRef.current,
+      canvas,
+      R,
       level,
       selectedRef.current,
       {
@@ -78,8 +90,10 @@ function Game({ level, onLevels, onPlay }: { level: Level; onLevels: () => void;
   }
 
   useEffect(() => {
+    mounted.current = true;
     newEngine();
     return () => {
+      mounted.current = false;
       engineRef.current?.destroy();
       engineRef.current = null;
     };

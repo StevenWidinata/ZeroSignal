@@ -1,20 +1,12 @@
-import Matter from "matter-js";
 import type { Bird } from "../../api/types";
 import { hasActiveAbility } from "./birds";
-import { MATERIAL_COLOR, findWorld, type Level } from "./levels";
+import { MATERIAL_COLOR, findWorld, type Level, type Material } from "./levels";
 import { currentAction } from "../../platform/keymap";
-import {
-  PHYS,
-  type Vec,
-  abilityTapTime,
-  abilityVelocity,
-  birdMass,
-  impactDamage,
-  launchFromDrag,
-  launchVelocity,
-  predictPath,
-} from "./physics";
-import { PX_PER_STEP, SCALE, STEP_MS, createWorld, type WorldTarget } from "./world";
+import { PHYS, type Vec, launchFromDrag, launchVelocity, predictPath } from "./physics";
+import { SlingWorld, toServerShot, type Rapier, type SimShot } from "./sim";
+
+const SCALE = 8; // world units -> canvas px
+const STEP_MS = 1000 / 60; // one physics step (the server's DT)
 
 export const MAX_SHOTS = 5; // must match backend scores.rs MAX_SHOTS
 const MAX_DRAG_PX = 12 * SCALE; // pull distance for 100% power
@@ -36,7 +28,14 @@ interface EngineCallbacks {
   onStatus: (msg: string) => void;
 }
 
-type Target = WorldTarget;
+/** How a target looks (the simulation keeps where it is). */
+interface Look {
+  isPig: boolean;
+  w: number;
+  h: number;
+  r: number;
+  material: Material;
+}
 
 interface Particle {
   x: number;
@@ -117,9 +116,12 @@ function seeded(seed: number) {
 }
 
 export class GameEngine {
-  private engine: Matter.Engine;
+  private sim: SlingWorld;
   private ctx: CanvasRenderingContext2D;
-  private targets: Target[] = [];
+  private looks: Look[];
+  /** Where each target was last drawn (px), for its break-up burst. */
+  private lastPx: Vec[] = [];
+  private shown: boolean[] = [];
   private particles: Particle[] = [];
 
   private phase: Phase = "ready";
@@ -128,10 +130,8 @@ export class GameEngine {
   private pointer: Vec = { x: 0, y: 0 };
   private pointerId: number | null = null;
 
-  private birdBody: Matter.Body | null = null;
   private flightSteps = 0;
   private betweenSteps = 0;
-  private abilityUsed = false;
   private trail: Vec[] = [];
   private lastTrail: Vec[] = [];
 
@@ -145,6 +145,7 @@ export class GameEngine {
 
   constructor(
     private canvas: HTMLCanvasElement,
+    R: Rapier,
     private level: Level,
     private bird: Bird,
     private callbacks: EngineCallbacks,
@@ -157,9 +158,15 @@ export class GameEngine {
     if (!ctx) throw new Error("canvas 2d context unavailable");
     this.ctx = ctx;
 
-    const world = createWorld(level);
-    this.engine = world.engine;
-    this.targets = world.targets;
+    // The very simulation the server runs (see sim.ts); the bird in flight
+    // is always the one picked when it was launched.
+    this.sim = new SlingWorld(R, level, () => this.bird);
+    this.looks = [
+      ...level.blocks.map((b) => ({ isPig: false, w: b.w, h: b.h, r: 0, material: b.m })),
+      ...level.pigs.map((p) => ({ isPig: true, w: 0, h: 0, r: p.r, material: "wood" as Material })),
+    ];
+    this.shown = this.looks.map(() => true);
+    this.rememberPositions();
     this.attachInput();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -169,10 +176,6 @@ export class GameEngine {
   // World (origin bottom-left, +y up) -> canvas px (origin top-left, +y down).
   private toPx(x: number, y: number): Vec {
     return { x: x * SCALE, y: (this.level.height - y) * SCALE };
-  }
-
-  private toWorld(px: Vec): Vec {
-    return { x: px.x / SCALE, y: this.level.height - px.y / SCALE };
   }
 
   private slingPx(): Vec {
@@ -197,60 +200,50 @@ export class GameEngine {
   };
 
   private step() {
-    Matter.Engine.update(this.engine, STEP_MS);
     this.stepParticles();
-
-    if (this.phase === "flying" && this.birdBody) {
-      const elapsed = this.flightSteps * PHYS.DT; // server checks before ++
+    if (this.phase === "flying" && this.sim.flying) {
+      const shot = this.sim.currentShot;
+      const done = this.sim.tick();
       this.flightSteps++;
-      this.applyImpacts();
-      if (this.flightSteps % 3 === 0) {
-        this.trail.push({ ...this.birdBody.position });
+      this.burstBroken();
+      this.rememberPositions();
+      const bird = this.sim.birdBody;
+      if (bird && this.flightSteps % 3 === 0) {
+        const p = bird.translation();
+        this.trail.push(this.toPx(p.x, p.y));
       }
-      const pos = this.toWorld(this.birdBody.position);
-      const speed = Matter.Vector.magnitude(this.birdBody.velocity) / PX_PER_STEP;
-      const settled = speed < PHYS.SETTLE_SPEED && pos.y <= 1.5 && elapsed > 0.5;
-      const offscreen = pos.x > this.level.width + 10 || pos.x < -10;
-      const timeout = this.flightSteps >= PHYS.MAX_SHOT_TIME / PHYS.DT;
-      if (settled || offscreen || timeout) this.endShot();
+      if (done) {
+        // Keep the shot exactly as flown (its ability time included).
+        if (shot) this.shots[this.shots.length - 1] = toServerShot(shot);
+        this.endShot();
+      }
     } else if (this.phase === "between") {
       if (--this.betweenSteps <= 0) this.nextBird();
     }
   }
 
-  /** Mirrors the server's proximity-based damage so visuals match scoring. */
-  private applyImpacts() {
-    const bird = this.birdBody;
-    if (!bird) return;
-    const bp = this.toWorld(bird.position);
-    const speed = Matter.Vector.magnitude(bird.velocity) / PX_PER_STEP;
-    const dmg = impactDamage(birdMass(this.bird.mass), speed);
-    if (dmg <= 1) return;
-    for (const t of this.targets) {
-      if (t.destroyed) continue;
-      const tp = this.toWorld(t.body.position);
-      if (Math.hypot(bp.x - tp.x, bp.y - tp.y) >= PHYS.IMPACT_RADIUS) continue;
-      t.hp -= dmg;
-      if (t.hp <= 0) this.destroyTarget(t);
-    }
+  private rememberPositions() {
+    this.sim.targets.forEach((t, i) => {
+      if (t.destroyed) return;
+      const p = t.body.translation();
+      this.lastPx[i] = this.toPx(p.x, p.y);
+    });
   }
 
-  private destroyTarget(t: Target) {
-    t.destroyed = true;
-    Matter.Composite.remove(this.engine.world, t.body);
-    const color = t.isPig ? "#9d4edd" : MATERIAL_COLOR[t.material ?? "wood"][0];
-    for (let i = 0; i < 14; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const s = 1 + Math.random() * 3;
-      this.particles.push({
-        x: t.body.position.x,
-        y: t.body.position.y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s - 1,
-        life: 30 + Math.random() * 20,
-        color,
-      });
-    }
+  /** A burst where each newly broken target was. */
+  private burstBroken() {
+    this.sim.targets.forEach((t, i) => {
+      if (!t.destroyed || !this.shown[i]) return;
+      this.shown[i] = false;
+      const at = this.lastPx[i] ?? { x: 0, y: 0 };
+      const L = this.looks[i];
+      const color = L.isPig ? "#9d4edd" : MATERIAL_COLOR[L.material][0];
+      for (let k = 0; k < 14; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1 + Math.random() * 3;
+        this.particles.push({ x: at.x, y: at.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 30 + Math.random() * 20, color });
+      }
+    });
   }
 
   private stepParticles() {
@@ -363,24 +356,12 @@ export class GameEngine {
   // ---------- shots ----------
 
   private launch(power: number, angle: number) {
-    const s = this.slingPx();
-    const v = launchVelocity(angle, power, this.bird.power);
-    const body = Matter.Bodies.circle(s.x, s.y, PHYS.BIRD_RADIUS * SCALE, {
-      density: 0.001 * this.bird.mass,
-      restitution: 0.1,
-      frictionAir: 0,
-      label: "bird",
-    });
-    Matter.Composite.add(this.engine.world, body);
-    // World y is up, canvas y is down.
-    Matter.Body.setVelocity(body, { x: v.x * PX_PER_STEP, y: -v.y * PX_PER_STEP });
-
-    this.birdBody = body;
+    const shot: SimShot = { bird: this.bird.id, angle, power, ability_tap: null };
+    this.sim.launch(shot);
     this.flightSteps = 0;
-    this.abilityUsed = false;
-    this.trail = [{ ...s }];
+    this.trail = [{ ...this.slingPx() }];
     this.phase = "flying";
-    this.shots.push({ bird: this.bird.id, angle, power, ability_tap: null });
+    this.shots.push(toServerShot(shot));
 
     const tip = hasActiveAbility(this.bird.ability) ? " Tap to use ability!" : "";
     this.callbacks.onStatus(
@@ -389,61 +370,21 @@ export class GameEngine {
   }
 
   private triggerAbility() {
-    const body = this.birdBody;
-    if (!body || this.abilityUsed || !hasActiveAbility(this.bird.ability)) return;
-    this.abilityUsed = true;
-    const last = this.shots[this.shots.length - 1];
-    if (last) last.ability_tap = abilityTapTime(this.flightSteps);
-
-    const vWorld = {
-      x: body.velocity.x / PX_PER_STEP,
-      y: -body.velocity.y / PX_PER_STEP,
-    };
-    if (this.bird.ability === "explode") {
-      this.explode(body);
-    } else {
-      const nv = abilityVelocity(this.bird.ability, vWorld);
-      Matter.Body.setVelocity(body, { x: nv.x * PX_PER_STEP, y: -nv.y * PX_PER_STEP });
+    if (!hasActiveAbility(this.bird.ability) || !this.sim.tapAbility()) return;
+    const bird = this.sim.birdBody;
+    if (bird && this.bird.ability === "explode") {
+      const p = bird.translation();
+      const c = this.toPx(p.x, p.y);
+      for (let i = 0; i < 24; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 2 + Math.random() * 5;
+        this.particles.push({ x: c.x, y: c.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 25 + Math.random() * 15, color: Math.random() < 0.5 ? "#ffb703" : "#fb8500" });
+      }
     }
     this.callbacks.onStatus(`${this.bird.name} ability!`);
   }
 
-  private explode(bird: Matter.Body) {
-    const c = this.toWorld(bird.position);
-    for (const t of this.targets) {
-      if (t.destroyed) continue;
-      const p = this.toWorld(t.body.position);
-      const dx = p.x - c.x;
-      const dy = p.y - c.y;
-      const d = Math.hypot(dx, dy);
-      if (d >= PHYS.BLAST_RADIUS || d <= 0.001) continue;
-      const j = PHYS.BLAST_STRENGTH * (1 - d / PHYS.BLAST_RADIUS);
-      const dvx = ((dx / d) * j) / t.massWorld;
-      const dvy = ((dy / d) * j) / t.massWorld;
-      Matter.Body.setVelocity(t.body, {
-        x: t.body.velocity.x + dvx * PX_PER_STEP,
-        y: t.body.velocity.y - dvy * PX_PER_STEP,
-      });
-    }
-    for (let i = 0; i < 24; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const s = 2 + Math.random() * 5;
-      this.particles.push({
-        x: bird.position.x,
-        y: bird.position.y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s,
-        life: 25 + Math.random() * 15,
-        color: Math.random() < 0.5 ? "#ffb703" : "#fb8500",
-      });
-    }
-  }
-
   private endShot() {
-    if (this.birdBody) {
-      Matter.Composite.remove(this.engine.world, this.birdBody);
-      this.birdBody = null;
-    }
     this.lastTrail = this.trail;
     this.trail = [];
     if (this.shots.length >= MAX_SHOTS) {
@@ -481,10 +422,6 @@ export class GameEngine {
   finishRound() {
     if (this.phase === "finished" || this.shots.length === 0) return;
     this.phase = "finished";
-    if (this.birdBody) {
-      Matter.Composite.remove(this.engine.world, this.birdBody);
-      this.birdBody = null;
-    }
     this.callbacks.onShotComplete([...this.shots]);
   }
 
@@ -501,8 +438,7 @@ export class GameEngine {
     this.dead = true;
     cancelAnimationFrame(this.raf);
     this.detach();
-    Matter.Composite.clear(this.engine.world, false);
-    Matter.Engine.clear(this.engine);
+    this.sim.free();
   }
 
   // ---------- rendering ----------
@@ -515,19 +451,25 @@ export class GameEngine {
     this.drawDots(this.lastTrail, "rgba(255,255,255,0.55)", 2.5);
     this.drawDots(this.trail, "rgba(255,255,255,0.9)", 3);
 
-    for (const t of this.targets) {
-      if (t.destroyed) continue;
-      if (t.isPig) this.drawPig(t.body);
+    this.sim.targets.forEach((t, i) => {
+      if (t.destroyed) return;
+      const p = t.body.translation();
+      const c = this.toPx(p.x, p.y);
+      const L = this.looks[i];
+      if (L.isPig) this.drawPig(c.x, c.y, L.r * SCALE);
       else {
-        const [fill, edge] = MATERIAL_COLOR[t.material ?? "wood"];
-        this.drawPoly(t.body, fill, edge);
+        const [fill, edge] = MATERIAL_COLOR[L.material];
+        // World angles turn counter-clockwise with y up; the canvas has y down.
+        this.drawBlock(c.x, c.y, L.w * SCALE, L.h * SCALE, -t.body.rotation(), fill, edge);
       }
-    }
+    });
 
     this.drawSlingshot();
 
-    if (this.birdBody) {
-      this.drawBird(this.birdBody.position, this.birdBody.angle);
+    const bird = this.sim.birdBody;
+    if (bird) {
+      const p = bird.translation();
+      this.drawBird(this.toPx(p.x, p.y), -bird.rotation());
     }
 
     for (const p of this.particles) {
@@ -634,24 +576,21 @@ export class GameEngine {
     }
   }
 
-  private drawPoly(body: Matter.Body, fill: string, stroke: string) {
+  private drawBlock(x: number, y: number, w: number, h: number, angle: number, fill: string, stroke: string) {
     const { ctx } = this;
-    const v = body.vertices;
-    ctx.beginPath();
-    ctx.moveTo(v[0].x, v[0].y);
-    for (let i = 1; i < v.length; i++) ctx.lineTo(v[i].x, v[i].y);
-    ctx.closePath();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
     ctx.fillStyle = fill;
-    ctx.fill();
+    ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.lineWidth = 2;
     ctx.strokeStyle = stroke;
-    ctx.stroke();
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    ctx.restore();
   }
 
-  private drawPig(body: Matter.Body) {
+  private drawPig(x: number, y: number, r: number) {
     const { ctx } = this;
-    const r = body.circleRadius ?? 12;
-    const { x, y } = body.position;
     // Gobbo: a purple blob with two little horns, one big eye and a grin.
     ctx.fillStyle = "#c77dff";
     ctx.strokeStyle = "#3c096c";
@@ -849,7 +788,7 @@ export class GameEngine {
   private drawHud() {
     const { ctx } = this;
     const left = Math.max(0, MAX_SHOTS - this.shots.length);
-    const pigs = this.targets.filter((t) => t.isPig && !t.destroyed).length;
+    const pigs = this.sim.targets.filter((t) => t.isPig && !t.destroyed).length;
 
     ctx.fillStyle = "rgba(20,25,54,0.85)";
     ctx.fillRect(10, 10, 168, 50);
@@ -859,7 +798,7 @@ export class GameEngine {
     ctx.font = `9px ${PIXEL_FONT}`;
     ctx.fillStyle = "#f5f7ff";
     ctx.fillText("BIRDS", 20, 30);
-    ctx.fillText("PIGS", 20, 50);
+    ctx.fillText("GOBBOS", 20, 50);
     for (let i = 0; i < MAX_SHOTS; i++) {
       ctx.fillStyle = i < left ? this.bird.color : "rgba(245,247,255,0.2)";
       ctx.fillRect(78 + i * 18, 21, 12, 12);
@@ -869,7 +808,7 @@ export class GameEngine {
 
     if (
       this.phase === "flying" &&
-      !this.abilityUsed &&
+      this.sim.currentShot?.ability_tap === null &&
       hasActiveAbility(this.bird.ability)
     ) {
       this.label(this.canvas.width / 2, 32, "TAP FOR ABILITY!", "#ffd23f");

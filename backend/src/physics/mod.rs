@@ -55,13 +55,13 @@ mod tests {
         colliders.insert_with_parent(ColliderBuilder::ball(1.2), h, &mut bodies);
         let params = IntegrationParameters { dt, ..Default::default() };
         let mut pipeline = PhysicsPipeline::new();
-        let (mut im, mut bp, mut np) = (IslandManager::new(), BroadPhase::new(), NarrowPhase::new());
+        let (mut im, mut bp, mut np) = (IslandManager::new(), DefaultBroadPhase::new(), NarrowPhase::new());
         let (mut ij, mut mj, mut ccd) =
             (ImpulseJointSet::new(), MultibodyJointSet::new(), CCDSolver::new());
         for _ in 0..n {
             pipeline.step(
                 &vector![0.0, -g], &params, &mut im, &mut bp, &mut np, &mut bodies,
-                &mut colliders, &mut ij, &mut mj, &mut ccd, None, &(), &(),
+                &mut colliders, &mut ij, &mut mj, &mut ccd, &(), &(),
             );
         }
         let p = bodies[h].translation();
@@ -88,5 +88,42 @@ mod tests {
             r.score >= 0,
             "score must be valid regardless of outcome"
         );
+    }
+
+    /// Prints shared/sling_vectors.json (one line starting with '{'): every
+    /// target's raw f32 bits after each shot, for the browser's twin to match.
+    /// `cargo test --release sling_print_vectors -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn sling_print_vectors() {
+        use super::engine::{det_cos_sin, World};
+        use super::level::by_id;
+        let shot = |bird: &str, angle: f32, power: f32, tap: Option<f32>| ShotInput { bird: bird.into(), angle, power, ability_tap: tap };
+        let cases: Vec<(i32, Vec<ShotInput>)> = vec![
+            (1, vec![shot("pip", 0.2, 1.0, None), shot("pip", 0.1, 0.8, None), shot("pip", 0.7, 0.55, None)]),
+            (4, vec![shot("zip", 0.35, 0.9, Some(0.6)), shot("tank", 0.05, 0.95, None)]),
+            (8, vec![shot("boomer", 0.25, 1.0, Some(1.1)), shot("eggbert", 0.6, 0.85, Some(0.9)), shot("trio", 0.15, 0.9, Some(0.4))]),
+            (12, vec![shot("pip", 0.25, 1.0, None), shot("boomer", 0.1, 1.0, Some(0.8)), shot("zip", -0.05, 0.7, Some(0.2))]),
+        ];
+        let mut out = Vec::new();
+        for (id, shots) in cases {
+            let mut w = World::new(&by_id(id).unwrap());
+            let mut after = Vec::new();
+            for s in &shots {
+                w.shoot(s);
+                after.push(serde_json::json!({ "targets": w.snapshot_bits(), "result": w.result() }));
+            }
+            out.push(serde_json::json!({ "level": id, "shots": shots, "after": after }));
+        }
+        // f64 values print and parse back exactly (shortest round-trip form).
+        let trig: Vec<[f64; 2]> = [-1.3f64, -0.2, 0.0, 0.3, 0.785, 1.2, 1.57, 2.5, 3.14, 4.0]
+            .iter()
+            .map(|&a| { let (c, s) = det_cos_sin(a); [c, s] })
+            .collect();
+        println!("{}", serde_json::json!({
+            "_doc": "Sling Squad physics vectors from backend/src/physics/mod.rs sling_print_vectors; frontend sim.test.ts must match every bit.",
+            "trig": trig,
+            "cases": out,
+        }));
     }
 }

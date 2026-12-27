@@ -19,8 +19,10 @@ argon2 = "0.5"
 rand = "0.8"
 rand_chacha = "0.3"
 cozy-chess = "0.3.4"
-rapier2d = "0.18"
-nalgebra = "0.32"
+# Sling Squad physics: same version and determinism as the browser build
+# (@dimforge/rapier2d-deterministic-compat 0.19.3 wraps rapier2d 0.30.1).
+rapier2d = { version = "=0.30.1", features = ["enhanced-determinism"] }
+nalgebra = "0.34"
 thiserror = "1"
 anyhow = "1"
 dotenvy = "0.15"
