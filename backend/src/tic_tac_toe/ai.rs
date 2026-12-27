@@ -252,4 +252,59 @@ mod tests {
         }
         assert_eq!(Difficulty::parse("impossible"), None);
     }
+
+    /// A casual human: takes a win, blocks a threat, otherwise random.
+    fn casual(b: &Board, rng: &mut impl Rng) -> u8 {
+        let legal = b.legal_moves();
+        for want_me in [true, false] {
+            for &c in &legal {
+                let mut t = b.clone();
+                if !want_me {
+                    // Would the other side win here if it were their move?
+                    let mut cells = t.cells();
+                    let other = if b.to_move() == Player::P1 { 2 } else { 1 };
+                    cells[c as usize] = other;
+                    if crate::tic_tac_toe::board::line_of(&cells, other).is_some() {
+                        return c;
+                    }
+                    continue;
+                }
+                t.play(c).unwrap();
+                if t.outcome() != Outcome::Ongoing && t.outcome() != Outcome::Draw {
+                    return c;
+                }
+            }
+        }
+        *legal.choose(rng).unwrap()
+    }
+
+    /// `cargo test --release ttt_print_vs_casual -- --ignored --nocapture`:
+    /// how a random and a casual player (moving first) do against each level.
+    #[test]
+    #[ignore]
+    fn ttt_print_vs_casual() {
+        let mut rng = ChaCha8Rng::seed_from_u64(5);
+        for d in [Difficulty::Easy, Difficulty::Medium, Difficulty::Hard] {
+            for (name, kind) in [("random", 0), ("casual", 1)] {
+                let (mut w, mut dr, mut l) = (0, 0, 0);
+                for _ in 0..400 {
+                    let mut b = Board::new();
+                    while b.outcome() == Outcome::Ongoing {
+                        let c = if b.moves().len() % 2 == 0 {
+                            if kind == 0 { *b.legal_moves().choose(&mut rng).unwrap() } else { casual(&b, &mut rng) }
+                        } else {
+                            choose_move(&b, d, &mut rng).unwrap()
+                        };
+                        b.play(c).unwrap();
+                    }
+                    match b.outcome() {
+                        Outcome::Draw => dr += 1,
+                        Outcome::Win(p) if p == Player::P1 => w += 1,
+                        _ => l += 1,
+                    }
+                }
+                eprintln!("TTT {:?} vs {name}: player wins {w}, draws {dr}, losses {l}", d);
+            }
+        }
+    }
 }
