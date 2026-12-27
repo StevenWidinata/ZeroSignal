@@ -2,7 +2,9 @@
 //!
 //! Difficulty levels:
 //! - Easy:       takes a win, blocks a threat only sometimes, otherwise random.
-//! - Medium:     looks 4 moves ahead, picks randomly among near-best moves.
+//! - Medium:     half its moves look 4 ahead (near-best, a little random), the
+//!               other half are a casual player's: random but safe (it takes
+//!               wins, blocks threats and never hands one over).
 //! - Hard:       looks 8 moves ahead, picks among equally best moves.
 //! - Impossible: iterative deepening as deep as the time budget allows. Once the
 //!               game is solved inside the budget it plays perfectly.
@@ -78,6 +80,9 @@ pub fn choose_move_within(
 
     match d {
         Difficulty::Easy => Some(easy_move(p, &legal, rng)),
+        // Half its moves are a casual player's: beatable, but it never hands
+        // over a win or ignores a threat.
+        Difficulty::Medium if rng.gen_bool(MEDIUM_CASUAL) => Some(safe_move(board, &legal, rng)),
         Difficulty::Medium => Some(search_move(p, 4, 6, budget, rng)),
         Difficulty::Hard => Some(search_move(p, 8, 0, budget, rng)),
         Difficulty::Impossible => Some(search_move(p, CELLS as u32, 0, budget, rng)),
@@ -92,6 +97,23 @@ fn easy_move(p: Position, legal: &[u8], rng: &mut impl Rng) -> u8 {
         }
     }
     *legal.choose(rng).expect("legal is non-empty")
+}
+
+/// Share of Medium's moves picked like a casual player (`safe_move`).
+const MEDIUM_CASUAL: f64 = 0.5;
+
+/// A random move that doesn't let the other side win at once (so it blocks
+/// a threat when there is one).
+fn safe_move(board: &Board, legal: &[u8], rng: &mut impl Rng) -> u8 {
+    let safe: Vec<u8> = legal
+        .iter()
+        .copied()
+        .filter(|&c| {
+            let mut t = board.clone();
+            t.play(c).is_ok() && !t.legal_moves().iter().any(|&o| t.position().is_winning_move(o))
+        })
+        .collect();
+    *if safe.is_empty() { legal } else { &safe[..] }.choose(rng).expect("legal is non-empty")
 }
 
 // ---------------------------------------------------------------------------
@@ -336,10 +358,42 @@ mod tests {
     #[test]
     fn finds_a_forced_double_threat() {
         // P1 at (3,0),(4,0). Playing 2 or 5 makes an open three: unstoppable.
+        // (Medium plays half its moves casually, so it may miss this.)
         let b = board("3344");
-        for d in [Difficulty::Medium, Difficulty::Hard, Difficulty::Impossible] {
+        for d in [Difficulty::Hard, Difficulty::Impossible] {
             let c = choose_move_within(&b, d, &mut rng(1), FAST).unwrap();
             assert!(c == 2 || c == 5, "{d:?} played {c}");
+        }
+    }
+
+    #[test]
+    fn medium_never_hands_over_a_win_or_ignores_a_threat() {
+        // Random positions: whatever Medium plays, the other side can't win next move
+        // unless every move allowed it.
+        let mut r = rng(21);
+        for _ in 0..300 {
+            let mut b = Board::new();
+            for _ in 0..r.gen_range(2..20) {
+                let legal = b.legal_moves();
+                let c = *legal.choose(&mut r).unwrap();
+                if b.position().is_winning_move(c) {
+                    break;
+                }
+                b.play(c).unwrap();
+            }
+            if b.outcome() != Outcome::Ongoing || b.legal_moves().iter().any(|&c| b.position().is_winning_move(c)) {
+                continue;
+            }
+            let safe_exists = b.legal_moves().iter().any(|&c| {
+                let mut t = b.clone();
+                t.play(c).unwrap();
+                !t.legal_moves().iter().any(|&o| t.position().is_winning_move(o))
+            });
+            let c = choose_move_within(&b, Difficulty::Medium, &mut r, FAST).unwrap();
+            let mut t = b.clone();
+            t.play(c).unwrap();
+            let gives = t.legal_moves().iter().any(|&o| t.position().is_winning_move(o));
+            assert!(!(safe_exists && gives), "Medium played {c} after {}", b.move_string());
         }
     }
 
@@ -374,6 +428,45 @@ mod tests {
         for s in 0..4 {
             let o = play(Difficulty::Medium, Difficulty::Impossible, s);
             assert_ne!(o, Outcome::Win(Player::P1), "seed {s}");
+        }
+    }
+
+    /// A casual human: takes a win, otherwise a random move that doesn't
+    /// hand the other side a win (so it blocks threats).
+    fn casual(b: &Board, rng: &mut impl Rng) -> u8 {
+        let p = b.position();
+        let legal = b.legal_moves();
+        legal.iter().copied().find(|&c| p.is_winning_move(c)).unwrap_or_else(|| safe_move(b, &legal, rng))
+    }
+
+    /// `cargo test --release c4_print_vs_casual -- --ignored --nocapture`:
+    /// how a random and a casual player (moving first) do against each level.
+    #[test]
+    #[ignore]
+    fn c4_print_vs_casual() {
+        let mut rng = ChaCha8Rng::seed_from_u64(5);
+        for (d, games) in [(Difficulty::Easy, 300), (Difficulty::Medium, 300), (Difficulty::Hard, 100), (Difficulty::Impossible, 20)] {
+            for (name, kind) in [("random", 0), ("casual", 1)] {
+                let (mut w, mut dr, mut l, mut len) = (0, 0, 0, 0);
+                for _ in 0..games {
+                    let mut b = Board::new();
+                    while b.outcome() == Outcome::Ongoing {
+                        let c = if b.moves().len() % 2 == 0 {
+                            if kind == 0 { *b.legal_moves().choose(&mut rng).unwrap() } else { casual(&b, &mut rng) }
+                        } else {
+                            choose_move_within(&b, d, &mut rng, Duration::from_millis(300)).unwrap()
+                        };
+                        b.play(c).unwrap();
+                    }
+                    len += b.moves().len();
+                    match b.outcome() {
+                        Outcome::Draw => dr += 1,
+                        Outcome::Win(Player::P1) => w += 1,
+                        _ => l += 1,
+                    }
+                }
+                eprintln!("C4 {:?} vs {name}: player wins {w}, draws {dr}, losses {l}, avg {} moves", d, len / games);
+            }
         }
     }
 }

@@ -24,7 +24,7 @@ type Screen =
 
 const DIFFICULTIES: { id: Difficulty; blurb: string }[] = [
   { id: "easy", blurb: "Warm-up. Mostly random." },
-  { id: "medium", blurb: "Thinks a few moves ahead." },
+  { id: "medium", blurb: "Thinks ahead, but slips up." },
   { id: "hard", blurb: "Sharp and patient." },
   { id: "impossible", blurb: "Perfect play. No undo. Good luck." },
 ];
