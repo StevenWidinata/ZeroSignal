@@ -361,6 +361,50 @@ impl Game {
         }
     }
 
+    // What a player can see, for Zero-Bot (memory::ai), which must never
+    // read the face-down cards.
+
+    /// The last action, as everyone saw it.
+    pub fn last(&self) -> Option<&Last> {
+        self.last.as_ref()
+    }
+
+    /// The private look (Peek, X-Ray) `player` got from their last action.
+    pub fn reveal_for(&self, player: usize) -> Option<&[(usize, u8)]> {
+        match &self.reveal {
+            Some((who, r)) if *who == player => Some(r),
+            _ => None,
+        }
+    }
+
+    /// This turn's half-flipped card (face up for everyone).
+    pub fn up_card(&self) -> Option<(usize, u8)> {
+        self.up.map(|i| (i, self.board[i].expect("the face-up card is on the board")))
+    }
+
+    /// Face-down cards still on the board.
+    pub fn face_down(&self) -> Vec<usize> {
+        (0..self.board.len()).filter(|&i| self.board[i].is_some() && self.up != Some(i)).collect()
+    }
+
+    pub fn is_taken(&self, i: usize) -> bool {
+        self.board.get(i).is_none_or(|c| c.is_none())
+    }
+
+    /// Cards `player` may not flip this turn.
+    pub fn locked_for(&self, player: usize) -> Vec<usize> {
+        self.locked(player).to_vec()
+    }
+
+    pub fn effects_of(&self, player: usize) -> &Effects {
+        &self.effects[player]
+    }
+
+    /// `player`'s powers not used yet.
+    pub fn unused(&self, player: usize) -> Vec<Power> {
+        self.setup.kits[player].iter().copied().filter(|p| !self.used[player].contains(p)).collect()
+    }
+
     /// Can the player to move use a power right now?
     pub fn can_power(&self) -> bool {
         self.setup.mode == Mode::Chaos && !self.is_over() && !self.power_this_turn && self.up.is_none()
