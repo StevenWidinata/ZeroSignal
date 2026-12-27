@@ -20,6 +20,6 @@ export default defineConfig({
     },
   },
   // `vite preview` serves the production build: same headers as the live
-  // site, and /api passed to a local backend.
-  preview: { headers: siteHeaders, proxy: { "/api": "http://127.0.0.1:8080" } },
+  // site, and /api passed to a local backend (PREVIEW_API overrides where).
+  preview: { headers: siteHeaders, proxy: { "/api": process.env.PREVIEW_API ?? "http://127.0.0.1:8080" } },
 });
