@@ -1211,6 +1211,12 @@ export interface RoomView {
   winner: number | null;
   /** Chess: the seat offering a draw right now. */
   draw_offer: number | null;
+  /** Move clock: ms left to act when the server answered (null: no clock). */
+  turn_left_ms: number | null;
+  /** Seats the clock runs for: the player to move, or in setup whoever isn't ready. */
+  clock_for: number[];
+  /** The seat that ran out of time this game (it lost that game). */
+  timed_out: number | null;
   version: number;
 }
 

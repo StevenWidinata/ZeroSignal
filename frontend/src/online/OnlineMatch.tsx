@@ -9,6 +9,7 @@ import TttBoard from "../games/tic-tac-toe/Board";
 import type { Cells as TttCells } from "../games/tic-tac-toe/logic";
 import { playSfx } from "../platform/sound";
 import { pingResult } from "../mascot/bus";
+import TurnClock from "./TurnClock";
 import { useRoom } from "./useRoom";
 
 const GAME_NAME: Record<OnlineGame, string> = {
@@ -24,6 +25,15 @@ const GAME_NAME: Record<OnlineGame, string> = {
 };
 /** Real-time games: a player away this long forfeits (turn games allow 2 minutes). */
 const QUICK_FORFEIT: OnlineGame[] = ["echo-rally", "block-drop"];
+/** Turn games: seconds for one move (running out loses that game). */
+const CLOCK: Partial<Record<OnlineGame, string>> = {
+  "connect-four": "60 seconds",
+  "tic-tac-toe": "60 seconds",
+  sonar: "60 seconds",
+  "memory-match": "60 seconds",
+  chess: "2 minutes",
+  checkers: "2 minutes",
+};
 /** Each seat's look: seat 1 (host) and seat 2 (friend). */
 const C4_SKIN = ["red", "blue"];
 const TTT_FACE = ["x", "o"];
@@ -130,7 +140,7 @@ export default function OnlineMatch({
           </button>
         </div>
         <p className="wam-hint">
-          {GAME_NAME[game]} · best of {room.best_of}. Your friend can open <strong>{link}</strong>, or pick Online → Join and type the code.
+          {GAME_NAME[game]} · best of {room.best_of}{CLOCK[game] ? ` · ${CLOCK[game]} a move` : ""}. Your friend can open <strong>{link}</strong>, or pick Online → Join and type the code.
         </p>
       </div>
     );
@@ -200,7 +210,9 @@ export default function OnlineMatch({
     }
     if (room.game_over) {
       if (gameWinnerSeat === null) return `Game ${room.game_no} is a draw.`;
-      return gameWinnerSeat === me ? `You won game ${room.game_no}!` : `${theirs?.username} won game ${room.game_no}.`;
+      const onTime =
+        room.timed_out === me ? " Your time ran out." : room.timed_out ? ` ${theirs?.username ?? "Your friend"} ran out of time.` : "";
+      return (gameWinnerSeat === me ? `You won game ${room.game_no}!` : `${theirs?.username} won game ${room.game_no}.`) + onTime;
     }
     if (theirs && !theirs.here)
       return `Waiting for ${theirs.username} to come back… (they forfeit after ${QUICK_FORFEIT.includes(game) ? "30 seconds" : "2 minutes"} away)`;
@@ -240,8 +252,11 @@ export default function OnlineMatch({
         </div>
       </div>
 
-      <div className="status-bar" role="status" aria-live="polite">
-        {status}
+      <div className="status-bar">
+        <span role="status" aria-live="polite">
+          {status}
+        </span>
+        <TurnClock room={room} />
       </div>
 
       {board}
@@ -290,7 +305,8 @@ export default function OnlineMatch({
         )}
       </div>
       <p className="wam-hint">
-        Room <strong>{room.code}</strong> · {footer ?? "the server checks every move."} Winning a series pays 30 XP, a draw 15, a loss 10.
+        Room <strong>{room.code}</strong> · {footer ?? "the server checks every move."}{" "}
+        {CLOCK[game] && `Each move has ${CLOCK[game]}: run out and you lose that game. `}Winning a series pays 30 XP, a draw 15, a loss 10.
       </p>
     </div>
   );

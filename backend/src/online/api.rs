@@ -21,7 +21,7 @@ use super::{
     EMOTES,
 };
 use crate::auth::jwt::AuthUser;
-use crate::connect_four::board::Outcome;
+use crate::connect_four::board::{Outcome, Player};
 use crate::economy::{self, Reward};
 use crate::error::{AppError, AppResult};
 use crate::memory::rules::{self as mm, Game as MemoryGame};
@@ -34,6 +34,12 @@ const WAIT_SECS: u64 = 20;
 const POLL_MS: u64 = 700;
 /// A player not seen for this long while playing forfeits.
 pub const AWAY_SECS: i64 = 120;
+/// Move clock: seconds for one move, and for Chess and Checkers. Running
+/// out loses that game (the series goes on).
+pub const TURN_SECS: i64 = 60;
+pub const SLOW_TURN_SECS: i64 = 120;
+/// Seconds to hide a fleet (Sonar) or pick powers (Memory Match Chaos).
+pub const SETUP_SECS: i64 = 120;
 /// A room nobody joined is closed after this many minutes.
 const WAITING_MINUTES: i64 = 30;
 
@@ -101,6 +107,11 @@ struct Room {
     /// Block Drop versus: both games as JSON (engine snapshots). None until
     /// both players are in.
     block_versus: Option<String>,
+    /// Move clock: when the current move (or setup) began, what it follows
+    /// (`turn_key`), and the seat that ran out of time this game.
+    turn_at: DateTime<Utc>,
+    turn_key: String,
+    timeout_seat: Option<i16>,
 }
 
 impl Room {
@@ -142,7 +153,7 @@ impl Room {
             cells: self.rally_view().json(viewer),
             outcome,
             highlight: serde_json::Value::Null,
-            next: crate::connect_four::board::Player::P1,
+            next: Player::P1,
         }
     }
 
@@ -246,6 +257,52 @@ impl Room {
         }
     }
 
+    /// Seconds for one move; None where both play at once.
+    fn turn_secs(&self) -> Option<i64> {
+        match self.game() {
+            Game::EchoRally | Game::Picross | Game::BlockDrop => None,
+            Game::Chess | Game::Checkers => Some(SLOW_TURN_SECS),
+            _ => Some(TURN_SECS),
+        }
+    }
+
+    /// The move clock restarts whenever this changes: a move, a new game,
+    /// both players ready. Emotes and draw offers leave it running.
+    fn turn_key(&self) -> String {
+        format!("{}|{}|{}|{}|{}", self.status, self.game_no, self.moves.len(), self.ready(), self.game_over)
+    }
+
+    /// Who the clock runs for and the ms they have left (negative once it
+    /// ran out). None when no clock runs: no turns, waiting, game over.
+    fn clock(&self, now: DateTime<Utc>) -> Option<(Vec<Seat>, i64)> {
+        let secs = self.turn_secs()?;
+        if self.status != "playing" || self.game_over {
+            return None;
+        }
+        let (who, limit) = if self.ready() {
+            let board = self.state(0).ok()?;
+            (vec![seat_of(board.next, self.first_seat as u8)], secs)
+        } else {
+            // Setup: whoever hasn't hidden a fleet / picked powers yet.
+            let pending = match self.game() {
+                Game::Sonar => [self.host_fleet.is_none(), self.guest_fleet.is_none()],
+                Game::Memory => [self.host_kit.is_none(), self.guest_kit.is_none()],
+                _ => return None,
+            };
+            let who: Vec<Seat> = (1..=2).filter(|&s| pending[usize::from(s) - 1]).collect();
+            (who, SETUP_SECS)
+        };
+        Some((who, limit * 1000 - (now - self.turn_at).num_milliseconds()))
+    }
+
+    /// The one seat whose time ran out (both still setting up: nobody).
+    fn timed_out(&self, now: DateTime<Utc>) -> Option<Seat> {
+        match self.clock(now)? {
+            (who, left) if left <= 0 && who.len() == 1 => Some(who[0]),
+            _ => None,
+        }
+    }
+
     fn memory_size(&self) -> mm::Size {
         mm::Size::parse(&self.memory_size).unwrap_or(mm::Size::Medium)
     }
@@ -346,6 +403,7 @@ impl Room {
         self.block_versus = None;
         self.new_sonar_seed();
         self.game_over = false;
+        self.timeout_seat = None;
     }
 
     fn seat_of(&self, user: Uuid) -> Option<Seat> {
@@ -401,6 +459,12 @@ pub struct RoomView {
     pub winner: Option<i16>,
     /// Chess: the seat offering a draw right now.
     pub draw_offer: Option<i16>,
+    /// Move clock: ms left to act (null: no clock running), and the seats it
+    /// runs for (the player to move; in setup, whoever isn't ready).
+    pub turn_left_ms: Option<i64>,
+    pub clock_for: Vec<Seat>,
+    /// The seat that ran out of time this game, if one did.
+    pub timed_out: Option<i16>,
     pub version: i32,
 }
 
@@ -436,6 +500,11 @@ async fn view_with(pool: &sqlx::PgPool, r: &Room, you: Seat, reveal: bool) -> Ap
     if !reveal && r.game() == Game::Memory && board.highlight.get("reveal").is_some() {
         board.highlight["reveal"] = serde_json::Value::Null;
     }
+    // A game lost on time: the other seat won it, whatever the board says.
+    if let (true, Some(s)) = (r.game_over, r.timeout_seat) {
+        board.outcome = Outcome::Win(if 3 - s == r.first_seat { Player::P1 } else { Player::P2 });
+    }
+    let clock = r.clock(now);
     let host = user_bits(pool, r.host_id).await?;
     let guest = match r.guest_id {
         Some(g) => Some(user_bits(pool, g).await?),
@@ -480,6 +549,9 @@ async fn view_with(pool: &sqlx::PgPool, r: &Room, you: Seat, reveal: bool) -> Ap
         draws: r.draws,
         winner: r.winner,
         draw_offer: r.draw_offer,
+        turn_left_ms: clock.as_ref().map(|c| c.1.max(0)),
+        clock_for: clock.map(|c| c.0).unwrap_or_default(),
+        timed_out: r.timeout_seat,
         version: r.version,
     })
 }
@@ -503,6 +575,8 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
                draw_offer = $21, host_fleet = $22, guest_fleet = $23, sonar_seed = $24, host_kit = $25, guest_kit = $26,
                host_signal = $27, guest_signal = $28, host_report = $29, guest_report = $30, rally_restarts = $31,
                picross_race = $32, block_versus = $33,
+               turn_at = CASE WHEN turn_key IS DISTINCT FROM $34 THEN now() ELSE turn_at END,
+               turn_key = $34, timeout_seat = $35,
                version = version + 1, updated_at = now()
            WHERE id = $1"#,
     )
@@ -539,6 +613,8 @@ async fn save(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResult<()> {
     .bind(r.rally_restarts)
     .bind(r.picross_race_to_store(Utc::now().timestamp_millis()))
     .bind(r.block_versus_to_store(Utc::now().timestamp_millis()))
+    .bind(r.turn_key())
+    .bind(r.timeout_seat)
     .execute(&mut **tx)
     .await?;
     Ok(())
@@ -575,6 +651,25 @@ async fn pay_if_decided(tx: &mut Transaction<'_, Postgres>, r: &mut Room) -> App
         }
     }
     Ok(())
+}
+
+/// End this game for the seat whose move clock ran out: the other seat
+/// wins it and the series goes on. True if it did.
+async fn expire_clock(tx: &mut Transaction<'_, Postgres>, r: &mut Room, now: DateTime<Utc>) -> AppResult<bool> {
+    let Some(seat) = r.timed_out(now) else { return Ok(false) };
+    r.timeout_seat = Some(i16::from(seat));
+    let winner = if 3 - seat == r.first_seat as u8 { Player::P1 } else { Player::P2 };
+    end_game(tx, r, Outcome::Win(winner)).await?;
+    Ok(true)
+}
+
+/// A request that came after the clock ran out: save the lost game and
+/// say so instead of doing what was asked.
+async fn lost_on_time(state: &AppState, mut tx: Transaction<'_, Postgres>, r: &mut Room, now: DateTime<Utc>) -> AppResult<Json<RoomView>> {
+    expire_clock(&mut tx, r, now).await?;
+    save(&mut tx, r).await?;
+    committed(state, tx, r.id).await?;
+    Err(AppError::Conflict("the move clock ran out".into()))
 }
 
 /// Forfeit for a player who has been away too long (only while playing).
@@ -759,13 +854,13 @@ pub async fn get(
 ) -> AppResult<Json<RoomView>> {
     let since = q.and_then(|q| q.0.since);
     // Say we're here (and forfeit an opponent who left), then wait.
-    let (id, seat, wait) = {
+    let (id, seat, wait, clock_ms) = {
         let mut tx = state.pool.begin().await?;
         let mut r = lock(&mut tx, &code).await?;
         let seat = r.seat_of(user.user_id).ok_or(AppError::NotFound)?;
         let now = Utc::now();
         mark_seen(&mut r, seat, now);
-        let forfeited = check_away(&mut r, now);
+        let forfeited = check_away(&mut r, now) || expire_clock(&mut tx, &mut r, now).await?;
         if forfeited {
             pay_if_decided(&mut tx, &mut r).await?;
             save(&mut tx, &r).await?;
@@ -783,11 +878,16 @@ pub async fn get(
             let _ = state.room_news.send(r.id);
         }
         let wait = if r.game() == Game::EchoRally { rally::WAIT_SECS } else { WAIT_SECS };
-        (r.id, seat, wait)
+        // Answer when the move clock runs out, so the lost game shows at once.
+        let clock_ms = r.clock(now).filter(|(who, left)| who.len() == 1 && *left > 0).map(|c| c.1);
+        (r.id, seat, wait, clock_ms)
     };
     // Listen before the first check, so a change in between isn't missed.
     let mut news = state.room_news.subscribe();
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
+    let mut deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
+    if let Some(ms) = clock_ms {
+        deadline = deadline.min(tokio::time::Instant::now() + Duration::from_millis(ms as u64 + 250));
+    }
     loop {
         // Only the version: the full room is read once, when there's news.
         let version: i32 = sqlx::query_scalar("SELECT version FROM online_rooms WHERE id = $1")
@@ -857,6 +957,9 @@ pub async fn make_move(
     mark_seen(&mut r, seat, now);
     if r.status != "playing" || r.game_over {
         return Err(AppError::Conflict("there's no game in progress".into()));
+    }
+    if r.timed_out(now).is_some() {
+        return lost_on_time(&state, tx, &mut r, now).await;
     }
     if !r.ready() {
         let wait = if matches!(r.game(), Game::Memory | Game::Picross) { "wait until both players pick their powers" } else { "wait until both fleets are hidden" };
@@ -1107,6 +1210,10 @@ pub async fn kit(
     if !chaos || r.status != "playing" || r.game_over {
         return Err(AppError::Conflict("there's no Chaos game to bring powers to".into()));
     }
+    let now = Utc::now();
+    if r.timed_out(now).is_some() {
+        return lost_on_time(&state, tx, &mut r, now).await;
+    }
     let slot = if seat == 1 { &mut r.host_kit } else { &mut r.guest_kit };
     if slot.is_some() {
         return Err(AppError::Conflict("you already picked your powers".into()));
@@ -1282,6 +1389,10 @@ pub async fn fleet(
     }
     if r.sonar_mode != "tactics" && !fleet.mines.is_empty() {
         return Err(AppError::Validation("mines are only for Tactics games".into()));
+    }
+    let now = Utc::now();
+    if r.timed_out(now).is_some() {
+        return lost_on_time(&state, tx, &mut r, now).await;
     }
     let slot = if seat == 1 { &mut r.host_fleet } else { &mut r.guest_fleet };
     if slot.is_some() {
@@ -1493,7 +1604,68 @@ mod tests {
             picross_size: 10,
             picross_race: None,
             block_versus: None,
+            turn_at: t,
+            turn_key: String::new(),
+            timeout_seat: None,
         }
+    }
+
+    #[test]
+    fn the_player_to_move_runs_out_of_time() {
+        let mut r = room();
+        let now = r.turn_at;
+        let (who, left) = r.clock(now).unwrap();
+        assert_eq!((who, left), (vec![1], TURN_SECS * 1000));
+        assert_eq!(r.timed_out(now + chrono::Duration::seconds(TURN_SECS - 1)), None);
+        assert_eq!(r.timed_out(now + chrono::Duration::seconds(TURN_SECS + 1)), Some(1));
+        // After a move it's the other seat's clock.
+        r.moves = "4".into();
+        assert_eq!(r.clock(now).unwrap().0, vec![2]);
+        // Chess and Checkers get longer.
+        r.game = "chess".into();
+        r.moves.clear();
+        assert_eq!(r.clock(now).unwrap().1, SLOW_TURN_SECS * 1000);
+    }
+
+    #[test]
+    fn no_clock_while_waiting_after_a_game_or_without_turns() {
+        let now = Utc::now();
+        let mut w = room();
+        w.status = "waiting".into();
+        assert!(w.clock(now).is_none());
+        let mut over = room();
+        over.game_over = true;
+        assert!(over.clock(now).is_none());
+        let mut rally = room();
+        rally.game = "echo-rally".into();
+        assert!(rally.clock(now).is_none());
+    }
+
+    #[test]
+    fn setup_clock_only_forfeits_the_one_who_isnt_ready() {
+        let mut r = room();
+        r.game = "sonar".into();
+        r.sonar_mode = "tactics".into();
+        let late = r.turn_at + chrono::Duration::seconds(SETUP_SECS + 1);
+        // Neither fleet hidden: nobody loses on time.
+        assert_eq!(r.clock(late).unwrap().0, vec![1, 2]);
+        assert_eq!(r.timed_out(late), None);
+        r.host_fleet = Some("x".into());
+        assert_eq!(r.timed_out(late), Some(2));
+    }
+
+    #[test]
+    fn the_clock_follows_moves_games_and_readiness_not_emotes() {
+        let mut r = room();
+        let k = r.turn_key();
+        r.host_emote = Some("wave".into());
+        r.draw_offer = Some(1);
+        assert_eq!(r.turn_key(), k);
+        r.moves = "0".into();
+        assert_ne!(r.turn_key(), k);
+        let mut w = room();
+        w.status = "waiting".into();
+        assert_ne!(w.turn_key(), room().turn_key(), "joining starts the clock");
     }
 
     #[test]

@@ -450,6 +450,19 @@ input:focus {
   animation: blink 1.2s steps(2, start) infinite;
 }
 
+.status-bar .turn-clock {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.status-bar .turn-clock.low {
+  color: #fff;
+  background: var(--red);
+}
+
 .game-frame {
   position: relative;
   padding: 10px;
