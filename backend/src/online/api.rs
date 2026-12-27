@@ -10,6 +10,7 @@ use axum::Json;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{Postgres, Transaction};
+use tokio::sync::broadcast;
 use uuid::Uuid;
 
 use super::block::{self as bd, Versus};
@@ -727,9 +728,16 @@ pub async fn join(State(state): State<AppState>, user: AuthUser, Path(code): Pat
     };
     mark_seen(&mut r, seat, now);
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
+}
+
+/// Commit a room change, wake whoever waits for it on this server, and
+/// read the room back.
+async fn committed(state: &AppState, tx: Transaction<'_, Postgres>, id: Uuid) -> AppResult<Room> {
+    tx.commit().await?;
+    let _ = state.room_news.send(id);
+    reload(&state.pool, id).await
 }
 
 async fn reload(pool: &sqlx::PgPool, id: Uuid) -> AppResult<Room> {
@@ -757,7 +765,8 @@ pub async fn get(
         let seat = r.seat_of(user.user_id).ok_or(AppError::NotFound)?;
         let now = Utc::now();
         mark_seen(&mut r, seat, now);
-        if check_away(&mut r, now) {
+        let forfeited = check_away(&mut r, now);
+        if forfeited {
             pay_if_decided(&mut tx, &mut r).await?;
             save(&mut tx, &r).await?;
         } else {
@@ -770,16 +779,43 @@ pub async fn get(
                 .await?;
         }
         tx.commit().await?;
+        if forfeited {
+            let _ = state.room_news.send(r.id);
+        }
         let wait = if r.game() == Game::EchoRally { rally::WAIT_SECS } else { WAIT_SECS };
         (r.id, seat, wait)
     };
+    // Listen before the first check, so a change in between isn't missed.
+    let mut news = state.room_news.subscribe();
     let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
     loop {
-        let r = reload(&state.pool, id).await?;
-        if since.map_or(true, |s| r.version > s) || tokio::time::Instant::now() >= deadline {
+        // Only the version: the full room is read once, when there's news.
+        let version: i32 = sqlx::query_scalar("SELECT version FROM online_rooms WHERE id = $1")
+            .bind(id)
+            .fetch_one(&state.pool)
+            .await?;
+        if since.map_or(true, |s| version > s) || tokio::time::Instant::now() >= deadline {
+            let r = reload(&state.pool, id).await?;
             return Ok(Json(view(&state.pool, &r, seat).await?));
         }
-        tokio::time::sleep(Duration::from_millis(POLL_MS)).await;
+        // Sleep until this room changes on this server, or the next poll
+        // (the other player may be on another server).
+        let nap = tokio::time::sleep_until(deadline.min(tokio::time::Instant::now() + Duration::from_millis(POLL_MS)));
+        tokio::pin!(nap);
+        loop {
+            tokio::select! {
+                _ = &mut nap => break,
+                msg = news.recv() => match msg {
+                    Ok(room) if room == id => break,
+                    Ok(_) => {}
+                    Err(broadcast::error::RecvError::Lagged(_)) => break,
+                    Err(broadcast::error::RecvError::Closed) => {
+                        (&mut nap).await;
+                        break;
+                    }
+                },
+            }
+        }
     }
 }
 
@@ -864,8 +900,7 @@ pub async fn make_move(
         end_game(&mut tx, &mut r, after.outcome).await?;
     }
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view_with(&state.pool, &r, seat, true).await?))
 }
 
@@ -898,8 +933,7 @@ async fn picross_move(
         end_game(&mut tx, &mut r, after.outcome).await?;
     }
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -937,6 +971,7 @@ async fn block_move(
         }
         save(&mut tx, &r).await?;
         tx.commit().await?;
+        let _ = state.room_news.send(r.id);
     }
     if let Err(e) = result {
         // Malformed batches are the sender's mistake; the rest are timing.
@@ -1079,8 +1114,7 @@ pub async fn kit(
     *slot = Some(kit_code);
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1114,8 +1148,7 @@ pub async fn signal(
     }
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1171,8 +1204,7 @@ pub async fn score(
     }
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1223,8 +1255,7 @@ pub async fn draw(
     }
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1259,8 +1290,7 @@ pub async fn fleet(
     *slot = Some(fleet.code());
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1275,8 +1305,7 @@ pub async fn next_game(State(state): State<AppState>, user: AuthUser, Path(code)
         r.first_seat = 3 - r.first_seat;
         save(&mut tx, &r).await?;
     }
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1314,8 +1343,7 @@ pub async fn emote(
     }
     mark_seen(&mut r, seat, now);
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1336,8 +1364,7 @@ pub async fn leave(State(state): State<AppState>, user: AuthUser, Path(code): Pa
         _ => {}
     }
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 
@@ -1369,8 +1396,7 @@ pub async fn rematch(State(state): State<AppState>, user: AuthUser, Path(code): 
     }
     mark_seen(&mut r, seat, Utc::now());
     save(&mut tx, &r).await?;
-    tx.commit().await?;
-    let r = reload(&state.pool, r.id).await?;
+    let r = committed(&state, tx, r.id).await?;
     Ok(Json(view(&state.pool, &r, seat).await?))
 }
 

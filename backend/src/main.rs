@@ -75,6 +75,7 @@ async fn main() -> anyhow::Result<()> {
         pool,
         config: Arc::new(config.clone()),
         limits: Arc::new(auth::limits::AuthLimits::default()),
+        room_news: tokio::sync::broadcast::channel(256).0,
     };
 
     let app = Router::new()
