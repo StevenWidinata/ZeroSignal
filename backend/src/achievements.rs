@@ -277,206 +277,224 @@ async fn count(pool: &sqlx::PgPool, sql: &str, user_id: Uuid) -> AppResult<i64> 
     Ok(sqlx::query_scalar::<_, Option<i64>>(sql).bind(user_id).fetch_one(pool).await?.unwrap_or(0))
 }
 
+/// A sqlx read as an `AppResult`, so it can join the others in `try_join!`.
+async fn one<T>(read: impl std::future::Future<Output = Result<T, sqlx::Error>>) -> AppResult<T> {
+    Ok(read.await?)
+}
+
 pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> {
-    let cf: (i64, i64, i64, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*),
-                  COUNT(*) FILTER (WHERE difficulty IN ('medium', 'hard', 'impossible')),
-                  COUNT(*) FILTER (WHERE difficulty IN ('hard', 'impossible')),
-                  COUNT(*) FILTER (WHERE difficulty = 'impossible'),
-                  COUNT(*) FILTER (WHERE best_of = 5 AND ai_wins = 0)
-           FROM cf_matches WHERE user_id = $1 AND status = 'won'"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let ttt: (i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE status = 'won'),
-                  COUNT(*) FILTER (WHERE status = 'drawn' AND difficulty = 'hard')
-           FROM ttt_matches WHERE user_id = $1"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let ab: (i64, Option<i32>) = sqlx::query_as(
-        "SELECT COUNT(*), MAX(score) FROM scores WHERE user_id = $1 AND game_id = 'sling-squad'",
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let campaign = crate::sling_squad::campaign(&crate::sling_squad::level_bests(pool, user_id).await?);
-    let ledger: (i64, i64, Option<i64>) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE reason = 'token_wheel'),
-                  COUNT(*) FILTER (WHERE reason = 'mystery_box'),
-                  SUM(-coins) FILTER (WHERE coins < 0)::BIGINT
-           FROM wallet_ledger WHERE user_id = $1"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
+    // The reads don't depend on each other: run them side by side (the
+    // pool caps how many at once) instead of ~35 round trips in a row.
+    let (
+        cf,
+        ttt,
+        ab,
+        ledger,
+        wam,
+        mf,
+        g2048,
+        chess,
+        sonar,
+        sonar_tactics_wins,
+        sonar_best_mk,
+        sonar_campaign,
+        brick_levels,
+        brick_runs,
+        flap,
+        rally,
+        picross,
+        block,
+        snake,
+        checkers,
+        sudoku,
+        memory,
+        memory_bought,
+        paid_skins,
+        ttt_paid,
+        bests,
+        level,
+        inv,
+        stored,
+        photos,
+        best_login_day,
+        quests_claimed,
+        quest_full_days,
+    ) = tokio::try_join!(
+        one::<(i64, i64, i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*),
+                      COUNT(*) FILTER (WHERE difficulty IN ('medium', 'hard', 'impossible')),
+                      COUNT(*) FILTER (WHERE difficulty IN ('hard', 'impossible')),
+                      COUNT(*) FILTER (WHERE difficulty = 'impossible'),
+                      COUNT(*) FILTER (WHERE best_of = 5 AND ai_wins = 0)
+               FROM cf_matches WHERE user_id = $1 AND status = 'won'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*) FILTER (WHERE status = 'won'),
+                      COUNT(*) FILTER (WHERE status = 'drawn' AND difficulty = 'hard')
+               FROM ttt_matches WHERE user_id = $1"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, Option<i32>)>(sqlx::query_as(
+            "SELECT COUNT(*), MAX(score) FROM scores WHERE user_id = $1 AND game_id = 'sling-squad'",
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, Option<i64>)>(sqlx::query_as(
+            r#"SELECT COUNT(*) FILTER (WHERE reason = 'token_wheel'),
+                      COUNT(*) FILTER (WHERE reason = 'mystery_box'),
+                      SUM(-coins) FILTER (WHERE coins < 0)::BIGINT
+               FROM wallet_ledger WHERE user_id = $1"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, Option<i32>, Option<bool>, Option<i32>, Option<i64>)>(sqlx::query_as(
+            r#"SELECT COUNT(*), MAX(score), BOOL_OR(fever),
+                      MAX(ended_ms) FILTER (WHERE mode = 'survival'),
+                      SUM(bosses_beaten)::BIGINT
+               FROM wam_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, Option<i32>)>(sqlx::query_as(
+            r#"SELECT COUNT(*),
+                      COUNT(*) FILTER (WHERE difficulty = 'expert'),
+                      MIN(time_ms) FILTER (WHERE difficulty = 'beginner')
+               FROM mf_games WHERE user_id = $1 AND status = 'won'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, Option<i32>, Option<bool>)>(sqlx::query_as(
+            r#"SELECT COUNT(*), MAX(max_tile), BOOL_OR(max_tile >= 2048 AND undos_used = 0)
+               FROM g2048_runs WHERE user_id = $1 AND finished_at IS NOT NULL AND NOT abandoned"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*) FILTER (WHERE ending = 'checkmate'),
+                      COUNT(*) FILTER (WHERE level = 'master'),
+                      COUNT(*) FILTER (WHERE ending = 'checkmate' AND array_length(string_to_array(moves, ' '), 1) < 40)
+               FROM chess_games WHERE user_id = $1 AND status = 'won'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*),
+                      COUNT(*) FILTER (WHERE level = 'master'),
+                      COUNT(*) FILTER (WHERE level <> 'easy' AND ships_lost = 0)
+               FROM sonar_games WHERE user_id = $1 AND status = 'won'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        count(pool, "SELECT COUNT(*) FROM sonar_games WHERE user_id = $1 AND status = 'won' AND mode <> 'classic'", user_id),
+        count(pool, "SELECT MAX(level)::BIGINT FROM sonar_upgrades WHERE user_id = $1", user_id),
+        one::<(i64, Option<i64>)>(sqlx::query_as("SELECT COUNT(*), SUM(stars)::BIGINT FROM sonar_campaign WHERE user_id = $1").bind(user_id).fetch_one(pool)),
+        one::<(i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*) FILTER (WHERE level <= 12), COUNT(*) FILTER (WHERE stars = 3)
+               FROM brick_levels WHERE user_id = $1"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(Option<i32>, Option<i32>)>(sqlx::query_as(
+            r#"SELECT MAX(wave) FILTER (WHERE mode = 'endless'), MAX(best_chain)
+               FROM brick_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(Option<i32>, Option<i64>)>(sqlx::query_as(
+            r#"SELECT MAX(gaps), SUM(bars)::BIGINT
+               FROM flap_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, Option<i32>, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*) FILTER (WHERE won AND level = 3), MAX(longest_rally),
+                      COUNT(*) FILTER (WHERE won AND target IN (7, 11) AND score_bot = 0),
+                      COUNT(*) FILTER (WHERE won AND mode = 'chaos')
+               FROM rally_matches WHERE user_id = $1 AND ended_by IN ('win', 'time', 'quit')"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1),
+                      (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1 AND stars = 3),
+                      (SELECT COUNT(*) FROM picross_games
+                        WHERE user_id = $1 AND mode = 'random' AND size = 20 AND status = 'won' AND time_ms < 600000),
+                      (SELECT COUNT(*) FROM picross_races WHERE user_id = $1 AND won AND mode = 'chaos')"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(Option<i32>, Option<i32>, Option<i32>, i64)>(sqlx::query_as(
+            r#"SELECT (SELECT MAX(level) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
+                      (SELECT MAX(score) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
+                      (SELECT GREATEST(
+                          (SELECT MAX(max_chain) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
+                          (SELECT MAX(max_chain) FROM block_drop_matches WHERE user_id = $1))),
+                      (SELECT COUNT(*) FROM block_drop_matches WHERE user_id = $1 AND won)"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, Option<i32>, Option<i64>, Option<i32>)>(sqlx::query_as(
+            r#"SELECT COUNT(*), MAX(max_length), SUM(bugs_eaten)::BIGINT, MAX(score)
+               FROM snake_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*),
+                      COUNT(*) FILTER (WHERE level = 'master'),
+                      COUNT(*) FILTER (WHERE level <> 'easy' AND pieces_left >= 10)
+               FROM checkers_games WHERE user_id = $1 AND status = 'won'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*),
+                      COUNT(*) FILTER (WHERE level = 'expert'),
+                      COUNT(*) FILTER (WHERE level <> 'easy' AND hints = 0 AND time_ms < 300000)
+               FROM sudoku_games WHERE user_id = $1 AND status = 'won'"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        one::<(i64, i64, i64)>(sqlx::query_as(
+            r#"SELECT COUNT(*) FILTER (WHERE result = 'win'),
+                      COALESCE(MAX(best_run), 0)::BIGINT,
+                      COUNT(*) FILTER (WHERE result = 'win' AND mode = 'chaos')
+               FROM memory_games WHERE user_id = $1"#,
+        )
+        .bind(user_id)
+        .fetch_one(pool)),
+        count(pool, "SELECT COUNT(*) FROM memory_items WHERE user_id = $1", user_id),
+        count(pool, "SELECT COUNT(DISTINCT skin_id) FROM user_skins WHERE user_id = $1", user_id),
+        count(pool, "SELECT COUNT(DISTINCT item_key) FROM ttt_items WHERE user_id = $1", user_id),
+        crate::sling_squad::level_bests(pool, user_id),
+        level_of(pool, user_id),
+        inventory(pool, user_id),
+        stored_loadout(pool, user_id),
+        count(pool, "SELECT COUNT(*) FROM user_photos WHERE user_id = $1", user_id),
+        count(pool, "SELECT MAX(streak_day)::BIGINT FROM login_claims WHERE user_id = $1", user_id),
+        count(pool, "SELECT COUNT(*) FROM daily_quests WHERE user_id = $1 AND claimed_at IS NOT NULL", user_id),
+        count(pool, "SELECT COUNT(*) FROM daily_quest_days WHERE user_id = $1 AND bonus_claimed", user_id),
+    )?;
+    let campaign = crate::sling_squad::campaign(&bests);
 
-    let wam: (i64, Option<i32>, Option<bool>, Option<i32>, Option<i64>) = sqlx::query_as(
-        r#"SELECT COUNT(*), MAX(score), BOOL_OR(fever),
-                  MAX(ended_ms) FILTER (WHERE mode = 'survival'),
-                  SUM(bosses_beaten)::BIGINT
-           FROM wam_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
 
-    let mf: (i64, i64, Option<i32>) = sqlx::query_as(
-        r#"SELECT COUNT(*),
-                  COUNT(*) FILTER (WHERE difficulty = 'expert'),
-                  MIN(time_ms) FILTER (WHERE difficulty = 'beginner')
-           FROM mf_games WHERE user_id = $1 AND status = 'won'"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
 
-    let g2048: (i64, Option<i32>, Option<bool>) = sqlx::query_as(
-        r#"SELECT COUNT(*), MAX(max_tile), BOOL_OR(max_tile >= 2048 AND undos_used = 0)
-           FROM g2048_runs WHERE user_id = $1 AND finished_at IS NOT NULL AND NOT abandoned"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
 
-    let chess: (i64, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE ending = 'checkmate'),
-                  COUNT(*) FILTER (WHERE level = 'master'),
-                  COUNT(*) FILTER (WHERE ending = 'checkmate' AND array_length(string_to_array(moves, ' '), 1) < 40)
-           FROM chess_games WHERE user_id = $1 AND status = 'won'"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let sonar: (i64, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*),
-                  COUNT(*) FILTER (WHERE level = 'master'),
-                  COUNT(*) FILTER (WHERE level <> 'easy' AND ships_lost = 0)
-           FROM sonar_games WHERE user_id = $1 AND status = 'won'"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let sonar_tactics_wins = count(
-        pool,
-        "SELECT COUNT(*) FROM sonar_games WHERE user_id = $1 AND status = 'won' AND mode <> 'classic'",
-        user_id,
-    )
-    .await?;
-    let sonar_best_mk = count(pool, "SELECT MAX(level)::BIGINT FROM sonar_upgrades WHERE user_id = $1", user_id).await?;
-    let sonar_campaign: (i64, Option<i64>) =
-        sqlx::query_as("SELECT COUNT(*), SUM(stars)::BIGINT FROM sonar_campaign WHERE user_id = $1").bind(user_id).fetch_one(pool).await?;
-    let brick_levels: (i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE level <= 12), COUNT(*) FILTER (WHERE stars = 3)
-           FROM brick_levels WHERE user_id = $1"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let brick_runs: (Option<i32>, Option<i32>) = sqlx::query_as(
-        r#"SELECT MAX(wave) FILTER (WHERE mode = 'endless'), MAX(best_chain)
-           FROM brick_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let flap: (Option<i32>, Option<i64>) = sqlx::query_as(
-        r#"SELECT MAX(gaps), SUM(bars)::BIGINT
-           FROM flap_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
     // Matches the server replayed: finished by a win, the time cap or leaving
     // (an abandoned one never reached the server).
-    let rally: (i64, Option<i32>, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE won AND level = 3), MAX(longest_rally),
-                  COUNT(*) FILTER (WHERE won AND target IN (7, 11) AND score_bot = 0),
-                  COUNT(*) FILTER (WHERE won AND mode = 'chaos')
-           FROM rally_matches WHERE user_id = $1 AND ended_by IN ('win', 'time', 'quit')"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
     // Picture rows exist once solved; the time counts the 30 s per mistake.
-    let picross: (i64, i64, i64, i64) = sqlx::query_as(
-        r#"SELECT (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1),
-                  (SELECT COUNT(*) FROM picross_pictures WHERE user_id = $1 AND stars = 3),
-                  (SELECT COUNT(*) FROM picross_games
-                    WHERE user_id = $1 AND mode = 'random' AND size = 20 AND status = 'won' AND time_ms < 600000),
-                  (SELECT COUNT(*) FROM picross_races WHERE user_id = $1 AND won AND mode = 'chaos')"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
     // Endless runs count once the server replayed them (a refused or
     // abandoned run has no score); versus games are stored per game.
-    let block: (Option<i32>, Option<i32>, Option<i32>, i64) = sqlx::query_as(
-        r#"SELECT (SELECT MAX(level) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
-                  (SELECT MAX(score) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
-                  (SELECT GREATEST(
-                      (SELECT MAX(max_chain) FROM block_drop_runs WHERE user_id = $1 AND score IS NOT NULL),
-                      (SELECT MAX(max_chain) FROM block_drop_matches WHERE user_id = $1))),
-                  (SELECT COUNT(*) FROM block_drop_matches WHERE user_id = $1 AND won)"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let snake: (i64, Option<i32>, Option<i64>, Option<i32>) = sqlx::query_as(
-        r#"SELECT COUNT(*), MAX(max_length), SUM(bugs_eaten)::BIGINT, MAX(score)
-           FROM snake_runs WHERE user_id = $1 AND finished_at IS NOT NULL"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let checkers: (i64, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*),
-                  COUNT(*) FILTER (WHERE level = 'master'),
-                  COUNT(*) FILTER (WHERE level <> 'easy' AND pieces_left >= 10)
-           FROM checkers_games WHERE user_id = $1 AND status = 'won'"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let sudoku: (i64, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*),
-                  COUNT(*) FILTER (WHERE level = 'expert'),
-                  COUNT(*) FILTER (WHERE level <> 'easy' AND hints = 0 AND time_ms < 300000)
-           FROM sudoku_games WHERE user_id = $1 AND status = 'won'"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
-    let memory: (i64, i64, i64) = sqlx::query_as(
-        r#"SELECT COUNT(*) FILTER (WHERE result = 'win'),
-                  COALESCE(MAX(best_run), 0)::BIGINT,
-                  COUNT(*) FILTER (WHERE result = 'win' AND mode = 'chaos')
-           FROM memory_games WHERE user_id = $1"#,
-    )
-    .bind(user_id)
-    .fetch_one(pool)
-    .await?;
     let memory_free = crate::memory::items::items().powers.iter().filter(|p| p.free()).count() as i64;
-    let memory_bought = count(pool, "SELECT COUNT(*) FROM memory_items WHERE user_id = $1", user_id).await?;
     let free_skins = SKINS.iter().filter(|s| s.free).count() as i64;
-    let paid_skins = count(
-        pool,
-        "SELECT COUNT(DISTINCT skin_id) FROM user_skins WHERE user_id = $1",
-        user_id,
-    )
-    .await?;
     let t = ttt_items();
     let ttt_free = t.all().filter(|i| i.free()).count() as i64;
-    let ttt_paid =
-        count(pool, "SELECT COUNT(DISTINCT item_key) FROM ttt_items WHERE user_id = $1", user_id).await?;
 
-    let level = level_of(pool, user_id).await?;
-    let inv = inventory(pool, user_id).await?;
     let c = catalog();
-    let loadout = c.sanitize(&stored_loadout(pool, user_id).await?, level, &inv);
+    let loadout = c.sanitize(&stored, level, &inv);
     let special = |id: &str| c.item(id).is_some_and(|i| i.unlock != Unlock::Starter);
     let worn_special = loadout.values().filter(|id| special(id)).count() as i64;
     let owned_special =
@@ -494,7 +512,7 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         ttt_hard_draws: ttt.1,
         ttt_items_owned: ttt_free + ttt_paid,
         ttt_items_total: t.all().count() as i64,
-        has_photo: count(pool, "SELECT COUNT(*) FROM user_photos WHERE user_id = $1", user_id).await? > 0,
+        has_photo: photos > 0,
         ab_rounds: ab.0,
         ab_best: campaign.score.max(i64::from(ab.1.unwrap_or(0))),
         ab_levels_cleared: campaign.levels_cleared,
@@ -505,24 +523,9 @@ pub async fn load_stats(pool: &sqlx::PgPool, user_id: Uuid) -> AppResult<Stats> 
         worn_special,
         owned_special,
         coins_spent: ledger.2.unwrap_or(0),
-        best_login_day: count(
-            pool,
-            "SELECT MAX(streak_day)::BIGINT FROM login_claims WHERE user_id = $1",
-            user_id,
-        )
-        .await?,
-        quests_claimed: count(
-            pool,
-            "SELECT COUNT(*) FROM daily_quests WHERE user_id = $1 AND claimed_at IS NOT NULL",
-            user_id,
-        )
-        .await?,
-        quest_full_days: count(
-            pool,
-            "SELECT COUNT(*) FROM daily_quest_days WHERE user_id = $1 AND bonus_claimed",
-            user_id,
-        )
-        .await?,
+        best_login_day,
+        quests_claimed,
+        quest_full_days,
         wam_rounds: wam.0,
         wam_best: wam.1.unwrap_or(0) as i64,
         wam_fever: wam.2.unwrap_or(false),
