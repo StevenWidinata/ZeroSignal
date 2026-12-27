@@ -1,7 +1,7 @@
 import Matter from "matter-js";
 import type { Bird } from "../../api/types";
 import { hasActiveAbility } from "./birds";
-import { MATERIAL_COLOR, findWorld, type Level, type Material } from "./levels";
+import { MATERIAL_COLOR, findWorld, type Level } from "./levels";
 import { currentAction } from "../../platform/keymap";
 import {
   PHYS,
@@ -14,10 +14,8 @@ import {
   launchVelocity,
   predictPath,
 } from "./physics";
+import { PX_PER_STEP, SCALE, STEP_MS, createWorld, type WorldTarget } from "./world";
 
-const SCALE = 8; // world units -> canvas px
-const STEP_MS = 1000 / 60; // one physics step (matches server DT)
-const PX_PER_STEP = SCALE * PHYS.DT; // world u/s -> matter px/step
 export const MAX_SHOTS = 5; // must match backend scores.rs MAX_SHOTS
 const MAX_DRAG_PX = 12 * SCALE; // pull distance for 100% power
 const MIN_POWER = 0.08; // smaller pulls cancel instead of wasting a bird
@@ -38,15 +36,7 @@ interface EngineCallbacks {
   onStatus: (msg: string) => void;
 }
 
-interface Target {
-  body: Matter.Body;
-  hp: number;
-  isPig: boolean;
-  massWorld: number;
-  destroyed: boolean;
-  /** Block material (colors); pigs have none. */
-  material?: Material;
-}
+type Target = WorldTarget;
 
 interface Particle {
   x: number;
@@ -167,14 +157,9 @@ export class GameEngine {
     if (!ctx) throw new Error("canvas 2d context unavailable");
     this.ctx = ctx;
 
-    this.engine = Matter.Engine.create();
-    // Make matter's gravity equal the server's in px/step^2.
-    this.engine.gravity.scale = 1;
-    this.engine.gravity.x = 0;
-    this.engine.gravity.y =
-      (PHYS.GRAVITY * SCALE * PHYS.DT * PHYS.DT) / (STEP_MS * STEP_MS);
-
-    this.buildWorld();
+    const world = createWorld(level);
+    this.engine = world.engine;
+    this.targets = world.targets;
     this.attachInput();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -195,43 +180,6 @@ export class GameEngine {
   }
 
   // ---------- world ----------
-
-  private buildWorld() {
-    const w = this.level.width * SCALE;
-    const h = this.level.height * SCALE;
-    const ground = Matter.Bodies.rectangle(w / 2, h + 0.5 * SCALE, w * 2, SCALE, {
-      isStatic: true,
-      restitution: 0.1,
-      label: "ground",
-    });
-    Matter.Composite.add(this.engine.world, ground);
-
-    for (const b of this.level.blocks) {
-      const c = this.toPx(b.x, b.y + b.h / 2);
-      const body = Matter.Bodies.rectangle(c.x, c.y, b.w * SCALE, b.h * SCALE, {
-        density: 0.001,
-        restitution: 0.05,
-        frictionAir: 0,
-        label: "block",
-      });
-      this.addTarget(body, b.hp, false, b.w * b.h * 1.0, b.m);
-    }
-    for (const p of this.level.pigs) {
-      const c = this.toPx(p.x, p.y);
-      const body = Matter.Bodies.circle(c.x, c.y, p.r * SCALE, {
-        density: 0.0006,
-        restitution: 0.1,
-        frictionAir: 0,
-        label: "pig",
-      });
-      this.addTarget(body, p.hp, true, Math.PI * p.r * p.r * 0.6);
-    }
-  }
-
-  private addTarget(body: Matter.Body, hp: number, isPig: boolean, massWorld: number, material?: Material) {
-    Matter.Composite.add(this.engine.world, body);
-    this.targets.push({ body, hp, isPig, massWorld, destroyed: false, material });
-  }
 
   // ---------- main loop ----------
 
