@@ -227,6 +227,18 @@
 .brick-pop.good { color: #9ad8ff; }
 .brick-pop.bad { color: #ff8a8d; }
 .brick-pop.combo { color: #ffd0a8; }
+.brick-pop.note {
+  width: 80%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.6;
+  color: #9ad8ff;
+  animation: brick-note 2.4s var(--ease) forwards;
+}
+@keyframes brick-note {
+  0%, 75% { transform: translate(-50%, -50%); opacity: 1; }
+  100% { transform: translate(-50%, -90%); opacity: 0; }
+}
 @keyframes brick-pop {
   to { transform: translate(-50%, -160%); opacity: 0; }
 }

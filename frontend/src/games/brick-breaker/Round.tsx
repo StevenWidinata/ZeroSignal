@@ -19,7 +19,7 @@ interface Pop {
   x: number;
   y: number;
   text: string;
-  tone: "good" | "gold" | "bad" | "combo";
+  tone: "good" | "gold" | "bad" | "combo" | "note";
 }
 
 export interface RoundLook {
@@ -75,6 +75,7 @@ export default function Round({ game, level, look, buttons, onDone }: Props) {
   const done = useRef(false);
   const popId = useRef(0);
   const lastMult = useRef(1);
+  const assistShown = useRef(false);
   const bursts = useRef(new Bursts());
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -255,6 +256,13 @@ export default function Round({ game, level, look, buttons, onDone }: Props) {
           steps++;
         }
         if (game.over !== null) finishRun(null);
+        // Say once per level/wave when the last-bricks aim help starts.
+        const left = game.bricks.filter((b) => b.alive && b.kind !== "s").length;
+        if (left > rules.assist_bricks) assistShown.current = false;
+        else if (left > 0 && !assistShown.current && game.over === null) {
+          assistShown.current = true;
+          addPop(rules.width / 2, rules.height * 0.55, "Last bricks: your bounces now lean toward them", "note", 2400);
+        }
         refreshHud(hudKey(game));
       }
       lastNow.current = t;

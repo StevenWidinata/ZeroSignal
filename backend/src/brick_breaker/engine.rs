@@ -91,6 +91,8 @@ pub struct Rules {
     pub life_bonus: u32,
     pub wave_bonus: u32,
     pub stall_ticks: u32,
+    pub assist_bricks: usize,
+    pub assist_lean: usize,
     pub waves: WaveRules,
     pub max_ticks: u32,
     pub max_inputs: usize,
@@ -670,6 +672,7 @@ impl Game {
             } else {
                 b.sx
             };
+            let a = self.assist_angle(b.x, a, sx);
             let ball = &mut self.balls[i];
             ball.a = a;
             ball.sx = sx;
@@ -692,6 +695,66 @@ impl Game {
             return true;
         }
         false
+    }
+
+    /// Last-bricks assist: with only a few breakable bricks left, lean the
+    /// paddle's angle `a` (up to `assist_lean` steps, same direction `sx`)
+    /// toward the brick the ball would reach nearest, bouncing off the side
+    /// walls, among bricks it has a clear path to. The player's own angle
+    /// wins ties and stays when no lean has a clear path.
+    fn assist_angle(&self, x: i32, a: usize, sx: i32) -> usize {
+        let r = rules();
+        let targets: Vec<&Brick> = self.bricks.iter().filter(|b| b.alive && b.kind != Kind::Steel).collect();
+        if targets.is_empty() || targets.len() > r.assist_bricks {
+            return a;
+        }
+        let y = i64::from(r.paddle_y - r.ball_r);
+        let lo = i64::from(r.ball_r);
+        let span = i64::from(r.width - 2 * r.ball_r);
+        let rr = r.ball_r;
+        // Where the ball is at height `yy` on angle `c`, side walls unfolded.
+        let x_at = |c: usize, yy: i64| -> i32 {
+            let [ax, ay] = r.angles[c];
+            let u = i64::from(x) - lo + i64::from(sx) * (y - yy) * i64::from(ax) / i64::from(ay);
+            let m = u.rem_euclid(2 * span);
+            (if m <= span { m } else { 2 * span - m } + lo) as i32
+        };
+        // How far angle `c` lands from the nearest brick it has a clear path
+        // to (other bricks in the way don't count); None if it has none.
+        let miss = |c: usize| -> Option<i64> {
+            targets
+                .iter()
+                .filter(|t| {
+                    let ty = i64::from(t.y + t.h);
+                    let mut yy = y - i64::from(r.brick_h / 2);
+                    while yy > ty {
+                        let bx = x_at(c, yy);
+                        let blocked = self.bricks.iter().any(|o| {
+                            o.alive && !std::ptr::eq(o, **t) && overlap(bx - rr, yy as i32 - rr, rr * 2, rr * 2, o.x, o.y, o.w, o.h)
+                        });
+                        if blocked {
+                            return false;
+                        }
+                        yy -= i64::from(r.brick_h / 2);
+                    }
+                    true
+                })
+                .map(|t| (i64::from(x_at(c, i64::from(t.y + t.h / 2))) - i64::from(t.x + t.w / 2)).abs())
+                .min()
+        };
+        // The player's own angle, unless a clear one lands nearer.
+        let mut best = (miss(a).unwrap_or(i64::MAX), a);
+        let n = r.angles.len();
+        for step in 1..=r.assist_lean {
+            for c in [a.checked_sub(step), Some(a + step).filter(|&c| c < n)].into_iter().flatten() {
+                if let Some(d) = miss(c) {
+                    if d < best.0 {
+                        best = (d, c);
+                    }
+                }
+            }
+        }
+        best.1
     }
 
     fn move_ball(&mut self, i: usize) {

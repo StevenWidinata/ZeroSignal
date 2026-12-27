@@ -419,7 +419,7 @@ export class Game {
       const n = r.angles.length;
       const a = Math.min(n - 1, div(Math.abs(off) * n, div(pw, 2) + rr));
       const sx = off > 0 ? 1 : off < 0 ? -1 : b.sx;
-      b.a = a;
+      b.a = this.assistAngle(b.x, a, sx);
       b.sx = sx;
       b.sy = -1;
       b.y = r.paddle_y - rr;
@@ -439,6 +439,59 @@ export class Game {
       return true;
     }
     return false;
+  }
+
+  /** Last-bricks assist: with only a few breakable bricks left, lean the
+   * paddle's angle `a` (up to `assist_lean` steps, same direction `sx`)
+   * toward the brick the ball would reach nearest, bouncing off the side
+   * walls, among bricks it has a clear path to. The player's own angle wins
+   * ties and stays when no lean has a clear path. Mirrors the Rust engine. */
+  private assistAngle(x: number, a: number, sx: number): number {
+    const r = rules;
+    const targets = this.bricks.filter((b) => b.alive && b.kind !== "s");
+    if (targets.length === 0 || targets.length > r.assist_bricks) return a;
+    const y = r.paddle_y - r.ball_r;
+    const lo = r.ball_r;
+    const span = r.width - 2 * r.ball_r;
+    const rr = r.ball_r;
+    const xAt = (c: number, yy: number): number => {
+      const [ax, ay] = r.angles[c];
+      const u = x - lo + div(sx * (y - yy) * ax, ay);
+      const m = ((u % (2 * span)) + 2 * span) % (2 * span);
+      return (m <= span ? m : 2 * span - m) + lo;
+    };
+    const miss = (c: number): number | null => {
+      let best: number | null = null;
+      for (const t of targets) {
+        const ty = t.y + t.h;
+        let clear = true;
+        for (let yy = y - div(r.brick_h, 2); yy > ty; yy -= div(r.brick_h, 2)) {
+          const bx = xAt(c, yy);
+          if (this.bricks.some((o) => o.alive && o !== t && overlap(bx - rr, yy - rr, rr * 2, rr * 2, o.x, o.y, o.w, o.h))) {
+            clear = false;
+            break;
+          }
+        }
+        if (!clear) continue;
+        const d = Math.abs(xAt(c, t.y + div(t.h, 2)) - (t.x + div(t.w, 2)));
+        if (best === null || d < best) best = d;
+      }
+      return best;
+    };
+    let bestD = miss(a) ?? Number.MAX_SAFE_INTEGER;
+    let bestA = a;
+    const n = r.angles.length;
+    for (let step = 1; step <= r.assist_lean; step++) {
+      for (const c of [a - step, a + step]) {
+        if (c < 0 || c >= n) continue;
+        const d = miss(c);
+        if (d !== null && d < bestD) {
+          bestD = d;
+          bestA = c;
+        }
+      }
+    }
+    return bestA;
   }
 
   private moveBall(i: number): void {

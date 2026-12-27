@@ -52,6 +52,9 @@
   "life_bonus": 300,
   "wave_bonus": 200,
   "stall_ticks": 1200,
+  "_assist": "With `assist_bricks` or fewer breakable bricks left, a paddle bounce may lean up to `assist_lean` angle steps (same direction) toward the remaining brick it would land nearest to, side-wall bounces included.",
+  "assist_bricks": 3,
+  "assist_lean": 1,
 
   "waves": {
     "rows_start": 4,

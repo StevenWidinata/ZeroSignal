@@ -247,4 +247,36 @@ mod tests {
             );
         }
     }
+
+    /// How long the last 3 breakable bricks take compared with the rest:
+    /// `cargo test --release brick_print_endgame -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn brick_print_endgame() {
+        use super::super::engine::{tests::bot_input, Kind};
+        let (mut tot_main, mut tot_tail) = (0u64, 0u64);
+        for cl in levels() {
+            let lv = &cl.level;
+            let (mut main, mut tail) = (0u64, 0u64);
+            for seed in 1..=3u32 {
+                let mut g = Game::new(seed, Some(lv));
+                let mut at3 = None;
+                while g.over.is_none() && g.tick < 200_000 {
+                    let left = g.bricks.iter().filter(|b| b.alive && b.kind != Kind::Steel).count();
+                    if left <= 3 && at3.is_none() {
+                        at3 = Some(g.tick);
+                    }
+                    let (t, l, f) = bot_input(&g, seed % 5);
+                    g.step(t, l, f);
+                }
+                let a = u64::from(at3.unwrap_or(g.tick));
+                main += a;
+                tail += u64::from(g.tick) - a;
+            }
+            tot_main += main;
+            tot_tail += tail;
+            eprintln!("level {:2} {:<18} main {:5.1} s  last-3 {:5.1} s", lv.id, lv.name, main as f64 / 180.0, tail as f64 / 180.0);
+        }
+        eprintln!("TOTAL main {:.0} s, last-3 {:.0} s ({:.0}% of play)", tot_main as f64 / 180.0, tot_tail as f64 / 180.0, 100.0 * tot_tail as f64 / (tot_main + tot_tail) as f64);
+    }
 }
