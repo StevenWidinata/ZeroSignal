@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RunOverlay, useCountdown } from "../../components/run/Countdown";
 import { Bursts } from "../../platform/burst";
+import { useHudRefresh } from "../../platform/hud";
 import { keyLabel, keysFor } from "../../platform/keymap";
 import { useGuardWhile } from "../../platform/leaveGuard";
 import { useRunClock } from "../../platform/runClock";
@@ -46,6 +47,12 @@ const MAX_TICKS_PER_FRAME = 6;
 const TAP_PX = 12;
 const TAP_MS = 300;
 
+/** Everything the HUD shows, as one string: it re-renders only when this changes. */
+function hudKey(g: Game): string {
+  const drops = TIMED.map((d) => Math.ceil(g[d.key] / 60)).join(",");
+  return `${g.s.score}|${g.lives}|${g.s.wave}|${g.mult()}|${drops}|${g.balls.some((b) => b.stuck !== null)}|${g.over}`;
+}
+
 const TIMED: { key: "wide" | "slow" | "laser" | "sticky"; drop: Drop }[] = [
   { key: "wide", drop: "wide" },
   { key: "slow", drop: "slow" },
@@ -57,7 +64,7 @@ const TIMED: { key: "wide" | "slow" | "laser" | "sticky"; drop: Drop }[] = [
 export default function Round({ game, level, look, buttons, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [, setFrame] = useState(0);
+  const refreshHud = useHudRefresh();
   const [pops, setPops] = useState<Pop[]>([]);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const control = useRef(new PaddleControl());
@@ -248,7 +255,7 @@ export default function Round({ game, level, look, buttons, onDone }: Props) {
           steps++;
         }
         if (game.over !== null) finishRun(null);
-        setFrame((f) => (f + 1) % 1_000_000);
+        refreshHud(hudKey(game));
       }
       lastNow.current = t;
       bursts.current.step(realDt);

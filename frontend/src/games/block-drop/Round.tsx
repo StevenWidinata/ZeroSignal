@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RunOverlay, useCountdown } from "../../components/run/Countdown";
+import { useHudRefresh } from "../../platform/hud";
 import { keyLabel, keysFor } from "../../platform/keymap";
 import { useGuardWhile } from "../../platform/leaveGuard";
 import { useRunClock } from "../../platform/runClock";
@@ -32,7 +33,7 @@ const MAX_TICKS_PER_FRAME = 6;
 export default function Round({ game, look, best, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [, setFrame] = useState(0);
+  const refreshHud = useHudRefresh();
   const [confirmEnd, setConfirmEnd] = useState(false);
   const control = useRef(new BlockControl());
   const gestures = useRef(new Gestures(24));
@@ -111,7 +112,10 @@ export default function Round({ game, look, best, onDone }: Props) {
           steps++;
         }
         if (game.over !== null) finishRun(null);
-        setFrame((f) => (f + 1) % 1_000_000);
+        // The HUD plus the Hold and Next boxes.
+        refreshHud(
+          `${game.s.score}|${game.s.level}|${game.s.lines}|${game.over}|${JSON.stringify(game.hold)}|${game.holdUsed}|${JSON.stringify(game.queue)}`,
+        );
       }
       lastNow.current = t;
       tickFx(realDt, real);

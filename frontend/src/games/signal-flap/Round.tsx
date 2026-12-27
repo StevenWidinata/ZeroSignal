@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RunOverlay, useCountdown } from "../../components/run/Countdown";
 import { Bursts } from "../../platform/burst";
+import { useHudRefresh } from "../../platform/hud";
 import { keyLabel, keysFor } from "../../platform/keymap";
 import { useGuardWhile } from "../../platform/leaveGuard";
 import { useRunClock } from "../../platform/runClock";
@@ -48,7 +49,7 @@ const TRAIL_LEN = 32;
 export default function Round({ game, look, best, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [, setFrame] = useState(0);
+  const refreshHud = useHudRefresh();
   const [pops, setPops] = useState<Pop[]>([]);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const control = useRef(new FlapControl());
@@ -214,7 +215,8 @@ export default function Round({ game, look, best, onDone }: Props) {
           steps++;
         }
         if (game.over !== null) finishRun(null);
-        setFrame((f) => (f + 1) % 1_000_000);
+        // Everything the screen shows besides the canvas.
+        refreshHud(`${game.s.score}|${game.s.gaps}|${game.s.bars}|${game.started}|${game.over}`);
       }
       lastNow.current = t;
       bursts.current.step(realDt);

@@ -3,6 +3,7 @@ import { RunOverlay, useCountdown } from "../../components/run/Countdown";
 import PingCanvas from "../../mascot/PingCanvas";
 import type { Pose } from "../../mascot/sprite";
 import { Bursts } from "../../platform/burst";
+import { useHudRefresh } from "../../platform/hud";
 import { keyLabel, keysFor } from "../../platform/keymap";
 import { useGuardWhile } from "../../platform/leaveGuard";
 import { useRunClock } from "../../platform/runClock";
@@ -42,7 +43,7 @@ const BOT_PADDLE = { style: "solid", color: "#C9CED8", edge: "#C9CED8" } as cons
 export default function Round({ game, bot, look, rival, buttons, onDone }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [, setFrame] = useState(0);
+  const refreshHud = useHudRefresh();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [call, setCall] = useState<{ text: string; pose: Pose | null }>({ text: "First to " + game.target, pose: null });
   const control = useRef(new RallyControl());
@@ -176,7 +177,8 @@ export default function Round({ game, bot, look, rival, buttons, onDone }: Props
           steps++;
         }
         if (game.over !== null) finishMatch(null);
-        setFrame((f) => (f + 1) % 1_000_000);
+        // Classic shows only the score; Chaos's power bar counts down live.
+        refreshHud(game.pads[0].kit.length > 0 ? String(game.tick) : `${game.s.score.join(":")}|${game.s.winner}|${game.over}`);
       }
       lastNow.current = t;
       bursts.current.step(realDt);
