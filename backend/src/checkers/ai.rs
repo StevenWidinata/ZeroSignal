@@ -48,8 +48,10 @@ impl Level {
     /// (max search depth, chance in % of a random reasonable move, eval noise).
     fn style(self) -> (u8, u32, i32) {
         match self {
-            Level::Easy => (2, 40, 60),
-            Level::Medium => (4, 12, 20),
+            // Tuned against a beginner who never hangs a piece on purpose:
+            // they come out ahead ~70% of games on Easy, ~30% on Medium.
+            Level::Easy => (1, 50, 80),
+            Level::Medium => (3, 40, 60),
             Level::Hard => (5, 0, 10),
             Level::Master => (14, 0, 0),
         }
@@ -188,7 +190,11 @@ fn scored_moves(g: &Game, depth: u8, deadline: Instant, exact: bool) -> Option<V
 /// Zero-Bot's move within `budget` (iterative deepening up to the level's
 /// depth; keeps the deepest search that finished).
 pub fn best_move(g: &Game, level: Level, budget: Duration, rng: &mut impl Rng) -> Option<Move> {
-    let (depth, random, noise) = level.style();
+    pick(g, level.style(), budget, rng)
+}
+
+/// `best_move` with a level's (depth, random %, noise) given directly.
+fn pick(g: &Game, (depth, random, noise): (u8, u32, i32), budget: Duration, rng: &mut impl Rng) -> Option<Move> {
     let deadline = Instant::now() + budget;
     let exact = random > 0 || noise > 0;
     let mut best: Option<Vec<(Move, i32)>> = None;
@@ -307,6 +313,74 @@ mod tests {
                 }
             }
             println!("LADDER {strong:?} vs {weak:?}: {w} wins, {d} draws, {l} losses");
+        }
+    }
+
+    /// Material for `side` minus the other (a king counts 3 men... roughly 1.5).
+    fn mat(g: &Game, side: Side) -> i32 {
+        let (m, k) = g.count(side);
+        let (om, ok) = g.count(side.other());
+        (2 * m + 3 * k) as i32 - (2 * om + 3 * ok) as i32
+    }
+
+    /// Beginners. 0 random: any legal move. 1 novice: the move that leaves
+    /// the most material after the other side's best immediate reply.
+    fn beginner(g: &Game, kind: u8, rng: &mut impl Rng) -> Move {
+        let moves = g.legal_moves();
+        if kind == 0 {
+            return moves[rng.gen_range(0..moves.len())].clone();
+        }
+        let me = g.turn;
+        let mut best = (i32::MIN, Vec::new());
+        for m in &moves {
+            let mut t = g.clone();
+            t.apply(m);
+            let worst = t
+                .legal_moves()
+                .iter()
+                .map(|r| {
+                    let mut u = t.clone();
+                    u.apply(r);
+                    mat(&u, me)
+                })
+                .min()
+                .unwrap_or(1000);
+            if worst > best.0 {
+                best = (worst, vec![m.clone()]);
+            } else if worst == best.0 {
+                best.1.push(m.clone());
+            }
+        }
+        best.1.swap_remove(rng.gen_range(0..best.1.len()))
+    }
+
+    /// `cargo test --release checkers_print_vs_beginners -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn checkers_print_vs_beginners() {
+        let mut rng = ChaCha8Rng::seed_from_u64(3);
+        for level in Level::ALL {
+            for (name, kind) in [("random", 0u8), ("novice", 1u8)] {
+                let games = if level == Level::Master { 6 } else { 40 };
+                let (mut w, mut d, mut l, mut ahead) = (0, 0, 0, 0);
+                for n in 0..games {
+                    let mut g = Game::new();
+                    let human = if n % 2 == 0 { Side::Dark } else { Side::Light };
+                    while g.outcome() == Outcome::Ongoing && g.moves.len() < 200 {
+                        let m = if g.turn == human { beginner(&g, kind, &mut rng) } else { best_move(&g, level, Duration::from_millis(300), &mut rng).unwrap() };
+                        g.apply(&m);
+                    }
+                    match g.outcome() {
+                        Outcome::Win(s) if s == human => w += 1,
+                        Outcome::Win(_) => l += 1,
+                        _ => {
+                            d += 1;
+                            if mat(&g, human) > 0 { ahead += 1 }
+                        }
+                    }
+                }
+                eprintln!("CHECKERS {level:?} vs {name}: beginner wins {w}, draws/unfinished {d} (ahead {ahead}), losses {l}");
+            }
         }
     }
 }
