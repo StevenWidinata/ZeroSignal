@@ -43,21 +43,54 @@ export function mergeNotice(m: MergeSummary): string {
 
 let guestPromise: Promise<User | null> | null = null;
 
+/** The last signed-in user, shown at once on the next visit while the
+ * server confirms the session (so the header doesn't jump). Display only:
+ * the server still checks the token on every request. */
+const HINT_KEY = "zs_user";
+
+function readHint(): User | null {
+  try {
+    if (!getToken()) return null;
+    const u = JSON.parse(localStorage.getItem(HINT_KEY) ?? "null") as Partial<User> | null;
+    if (u && typeof u.id === "string" && typeof u.username === "string" && typeof u.email === "string" && typeof u.is_guest === "boolean")
+      return { id: u.id, username: u.username, email: u.email, is_guest: u.is_guest };
+  } catch {
+    // No storage (tests, private mode): start signed out.
+  }
+  return null;
+}
+
+function writeHint(user: User | null) {
+  try {
+    if (user) localStorage.setItem(HINT_KEY, JSON.stringify({ id: user.id, username: user.username, email: user.email, is_guest: user.is_guest }));
+    else localStorage.removeItem(HINT_KEY);
+  } catch {
+    // Storage full or blocked: the hint is optional.
+  }
+}
+
+/** Same person, same details (keeps the old object so effects don't rerun). */
+export function sameUser(a: User | null, b: User): boolean {
+  return !!a && a.id === b.id && a.username === b.username && a.email === b.email && a.is_guest === b.is_guest;
+}
+
 export const useAuth = create<AuthState>((set, get) => ({
-  user: null,
+  user: readHint(),
   loading: false,
   initialized: false,
   notice: null,
 
   async init() {
     if (!getToken()) {
-      set({ initialized: true });
+      set({ user: null, initialized: true });
       return;
     }
     try {
-      const { token, ...user } = await api.me();
+      const { token, ...me } = await api.me();
       if (token) setToken(token); // guests: keep the session alive
-      set({ user, initialized: true });
+      const user: User = { id: me.id, username: me.username, email: me.email, is_guest: me.is_guest };
+      const shown = get().user;
+      set({ user: sameUser(shown, user) ? shown : user, initialized: true });
     } catch {
       setToken(null);
       set({ user: null, initialized: true });
@@ -136,3 +169,8 @@ function finish(res: AuthResponse) {
   setToken(res.token);
   useAuth.setState({ user: res.user });
 }
+
+// Remember who's signed in for the next visit (forgotten on sign-out).
+useAuth.subscribe((s, prev) => {
+  if (s.user !== prev.user) writeHint(s.user);
+});

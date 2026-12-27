@@ -5,7 +5,19 @@ const fmt = (n: number) => n.toLocaleString();
 /** Coins, tokens and level shown in the nav for signed-in players. */
 export default function WalletChip() {
   const w = useWallet((s) => s.wallet);
-  if (!w) return null;
+  // Hold the chip's place while the balance loads, so the header doesn't
+  // reflow (and push the page down) when it arrives.
+  if (!w)
+    return (
+      <div className="wallet-chip wallet-chip-loading" aria-hidden="true">
+        <span className="wallet-level">
+          Lv –
+          <span className="wallet-xp" />
+        </span>
+        <span>🪙 –</span>
+        <span>🎟 –</span>
+      </div>
+    );
   const pct = w.xp_for_next ? Math.min(100, (w.xp_into_level / w.xp_for_next) * 100) : 0;
   return (
     <div

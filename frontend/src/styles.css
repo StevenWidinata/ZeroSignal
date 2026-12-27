@@ -129,6 +129,12 @@ h3 {
   padding: 0 20px 56px;
 }
 
+/* Pages fill in after their code and data arrive: keep the footer below the
+   fold meanwhile, so it doesn't jump down as they grow. */
+#main {
+  min-height: 100vh;
+}
+
 /* ---------- Pixel surfaces ---------- */
 .panel,
 .auth-card,
@@ -2239,6 +2245,11 @@ html[data-text="xl"] { font-size: 20px; }
   border-radius: var(--radius);
   white-space: nowrap;
 }
+
+.wallet-chip-loading {
+  opacity: 0.55;
+}
+
 .wallet-level {
   display: grid;
   gap: 3px;
