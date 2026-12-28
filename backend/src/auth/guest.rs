@@ -115,7 +115,7 @@ pub struct MergeSummary {
 
 /// Unfinished-game condition per table that allows one at a time (the
 /// account keeps its own).
-const ACTIVE: [(&str, &str); 10] = [
+const ACTIVE: [(&str, &str); 11] = [
     ("cf_matches", "status = 'active'"),
     ("ttt_matches", "status = 'active'"),
     ("mf_games", "status IN ('new', 'playing')"),
@@ -126,10 +126,11 @@ const ACTIVE: [(&str, &str); 10] = [
     ("sudoku_games", "status = 'playing'"),
     ("picross_games", "status = 'playing'"),
     ("block_drop_runs", "finished_at IS NULL"),
+    ("memory_bot_games", "status = 'active'"),
 ];
 /// Game history tables moved as a whole (every table with one row per
 /// game, run or online match).
-const GAME_TABLES: [&str; 18] = [
+const GAME_TABLES: [&str; 19] = [
     "cf_matches",
     "ttt_matches",
     "wam_runs",
@@ -148,6 +149,7 @@ const GAME_TABLES: [&str; 18] = [
     "memory_games",
     "picross_races",
     "block_drop_matches",
+    "memory_bot_games",
 ];
 /// Owned items: (table, item key). The account keeps its own copy.
 const ITEM_TABLES: [(&str, &str); 15] = [

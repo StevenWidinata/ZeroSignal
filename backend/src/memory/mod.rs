@@ -4,5 +4,6 @@
 
 pub mod ai;
 pub mod api;
+pub mod bot_api;
 pub mod items;
 pub mod rules;

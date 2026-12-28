@@ -1,5 +1,5 @@
 //! Memory Match routes outside the room: the power-up locker (see and buy
-//! powers), plus what the online rooms call when a game ends (one
+//! powers), plus what rooms and Zero-Bot games call when a game ends (one
 //! `memory_games` row per player, quests).
 
 use axum::extract::State;
@@ -90,18 +90,31 @@ pub async fn buy(State(state): State<AppState>, user: AuthUser, Json(req): Json<
     Ok(Json(collection_of(&state, user.user_id).await?))
 }
 
-/// A finished room game: save it for `user_id` (who played as `player`,
-/// 0 = moved first) and move their quests along.
-pub async fn record_game(tx: &mut Transaction<'_, Postgres>, room_id: Uuid, user_id: Uuid, g: &Game, player: usize) -> AppResult<()> {
-    let result = match g.pairs[player].cmp(&g.pairs[1 - player]) {
+/// How a finished board went for `player`: more pairs wins.
+pub fn result_for(g: &Game, player: usize) -> GameResult {
+    match g.pairs[player].cmp(&g.pairs[1 - player]) {
         std::cmp::Ordering::Greater => GameResult::Win,
         std::cmp::Ordering::Less => GameResult::Loss,
         std::cmp::Ordering::Equal => GameResult::Draw,
-    };
+    }
+}
+
+/// A finished game (in a room, or vs Zero-Bot at `bot_level`): save it for
+/// `user_id` (who played as `player`, 0 = moved first) with `result` (a
+/// resign is a loss whatever the pairs) and move their quests along.
+pub async fn record_game(
+    tx: &mut Transaction<'_, Postgres>,
+    room_id: Option<Uuid>,
+    bot_level: Option<&str>,
+    user_id: Uuid,
+    g: &Game,
+    player: usize,
+    result: GameResult,
+) -> AppResult<()> {
     let s = g.stats[player];
     sqlx::query(
-        r#"INSERT INTO memory_games (user_id, room_id, mode, size, result, pairs, misses, best_run, powers)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)"#,
+        r#"INSERT INTO memory_games (user_id, room_id, mode, size, result, pairs, misses, best_run, powers, bot_level)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)"#,
     )
     .bind(user_id)
     .bind(room_id)
@@ -116,6 +129,7 @@ pub async fn record_game(tx: &mut Transaction<'_, Postgres>, room_id: Uuid, user
     .bind(s.misses.min(i16::MAX as u32) as i16)
     .bind(s.best_run as i16)
     .bind(s.powers as i16)
+    .bind(bot_level)
     .execute(&mut **tx)
     .await?;
     let ev = quests::Event::MemoryGame { result, powers: i64::from(s.powers) };

@@ -1156,7 +1156,8 @@ async fn record_memory(tx: &mut Transaction<'_, Postgres>, r: &Room) -> AppResul
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("no Memory Match game")))?;
     for (seat, user) in [(1u8, Some(r.host_id)), (2u8, r.guest_id)] {
         let (Some(user), Some(player)) = (user, r.memory_player(seat)) else { continue };
-        crate::memory::api::record_game(tx, r.id, user, &g, player).await?;
+        let result = crate::memory::api::result_for(&g, player);
+        crate::memory::api::record_game(tx, Some(r.id), None, user, &g, player, result).await?;
     }
     Ok(())
 }
