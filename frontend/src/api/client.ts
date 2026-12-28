@@ -89,6 +89,8 @@ import type {
   PicrossItemKind,
   PicrossRaceMode,
   MemoryCollection,
+  MemoryBotGame,
+  MemoryBotLevel,
   MemoryMode,
   MemorySize,
   SudokuGame,
@@ -652,6 +654,19 @@ export const memoryMatch = {
   },
   buy(id: string) {
     return post<MemoryCollection>(`${MEMORY}/buy`, { id });
+  },
+  /** Games vs Zero-Bot. `kit` (Chaos only): 3 power ids. */
+  botStart(level: MemoryBotLevel, mode: MemoryMode, size: MemorySize, kit?: string[]) {
+    return post<MemoryBotGame>(`${MEMORY}/bot`, { level, mode, size, ...(kit ? { kit: kit.join(",") } : {}) });
+  },
+  botActive() {
+    return request<MemoryBotGame | null>(`${MEMORY}/bot/active`);
+  },
+  botMove(id: string, action: string) {
+    return post<MemoryBotGame>(`${MEMORY}/bot/${id}/move`, { action });
+  },
+  botResign(id: string) {
+    return post<MemoryBotGame>(`${MEMORY}/bot/${id}/resign`);
   },
 };
 

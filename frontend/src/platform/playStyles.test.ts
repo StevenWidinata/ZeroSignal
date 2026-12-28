@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countBy, filterGames, isOnlineOnly, loadFilter, sortedStyles, type PlayFilter } from "./playStyles";
+import { countBy, filterGames, loadFilter, ranksOnline, sortedStyles, type PlayFilter } from "./playStyles";
 import { GAMES, LIVE_GAMES } from "./registry";
 
 /** Words that describe how you play belong in `play`, not in `tags`. */
@@ -25,14 +25,15 @@ describe("play styles", () => {
     expect(ids("online").filter((id) => ids("offline").includes(id))).toEqual([]);
   });
 
-  it("every online game can also be played on one device, unless it's online only", () => {
-    // Echo Rally and Block Drop are real-time and Pixel Picross races online:
-    // the owner chose no shared keyboard for any of them.
-    const noLocal = ["echo-rally", "pixel-picross", "block-drop"];
+  it("every online game can also be played on one device, unless the owner chose not", () => {
+    // Echo Rally and Block Drop are real-time, Pixel Picross races online and
+    // Memory Match hides cards from the other player: no shared screen.
+    const noLocal = ["echo-rally", "pixel-picross", "block-drop", "memory-match"];
     for (const g of filterGames(GAMES, "online")) {
-      if (!isOnlineOnly(g) && !noLocal.includes(g.meta.id)) expect(g.meta.play, g.meta.id).toContain("local");
+      if (!noLocal.includes(g.meta.id)) expect(g.meta.play, g.meta.id).toContain("local");
     }
-    expect(GAMES.filter(isOnlineOnly).map((g) => g.meta.id)).toEqual(["memory-match"]);
+    // Only Memory Match has no score board (its leaderboard is online wins).
+    expect(GAMES.filter(ranksOnline).map((g) => g.meta.id)).toEqual(["memory-match"]);
   });
 
   it("orders a game's styles like the chips", () => {

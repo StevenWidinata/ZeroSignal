@@ -93,7 +93,7 @@ pub struct Stats {
     pub sudoku_solves: i64,
     pub sudoku_expert_solves: i64,
     pub sudoku_quick_solves: i64,
-    /// Memory Match (online): games won, the most pairs in one turn, Chaos
+    /// Memory Match (rooms and Zero-Bot): games won, the most pairs in one turn, Chaos
     /// games won, and power-ups owned (free ones count).
     pub memory_wins: i64,
     pub memory_best_run: i64,
@@ -227,7 +227,7 @@ pub static ACHIEVEMENTS: [Achievement; 82] = [
     ach!("sudoku_expert", "Number Sage", "Solve an Expert Sudoku", 300, "title-number-sage", 1, |s| s.sudoku_expert_solves),
     ach!("sudoku_quick", "Quick Pencil", "Solve a Medium or harder Sudoku in under 5 minutes without hints", 150, "title-quick-pencil", 1,
         |s| s.sudoku_quick_solves),
-    ach!("memory_first_win", "Sharp Eye", "Win a Memory Match game online", 30, "title-sharp-eye", 1, |s| s.memory_wins),
+    ach!("memory_first_win", "Sharp Eye", "Win a Memory Match game", 30, "title-sharp-eye", 1, |s| s.memory_wins),
     ach!("memory_total_recall", "Total Recall", "Find 5 pairs in one turn in Memory Match", 150, "title-total-recall", 5, |s| s.memory_best_run),
     ach!("memory_chaos_master", "Chaos Master", "Win 10 Memory Match Chaos games", 300, "title-chaos-master", 10, |s| s.memory_chaos_wins),
     ach!("memory_full_locker", "Full Locker", "Own all 10 Memory Match power-ups", 150, "title-full-locker", 10, |s| s.memory_powers_owned),

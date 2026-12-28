@@ -47,7 +47,7 @@ pub enum Event {
     SnakeRun { score: i64, best_combo: i64 },
     /// A solved Sudoku (`level` 1 Easy … 4 Expert).
     SudokuWin { level: i64, hints: i64 },
-    /// A finished online Memory Match game and the power-ups you used in it.
+    /// A finished Memory Match game (in a room or vs Zero-Bot) and the power-ups you used in it.
     MemoryGame { result: GameResult, powers: i64 },
     /// A finished Brick Breaker run (10+ seconds, or a Campaign clear):
     /// bricks broken, whether it cleared a Campaign level, and the wave
@@ -255,8 +255,8 @@ pub const POOL: [QuestDef; 54] = [
     q("snake_combo_5", "Reach a ×5 combo in Snake Signal", Goal::SnakeCombo(5), 1, 30, 40),
     q("sudoku_solve_2", "Solve 2 Sudoku puzzles", Goal::SudokuWins { min_level: 1 }, 2, 20, 30),
     q("sudoku_solve_hard", "Solve a Hard or Expert Sudoku", Goal::SudokuWins { min_level: 3 }, 1, 40, 60),
-    q("memory_play_2", "Finish 2 Memory Match games online", Goal::MemoryGames, 2, 20, 30),
-    q("memory_win", "Win a Memory Match game online", Goal::MemoryWins, 1, 40, 60),
+    q("memory_play_2", "Finish 2 Memory Match games", Goal::MemoryGames, 2, 20, 30),
+    q("memory_win", "Win a Memory Match game", Goal::MemoryWins, 1, 40, 60),
     q("memory_powers_3", "Use 3 power-ups in Memory Match Chaos", Goal::MemoryPowers, 3, 30, 40),
     q("brick_bricks_150", "Brick by Brick: break 150 bricks in Brick Breaker", Goal::BrickBricks, 150, 30, 40),
     q("brick_clear_3", "Level Up: clear 3 Brick Breaker Campaign levels", Goal::BrickClears, 3, 40, 60),

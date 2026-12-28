@@ -7,7 +7,7 @@ import type { LeaderboardEntry, LeaderboardPeriod, MyScoresResponse, OnlineEntry
 import Avatar from "../character/Avatar";
 import { normalizeLoadout } from "../character/catalog";
 import TitleBadge from "../components/TitleBadge";
-import { isOnlineOnly } from "../platform/playStyles";
+import { ranksOnline } from "../platform/playStyles";
 import { boardCells } from "../platform/boardScore";
 import { GAMES, LIVE_GAMES, findGame } from "../platform/registry";
 import { useAuth } from "../store/auth";
@@ -22,9 +22,9 @@ export default function Leaderboard() {
   const user = useAuth((s) => s.user);
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
   const [mine, setMine] = useState<MyScoresResponse | null>(null);
-  /** Online-only games: most online series won. */
+  /** Games with no score board: most online series won. */
   const [champions, setChampions] = useState<OnlineEntry[] | null>(null);
-  const onlineOnly = !!game && isOnlineOnly(game);
+  const onlineOnly = !!game && ranksOnline(game);
   const [error, setError] = useState<string | null>(null);
   const [boardIdx, setBoardIdx] = useState(0);
   const boards = game?.meta.boards;

@@ -88,7 +88,8 @@ pub struct BotView {
     pub status: String,
     /// The board as the player sees it (`Game::view`).
     pub board: Value,
-    /// The board after each of Zero-Bot's actions in this reply, in order.
+    /// In a move reply: the board right after your action (with your Peek
+    /// / X-Ray look), then after each of Zero-Bot's actions, in order.
     pub steps: Vec<Value>,
     /// Only in the reply that finished the game.
     pub rewards: Option<Granted>,
@@ -250,11 +251,11 @@ pub async fn make_move(State(state): State<AppState>, user: AuthUser, Path(id): 
         return Err(AppError::Conflict("wait for Zero-Bot".into()));
     }
     let a = Action::parse(&req.action).map_err(|e| AppError::Validation(e.into()))?;
-    let was_power = matches!(a, Action::Power(..));
     g.play(a).map_err(|e| AppError::Validation(e.into()))?;
+    let yours = g.view(Some(PLAYER));
     let level = row.level();
     let mut mem = row.memory.0.clone();
-    let steps = if !g.is_over() && g.turn == BOT {
+    let bot_steps = if !g.is_over() && g.turn == BOT {
         bot_turns(&mut g, &mut mem, level)
     } else {
         // Zero-Bot watches your cards too.
@@ -282,7 +283,10 @@ pub async fn make_move(State(state): State<AppState>, user: AuthUser, Path(id): 
         .await?;
     let rewards = if g.is_over() { Some(finish(&mut tx, user.user_id, &mut row, &g, false).await?) } else { None };
     tx.commit().await?;
-    Ok(Json(view(&row, &g, steps.clone(), rewards, was_power && steps.is_empty())))
+    // Your look stays on the final board only while it's still your turn.
+    let keep_reveal = bot_steps.is_empty();
+    let steps = std::iter::once(yours).chain(bot_steps).collect();
+    Ok(Json(view(&row, &g, steps, rewards, keep_reveal)))
 }
 
 /// `POST /api/games/memory-match/bot/:id/resign`: counts as a loss.

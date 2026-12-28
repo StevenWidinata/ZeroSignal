@@ -36,8 +36,8 @@ export interface FilterInfo {
 }
 
 /**
- * The Hub chips after "All games". Games with Online also have Same device
- * (except online-only Memory Match), so they are one group.
+ * The Hub chips after "All games": games with Online are one group, the
+ * rest the other.
  */
 export const FILTERS: FilterInfo[] = [
   { id: "online", label: "Online", icon: "🌐", hint: "Play a friend, on another device or the same one." },
@@ -56,8 +56,8 @@ export function filterGames(games: GameModule[], f: PlayFilter): GameModule[] {
   return games.filter((g) => (f === "online" ? online(g) : !online(g)));
 }
 
-/** Played only in online rooms (no scores: its board is the online champions). */
-export const isOnlineOnly = (g: GameModule): boolean => g.meta.play.length === 1 && g.meta.play[0] === "online";
+/** Has no score board: its leaderboard is the online champions. */
+export const ranksOnline = (g: GameModule): boolean => !!g.meta.onlineBoard;
 
 export function countBy(games: GameModule[], f: PlayFilter): number {
   return filterGames(games, f).length;

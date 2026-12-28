@@ -955,6 +955,23 @@ export interface MemoryRoomInfo {
   stats?: { misses: number; best_run: number; powers: number }[];
 }
 
+/** The board a game screen draws (a room's, or one vs Zero-Bot). */
+export type MemoryBoard = Omit<MemoryRoomInfo, "ready" | "kits_in">;
+
+export type MemoryBotLevel = "easy" | "medium" | "hard" | "master";
+
+/** Memory Match vs Zero-Bot. You are player 0 and move first. */
+export interface MemoryBotGame {
+  id: string;
+  level: MemoryBotLevel;
+  status: "active" | "won" | "lost" | "drawn" | "resigned";
+  board: MemoryBoard;
+  /** In a move reply: the board after your action, then after each of Zero-Bot's. */
+  steps: MemoryBoard[];
+  /** Only in the reply that finished the game. */
+  rewards: Granted | null;
+}
+
 export type MfDifficulty = "beginner" | "intermediate" | "expert";
 
 export interface MfResult {
@@ -1028,7 +1045,7 @@ export interface StatsView {
   minefield: { difficulty: string; played: number; won: number; best_time_ms: number | null }[];
   /** Finished Sudoku games per level (easy … expert). */
   sudoku: { level: string; played: number; won: number; best_time_ms: number | null }[];
-  /** Online Memory Match games per mode and board size. */
+  /** Memory Match games (rooms and Zero-Bot) per mode and board size. */
   memory: { mode: string; size: string; played: number; won: number; drawn: number; best_run: number | null; powers: number }[];
   whack: {
     rounds: number;

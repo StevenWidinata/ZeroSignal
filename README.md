@@ -40,7 +40,7 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 | Snake Signal | Live        | Neon snake: Classic and Wrap on 3 board sizes; power-ups, glitch hazards, ×5 combos and a fading signal; 8 skins, 8 arenas, 6 trails; the server replays every turn |
 | Checkers     | Live        | Classic 8×8 draughts: vs Zero-Bot (4 levels), online vs a friend on another device and same device; 8 boards and 8 piece sets |
 | Sudoku       | Live        | Classic 9×9 in 4 levels; every puzzle has one solution and needs no guessing; notes, hints with reasons, Check when the grid is full; 8 board themes |
-| Memory Match | Live        | Online only: take turns flipping pairs with a friend on 4×4, 4×6 or 6×6; Chaos mode adds 10 confusing power-ups (bring 3) |
+| Memory Match | Live        | Take turns flipping pairs against Zero-Bot (4 levels) or a friend online on 4×4, 4×6 or 6×6; Chaos mode adds 10 confusing power-ups (bring 3) |
 | Brick Breaker | Live       | A 24-level Campaign in 2 worlds (stars = lives left) and Endless waves; tough, steel, explosive and moving bricks; 6 drops; 32 cosmetics; the server replays every paddle move |
 | Signal Flap  | Live        | One button: fly a signal drone through the gaps in antenna towers, picking up signal bars; gaps narrow, speed up and slide the farther you go; Endless runs; 24 cosmetics; the server replays every flap |
 | Echo Rally   | Live        | Paddles and a ball against Zero-Bot (4 levels) or a friend online over a direct browser link; first to 5, 7 or 11; Classic or Chaos with a kit of 3 of 10 powers; 24 cosmetics; the server replays every match against the bot |
@@ -135,11 +135,12 @@ A hub of fun browser games with a retro arcade UI and real, **server-verified le
 
 ## Memory Match
 
-Online only: two players on two devices in a room (no Zero-Bot, no solo). Pick a mode and a board, **Create room**, and send the code or link.
+Play Zero-Bot, or a friend on another device in a room (no same-device mode: the cards you peek at must stay hidden). Pick a mode and a board, then **Start game** against Zero-Bot, or **Create room** and send the code or link.
 
 - **Rules:** one shared board of face-down pairs. On your turn flip 2 cards: a pair is yours and you go again, a miss turns them back and passes the turn. Both players see every card that's turned over. Most pairs when the board is empty wins (equal = draw). Boards: 4×4 (8 pairs), 4×6 (12) or 6×6 (18); best of 1, 3 or 5.
 - **Classic** is just that. **Chaos** adds power-ups: before each game both players pick 3 different ones they own; each works once, one per turn, while none of your cards is half-flipped. Everyone sees that a power was used and which spots it touched, never the hidden faces.
 - **The 10 powers:** free: Shuffle (6 random face-down cards trade places), Swap (pick 2, they trade places), Peek (see 2 cards for 2 s, only you), Fog (on the rival's next turn their cards show for only a split second and the board blurs), Second Chance (your first miss this turn doesn't end it); bought once with coins: Mirror 300 (the rival's next turn shows the board flipped left to right), Lock 300 (2 cards the rival can't flip next turn), Rotate 350 (a 2×2 block turns clockwise), X-Ray 400 (see a whole row for 1.5 s, only you), Scatter 500 (the rival's last pair goes back on the board, hidden). The Power locker on the menu shows them all; a power can also be bought from the picker.
+- **Zero-Bot:** one game, you go first, most pairs wins (equal = draw). It plays only from what a player could see: cards turned over, the spots a power touched, and its own Peek and X-Ray looks. Levels differ in memory: Easy remembers 35% of the cards it sees and keeps 4 in mind, Medium 60% / 8, Hard 85% / 14 (and follows a Swap or Rotate), Master everything. Fog halves what it takes in and Mirror makes it misplace cards. In Chaos it brings 3 random powers (Easy and Medium fire them at random moments, Hard and Master at good ones). Wins pay 8 / 20 / 40 / 90 coins plus XP; a loss or a resign pays a little XP. Bot games count toward the quests, achievements and Stats card like room games.
 - **Fair play:** the server holds the layout (a secret seed per game) and runs every rule; Shuffle and Scatter use the same seed, so a game always replays the same way. Peek and X-Ray cards are sent only once, to the player who used them. Fog and Mirror are screen effects on the rival's side.
 - **Rewards:** online series XP (win 30, draw 15, loss 10) like every online game, an Online champions board (most series won), 3 quests, 4 achievements with titles and a Stats card (games, wins, draws, best run and powers used per mode and board).
 - **Keys:** arrows move between cards, Enter flips, 1–3 pick a power, Esc cancels (rebindable in Settings → Controls).
@@ -281,7 +282,7 @@ A slingshot physics game with its own cast: **Pip** (balanced), **Zip** (dash), 
 
 ## Online play (two devices)
 
-Connect Four, Tic-Tac-Toe, chess, Sonar, checkers, Memory Match (online only), Pixel Picross races and Block Drop versus can be played against a friend on another phone or laptop: pick **🌐 Online** in the game's menu, **Create room** (best of 1, 3 or 5) and send the 6-character code or the invite link (`/play/<game>?room=CODE`). Guests can play too.
+Connect Four, Tic-Tac-Toe, chess, Sonar, checkers, Memory Match, Pixel Picross races and Block Drop versus can be played against a friend on another phone or laptop: pick **🌐 Online** in the game's menu, **Create room** (best of 1, 3 or 5) and send the 6-character code or the invite link (`/play/<game>?room=CODE`). Guests can play too.
 
 - **The server checks every move** with the same rules as the AI games and only accepts a move from the player whose turn it is. Players move first in turn, game by game.
 - **No sockets needed:** each screen asks the server for news and the server holds the request up to 20 seconds, so the other player's move shows up within about a second (this works on Vercel).
@@ -324,7 +325,7 @@ A pop-up offers the reward when you open the site. Claim once per day (days star
 
 ### Daily quests
 
-Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, online Memory Match games, Brick Breaker and Signal Flap runs, Echo Rally matches, Pixel Picross solves and online races, Block Drop Endless runs, and mystery boxes. Local 2-player games don't count.
+Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on the **Quests** page (`/quests`). The nav shows a badge when one is ready to claim. Only results the server verified count: AI games, Sling Squad, Whack-a-Mole, Minefield, 2048, chess and Sonar games vs Zero-Bot, Sudoku solves, Memory Match games (rooms and Zero-Bot), Brick Breaker and Signal Flap runs, Echo Rally matches, Pixel Picross solves and online races, Block Drop Endless runs, and mystery boxes. Local 2-player games don't count.
 
 - Press **Claim** on a finished quest to get its coins + XP. Claiming all 3 pays a bonus **1 token**.
 - **Reroll:** once per day, swap one unfinished quest for a new random one.
@@ -362,8 +363,8 @@ Every day (00:00 WIB) you get 3 different random quests, shown on the Hub and on
 | Open 2 supply crates in Sonar Tactics | 30 | 40 |
 | Solve 2 Sudoku puzzles | 20 | 30 |
 | Solve a Hard or Expert Sudoku | 40 | 60 |
-| Finish 2 Memory Match games online | 20 | 30 |
-| Win a Memory Match game online | 40 | 60 |
+| Finish 2 Memory Match games | 20 | 30 |
+| Win a Memory Match game | 40 | 60 |
 | Use 3 power-ups in Memory Match Chaos | 30 | 40 |
 | Brick by Brick: break 150 bricks in Brick Breaker | 30 | 40 |
 | Level Up: clear 3 Brick Breaker Campaign levels | 40 | 60 |
@@ -435,7 +436,7 @@ The `/achievements` page lists 82 one-time achievements with progress bars; lock
 | Solve a Sudoku puzzle | 30 | Grid Filler |
 | Solve an Expert Sudoku | 300 | Number Sage |
 | Solve a Medium or harder Sudoku in under 5 minutes without hints | 150 | Quick Pencil |
-| Win a Memory Match game online | 30 | Sharp Eye |
+| Win a Memory Match game | 30 | Sharp Eye |
 | Find 5 pairs in one turn in Memory Match | 150 | Total Recall |
 | Win 10 Memory Match Chaos games | 300 | Chaos Master |
 | Own all 10 Memory Match power-ups | 150 | Full Locker |
@@ -614,7 +615,7 @@ zero_signal/
 │       ├── whack_a_mole/       # seeded mole schedule, tap replay scorer, runs API
 │       ├── minefield/          # no-guess board generator + solver, games API
 │       ├── sudoku/             # rules, logic solver (grading + hints with reasons), puzzle bank, games API, themes
-│       ├── memory/             # Memory Match rules (turns, 10 Chaos powers, per-player view), power locker, game records
+│       ├── memory/             # Memory Match rules (turns, 10 Chaos powers, per-player view), Zero-Bot, power locker, game records
 │       ├── brick_breaker/      # fixed-tick engine (= frontend engine.ts), 24 levels, wave generator, runs API, Campaign stars, items
 │       ├── signal_flap/        # fixed-tick engine (= frontend engine.ts), seeded tower course, runs API, items
 │       ├── echo_rally/         # fixed-tick engine + Zero-Bot (= frontend engine.ts, bot.ts), match replay API, items
@@ -694,6 +695,10 @@ zero_signal/
 | POST | `/api/games/sudoku/buy` | `{id}` buy a theme with coins (auth) |
 | GET  | `/api/games/memory-match/collection` | the 10 Memory Match power-ups with prices and what you own (auth) |
 | POST | `/api/games/memory-match/buy` | `{id}` buy a power-up with coins (auth) |
+| POST | `/api/games/memory-match/bot` | `{level, mode?, size?, kit?}` new game vs Zero-Bot (resigns an unfinished one; Chaos needs `kit: "shuffle,swap,peek"`) (auth) |
+| GET  | `/api/games/memory-match/bot/active` | your unfinished game vs Zero-Bot, or null (auth) |
+| POST | `/api/games/memory-match/bot/:id/move` | `{action}`: a card (`"12"`) or a power (`"swap:3,7"`); the reply's `steps` are the board after your action, then after each of Zero-Bot's (auth) |
+| POST | `/api/games/memory-match/bot/:id/resign` | counts as a loss (auth) |
 | POST | `/api/games/brick-breaker/runs` | `{mode, level?, paddle?, ball?, theme?, backdrop?}` start a run (Campaign needs an open level); returns `run_id`, `seed` (auth) |
 | POST | `/api/games/brick-breaker/runs/:id/finish` | `{inputs: [[tick, x], ...], quit_at?}` (x = paddle target, -1 launch, -2 fire); the server replays the run and pays out (auth) |
 | GET  | `/api/games/brick-breaker/levels` | your Campaign: stars and best per level, total stars and score, the highest open level (auth) |

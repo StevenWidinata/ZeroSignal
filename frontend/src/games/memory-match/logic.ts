@@ -5,7 +5,7 @@
  * (backend/src/memory/rules.rs).
  */
 import raw from "../../../../shared/memory_powers.json";
-import type { MemoryLast, MemoryRoomInfo } from "../../api/types";
+import type { MemoryBoard, MemoryBotLevel, MemoryLast, MemoryRoomInfo } from "../../api/types";
 
 export type Target = "none" | "two" | "block" | "row";
 
@@ -32,6 +32,34 @@ export const SIZES = [
   { id: "medium", label: "4×6", pairs: 12 },
   { id: "large", label: "6×6", pairs: 18 },
 ] as const;
+
+/** Zero-Bot's levels: how much of what it sees it keeps (backend/src/memory/ai.rs). */
+export const BOT_LEVELS: { id: MemoryBotLevel; name: string; blurb: string; coins: number }[] = [
+  { id: "easy", name: "Easy", blurb: "Forgets most of the cards it sees.", coins: 8 },
+  { id: "medium", name: "Medium", blurb: "Keeps about half the board in mind.", coins: 20 },
+  { id: "hard", name: "Hard", blurb: "Remembers most cards and follows a Swap.", coins: 40 },
+  { id: "master", name: "Master", blurb: "Never forgets a card it has seen.", coins: 90 },
+];
+export const botLevelName = (id: MemoryBotLevel) => BOT_LEVELS.find((l) => l.id === id)?.name ?? id;
+
+/**
+ * How long a step of a reply stays on screen before the next one: long
+ * enough to read a pair that was turned over (the table shows it 1.2 s).
+ */
+export function stepPause(b: MemoryBoard): number {
+  switch (b.last?.kind) {
+    case "flip":
+      return 650;
+    case "match":
+      return 950;
+    case "miss":
+      return 1350;
+    case "power":
+      return 1400;
+    default:
+      return 400;
+  }
+}
 
 /** Your player index in the rules' arrays (0 = whoever moved first). */
 export const playerOf = (seat: 1 | 2, firstSeat: 1 | 2): 0 | 1 => (seat === firstSeat ? 0 : 1);

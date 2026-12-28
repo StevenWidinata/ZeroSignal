@@ -39,6 +39,8 @@ export interface GameMeta {
   tutorial?: TutorialStep[];
   /** Separate leaderboards inside one game (stored as the score's `level`). */
   boards?: GameBoard[];
+  /** No score board: its leaderboard ranks online series won. */
+  onlineBoard?: boolean;
 }
 
 export interface GameBoard {

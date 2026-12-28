@@ -147,7 +147,7 @@ pub const GAMES: &[GameInfo] = &[
     GameInfo {
         id: "memory-match",
         title: "Memory Match",
-        // Online only: no scores, its board is the online rooms leaderboard.
+        // No scores (vs Zero-Bot or in rooms): its board is the online rooms leaderboard.
         status: GameStatus::Live,
         ranking: Ranking::Best,
         prize_boards: &[],

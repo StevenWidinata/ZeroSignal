@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { rooms } from "../../api/client";
-import type { MemoryRoomInfo, RoomView } from "../../api/types";
+import type { MemoryBoard } from "../../api/types";
 import { currentAction } from "../../platform/keymap";
 import { playSfx } from "../../platform/sound";
-import { blockAt, describeLast, findPower, playerOf, positionAt, powerCode, rowOf, symbol, targetHint } from "./logic";
+import { blockAt, describeLast, findPower, positionAt, powerCode, rowOf, symbol, targetHint } from "./logic";
 
-type Act = (fn: () => Promise<RoomView>) => Promise<boolean>;
+export interface TableProps {
+  info: MemoryBoard;
+  /** Your player index (0 = moved first). */
+  me: 0 | 1;
+  rival: string;
+  /** You may act now. */
+  myTurn: boolean;
+  over: boolean;
+  /** Changes with every move shown (sounds and flashes follow it). */
+  moveKey: string;
+  /** Changes when a half-picked power should be dropped (turn, new game). */
+  resetKey: string;
+  onFlip: (pos: number) => void;
+  /** A power with its targets, e.g. "swap:3,7". */
+  onPower: (code: string) => void;
+}
 
 /** How long a pair you (or your rival) turned over stays visible. */
 const SHOW_MS = 1200;
@@ -15,18 +29,14 @@ const FOG_MS = 600;
 /**
  * The shared board during a game: scores, the cards, your power bar.
  * Cards are positions on the server's board; Mirror only changes where
- * each one is drawn.
+ * each one is drawn. Used by online rooms and games vs Zero-Bot.
  */
-export default function Table({ room, act }: { room: RoomView; act: Act }) {
-  const info = room.board.highlight as MemoryRoomInfo;
-  const me = playerOf(room.you, room.first_seat);
+export default function Table({ info, me, rival, myTurn, over, moveKey, resetKey, onFlip, onPower }: TableProps) {
   const them = (1 - me) as 0 | 1;
-  const rival = room.players[room.you === 1 ? 1 : 0]?.username ?? "Your friend";
   const cells = info.cells;
-  const myTurn = room.your_turn && !room.game_over;
   const fogged = myTurn && !!info.effects?.[me]?.fog;
   const mirrored = myTurn && !!info.effects?.[me]?.mirror;
-  const lockedNow = !room.game_over && info.turn !== undefined ? (info.effects?.[info.turn]?.locked ?? []) : [];
+  const lockedNow = !over && info.turn !== undefined ? (info.effects?.[info.turn]?.locked ?? []) : [];
   const myPowers = info.powers?.[me] ?? [];
   const theirPowers = info.powers?.[them] ?? [];
   const chaos = info.mode === "chaos";
@@ -48,7 +58,7 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
     timers.current[key] = setTimeout(fn, ms);
   };
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
-  const movesKey = `${room.game_no}:${room.moves}`;
+  const movesKey = moveKey;
   // React to each new move: sounds, the pair that was turned, glowing spots.
   useEffect(() => {
     const last = info.last;
@@ -86,7 +96,7 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
   useEffect(() => {
     setArmed(null);
     setPicked([]);
-  }, [room.your_turn, room.game_no]);
+  }, [resetKey]);
 
   const power = armed ? findPower(armed) : undefined;
   const preview = power && picked.length === 1 ? (power.target === "block" ? blockAt(picked[0], info.cols, info.rows) : power.target === "row" ? rowCells(picked[0]) : picked) : picked;
@@ -105,9 +115,9 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
     setArmed(null);
     setPicked([]);
   }
-  async function send(code: string) {
+  function send(code: string) {
     cancel();
-    await act(() => rooms.moveUci(room.code, code));
+    onPower(code);
   }
 
   function tap(pos: number) {
@@ -118,7 +128,7 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
         const next = picked.includes(pos) ? picked.filter((p) => p !== pos) : [...picked, pos].slice(-2);
         setPicked(next);
         const code = powerCode(power, next, info);
-        if (code) void send(code);
+        if (code) send(code);
       } else if (power.target === "block" || power.target === "row") {
         if (cells[pos] < 0 && power.target === "row" && !rowCells(pos).some((i) => cells[i] >= 0)) return;
         setPicked([pos]);
@@ -126,7 +136,7 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
       return;
     }
     if (cells[pos] !== 0 || lockedNow.includes(pos)) return;
-    void act(() => rooms.move(room.code, pos));
+    onFlip(pos);
   }
 
   // Keys: 1–3 pick a power, Esc cancels, arrows move between cards.
@@ -170,12 +180,12 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
   return (
     <div className="mm-table">
       <div className="mm-score">
-        <div className={`mm-side${info.turn === me && !room.game_over ? " to-move" : ""}`}>
+        <div className={`mm-side${info.turn === me && !over ? " to-move" : ""}`}>
           <strong>You · {pairs[me]} pairs</strong>
           {pending.length > 0 && <small className="mm-warn">{myTurn ? "On you now" : "Next turn"}: {pending.join(" · ")}</small>}
           {myEffects?.second_chance && <small className="mm-good">🍀 Second Chance is on</small>}
         </div>
-        <div className={`mm-side mm-side-rival${info.turn === them && !room.game_over ? " to-move" : ""}`}>
+        <div className={`mm-side mm-side-rival${info.turn === them && !over ? " to-move" : ""}`}>
           <strong>
             {rival} · {pairs[them]} pairs
           </strong>
@@ -276,12 +286,12 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
               <>
                 <span>{targetHint(power)}</span>
                 {power.target === "none" && (
-                  <button className="btn-green btn-sm" onClick={() => void send(power.id)}>
+                  <button className="btn-green btn-sm" onClick={() => send(power.id)}>
                     {power.icon} Use {power.name}
                   </button>
                 )}
                 {confirmCode && power.target !== "none" && (
-                  <button className="btn-green btn-sm" onClick={() => void send(confirmCode)}>
+                  <button className="btn-green btn-sm" onClick={() => send(confirmCode)}>
                     {power.icon} {power.target === "block" ? "Turn this block" : "X-Ray this row"}
                   </button>
                 )}
@@ -302,7 +312,7 @@ export default function Table({ room, act }: { room: RoomView; act: Act }) {
         </div>
       )}
 
-      {room.game_over && info.stats && (
+      {over && info.stats && (
         <p className="mm-summary">
           You found {pairs[me]} of {pairs[0] + pairs[1]} pairs · {info.stats[me].misses} misses · best run {info.stats[me].best_run}
           {chaos ? ` · ${info.stats[me].powers} powers used` : ""}

@@ -26,14 +26,17 @@ export default function KitPicker({
   collection,
   coins,
   busy,
-  rivalReady,
+  rivalNote,
+  readyLabel = "✓ Ready",
   onBuy,
   onReady,
 }: {
   collection: MemoryCollection | null;
   coins: number;
   busy: boolean;
-  rivalReady: boolean;
+  /** A line about the other side ("Your friend is ready."). */
+  rivalNote: string;
+  readyLabel?: string;
   onBuy: (id: string) => void;
   onReady: (kit: string[]) => void;
 }) {
@@ -94,9 +97,9 @@ export default function KitPicker({
             onReady(shown);
           }}
         >
-          ✓ Ready
+          {readyLabel}
         </button>
-        <span className="wam-hint">{rivalReady ? "Your friend is ready." : "Your friend is picking…"} Each power works once this game.</span>
+        <span className="wam-hint">{rivalNote} Each power works once this game.</span>
       </div>
     </div>
   );

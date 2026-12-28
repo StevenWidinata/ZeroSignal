@@ -49,7 +49,7 @@ pub struct SudokuRow {
     pub best_time_ms: Option<i32>,
 }
 
-/// Online Memory Match games, per mode and board size.
+/// Memory Match games (rooms and Zero-Bot), per mode and board size.
 #[derive(Serialize, sqlx::FromRow)]
 pub struct MemoryRow {
     pub mode: String,

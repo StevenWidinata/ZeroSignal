@@ -2,6 +2,7 @@ import { rooms } from "../../api/client";
 import type { MemoryCollection, MemoryRoomInfo, RoomView } from "../../api/types";
 import OnlineMatch from "../../online/OnlineMatch";
 import KitPicker from "./KitPicker";
+import { playerOf } from "./logic";
 import Table from "./Table";
 
 type Act = (fn: () => Promise<RoomView>) => Promise<boolean>;
@@ -20,7 +21,20 @@ export default function OnlineMemory({ code, onExit, shop }: { code: string; onE
 
 function RoomBoard({ room, act, shop }: { room: RoomView; act: Act; shop: Shop }) {
   const info = room.board.highlight as MemoryRoomInfo;
-  if (info.ready) return <Table room={room} act={act} />;
+  if (info.ready)
+    return (
+      <Table
+        info={info}
+        me={playerOf(room.you, room.first_seat)}
+        rival={room.players[room.you === 1 ? 1 : 0]?.username ?? "Your friend"}
+        myTurn={room.your_turn && !room.game_over}
+        over={room.game_over}
+        moveKey={`${room.game_no}:${room.moves}`}
+        resetKey={`${room.your_turn}:${room.game_no}`}
+        onFlip={(pos) => void act(() => rooms.move(room.code, pos))}
+        onPower={(code) => void act(() => rooms.moveUci(room.code, code))}
+      />
+    );
   const mineIn = info.kits_in[room.you - 1];
   const theirsIn = info.kits_in[2 - room.you];
   if (!mineIn && room.status === "playing" && !room.game_over)
@@ -29,7 +43,7 @@ function RoomBoard({ room, act, shop }: { room: RoomView; act: Act; shop: Shop }
         collection={shop.collection}
         coins={shop.coins}
         busy={shop.busy}
-        rivalReady={theirsIn}
+        rivalNote={theirsIn ? "Your friend is ready." : "Your friend is picking…"}
         onBuy={shop.onBuy}
         onReady={(kit) => void act(() => rooms.kit(room.code, kit.join(",")))}
       />
