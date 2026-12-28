@@ -558,7 +558,10 @@ impl Game {
         if self.bricks[j].kind == Kind::Steel {
             return;
         }
-        self.bricks[j].hp -= 1;
+        // A brick an explosion just destroyed can still be in the hit list
+        // (hp 0): wrap like the screen's engine (hp -1, a hit's points) so
+        // both score the same.
+        self.bricks[j].hp = self.bricks[j].hp.wrapping_sub(1);
         if self.bricks[j].hp == 0 {
             if self.destroy(j) {
                 self.explode(j);
